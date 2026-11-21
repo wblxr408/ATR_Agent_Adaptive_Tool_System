@@ -14,6 +14,7 @@ from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 from atr.errors import ATRError
+from atr.model_usage import decode_usage
 from atr.models import Cost, Json
 
 
@@ -159,13 +160,13 @@ class JSONModelAdapter:
                                               "Authorization": "Bearer " + self.api_key})
         try:
             response = json.loads(raw)
-            usage = response.get("usage", {})
-            incoming, outgoing = usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
+            usage = decode_usage(response)
+            incoming, outgoing = usage["input_tokens"], usage["output_tokens"]
             amount = None
             if self.input_rate is not None and self.output_rate is not None:
                 amount = (incoming * self.input_rate + outgoing * self.output_rate) / 1_000_000
             cost = Cost(category="nested_llm", input_tokens=incoming, output_tokens=outgoing,
-                        cached_input_tokens=usage.get("prompt_tokens_details", {}).get("cached_tokens", 0),
+                        cached_input_tokens=usage["cached_input_tokens"],
                         amount=amount, provider=self.model, billing_ref=response.get("id"), estimated=amount is not None)
             try:
                 content = response["choices"][0]["message"]["content"]

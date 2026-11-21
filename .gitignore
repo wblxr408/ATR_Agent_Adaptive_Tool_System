@@ -15,4 +15,5 @@ dist/
 *.sqlite3-wal
 *.sqlite3-shm
 *.log
+outputs/agnes-delegations/
 

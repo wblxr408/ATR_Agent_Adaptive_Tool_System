@@ -13,6 +13,12 @@ from atr.models import Cost, canonical
 from atr.storage import Store, digest
 
 
+def _exceeds_limit(amount: float, limit: float) -> bool:
+    # SQLite stores these totals as floats. Allow one rounding step at a positive
+    # boundary so decimal subtotals such as 0.10 + 0.05 can use a 0.15 allowance.
+    return amount > (math.nextafter(limit, math.inf) if limit > 0 else limit)
+
+
 class Ledger:
     def __init__(self, store: Store, clock: Callable[[], datetime], budget: float) -> None:
         self.store, self.clock, self.budget = store, clock, budget
@@ -31,12 +37,12 @@ class Ledger:
             row = db.execute("SELECT reserved FROM task_budget WHERE task=?", (task,)).fetchone()
             amount = db.execute("SELECT COALESCE(SUM(amount),0) FROM budget_charges WHERE task=?",
                                 (task,)).fetchone()[0]
-            if amount + row["reserved"] + maximum > min(self.budget, authority["cost_limit"]):
+            if _exceeds_limit(amount + row["reserved"] + maximum, min(self.budget, authority["cost_limit"])):
                 raise ATRError("cost_budget", "task cost budget would be exceeded")
             global_limit = db.execute("SELECT maximum FROM control_budget WHERE id=1").fetchone()[0]
             global_amount = db.execute("SELECT COALESCE(SUM(amount),0) FROM budget_charges").fetchone()[0]
             global_reserved = db.execute("SELECT COALESCE(SUM(maximum),0) FROM reservations WHERE state!='settled'").fetchone()[0]
-            if global_amount + global_reserved + maximum > global_limit:
+            if _exceeds_limit(global_amount + global_reserved + maximum, global_limit):
                 raise ATRError("total_cost_budget", "persistent total cost budget would be exceeded")
             db.execute("UPDATE task_budget SET reserved=reserved+? WHERE task=?", (maximum, task))
             db.execute("INSERT INTO reservations(id,task,maximum,run_id) VALUES (?,?,?,?)",

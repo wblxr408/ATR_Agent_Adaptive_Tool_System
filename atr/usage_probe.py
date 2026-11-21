@@ -28,6 +28,9 @@ ATR_NAMES = {
     "atr_search",
     "mcp__atr.atr_run",
     "mcp__atr.atr_search",
+    "mcp__atr__atr_assist",
+    "atr_assist",
+    "mcp__atr.atr_assist",
 }
 
 
@@ -100,6 +103,7 @@ def record(
             "search",
             "run",
             "stop",
+            "assist",
         ):
             return
 

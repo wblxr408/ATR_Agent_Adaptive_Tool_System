@@ -33,7 +33,28 @@ uv run --extra integration atr-native register examples/native-sum.operator.json
 
 登记意味着信任代码以当前用户权限运行。限定 global、pure、固定 `python /tool/main.py` 入口、标准库，不授予工作区、网络、秘密或适配器权限；这些声明不能把恶意本机代码变成安全代码。不同输入的业务语义应由操作者设计独立案例和适用的 call_rule；示例固定 sum=10 只是展示拒绝机制，不代表任意求和都可通过。程序变化需要增加版本；撤销/改验收必须由操作者处理，不能从模型文本中批准。
 
-每个服务进程有宿主签发、8小时固定期限、512次调用上限的任务上下文；两个客户端共享目录中的持久成本总额，native 客户端不配置模型/外网能力，费用额度为0。连接重启产生新的宿主任务，不把它宣称为客户端整个长任务的跨会话调用总预算；它不允许模型通过 MCP 自行签发或续期。幂等键作用域也是该宿主连接，断线重启不会假装跨连接复用运行。
+每个服务进程使用宿主签发的任务上下文，固定 8 小时和 512 次调用上限。两个客户端共用持久成本账本。默认只开放纯工具，模型额度为 0。连接重启产生新的宿主任务和幂等键作用域。只有宿主可以签发任务上下文。
+
+### 可选模型协作
+
+`atr_assist(query, business_key, mode)` 在同一个宿主任务内判断后续动作。`auto` 先查受信工具，精确命中直接返回，其他请求交给 Jev 判断。未达到阈值时只转一次 Agnes。`complex` 直接请求分析，`tool` 直接请求临时 Program。模型结果带 `output_trust: untrusted`，只有独立验收后的工具登记可授予执行资格。以 `mode="candidate"` 和 `candidate_id` 调用同一入口可读取当前任务未到期的候选。重复业务键复用结果，更改输入会拒绝。
+
+操作者用以下入口查看模型和额度、配置私有凭据，以及将待审 Program 导出到新文件。替换凭据路径和候选 ID 后使用。模型凭据由当前 Windows 用户的 DPAPI 保护，配置状态只返回就绪状态和额度。
+
+```powershell
+uv run --locked --extra integration python -m atr.model_config status
+uv run --locked --extra integration python -m atr.model_config configure --provider agnes --endpoint https://api.agnes-ai.cn/v1/chat/completions --model agnes-3.0-flash --credential-file C:/private/agnes-credential.json --task-budget 0.15 --total-budget 0.20 --max-call-cost 0.05
+uv run --locked --extra integration python -m atr.model_config export-candidate proposal_… --output pending-program.json
+```
+
+同一任务的模型调用与工具调用共用调用上限。模型每次发送前预留该请求的上界。无法确认美元金额时，账本保留未结算预留；Token 只用于观察与估价。导出文件含未受信源码，登记前需审阅并自行编写独立验收用例和调用规则。变更配置后重连 MCP 以读取新配置。
+
+本机 Jev 可选用 `scripts/serve_jev_local.py`，在独立 Python 环境安装 CPU PyTorch 和 Transformers 5.17.0 后运行。将 `--model-dir` 指向已审查的本地模型快照。进程只监听 `127.0.0.1`，停止它之后 `auto` 仍可按当前额度请求 Agnes。Choice 概率按本地阈值判断，远程 Jev 使用其接口返回的置信度。 [开源模型卡](https://huggingface.co/tasksource/tasksource-decider-nano)
+
+```powershell
+python scripts/serve_jev_local.py --model-dir D:/models/tasksource-decider-nano --port 8765
+uv run --locked --extra integration python -m atr.model_config configure --provider jev --endpoint http://127.0.0.1:8765/judge --model tasksource-decider-nano --task-budget 0.15 --total-budget 0.20 --max-call-cost 0
+```
 
 内置工具首次使用真实独立例子验收；每次调用仍验证 schema 与工具标识。这不是对任意输入都重新计算业务正确性的证明。自定义工具的 call_rule 由操作者提供，并在运行时检查。
 

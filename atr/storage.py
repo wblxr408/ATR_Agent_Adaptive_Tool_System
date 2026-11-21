@@ -142,6 +142,37 @@ class Store:
           root_run TEXT NOT NULL, grant_index INTEGER NOT NULL, uses INTEGER NOT NULL,
           PRIMARY KEY(root_run,grant_index));
         CREATE TABLE IF NOT EXISTS route_results (operation TEXT PRIMARY KEY, result TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS model_operations (
+          task TEXT NOT NULL, business_key TEXT NOT NULL, request TEXT NOT NULL, result TEXT,
+          PRIMARY KEY(task,business_key));
+        CREATE TABLE IF NOT EXISTS model_candidates (
+          id TEXT PRIMARY KEY, task TEXT NOT NULL, program TEXT NOT NULL, expires REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS evolution_contracts (
+          project TEXT NOT NULL, tool TEXT NOT NULL, revision TEXT NOT NULL,
+          PRIMARY KEY(project,tool));
+        CREATE TABLE IF NOT EXISTS evolution_oracle_releases (
+          project TEXT NOT NULL, tool TEXT NOT NULL, revision TEXT NOT NULL,
+          parent TEXT NOT NULL, reviewer TEXT NOT NULL, receipt TEXT NOT NULL,
+          PRIMARY KEY(project,tool,revision));
+        CREATE TABLE IF NOT EXISTS evolution_rounds (
+          task TEXT NOT NULL, id TEXT NOT NULL, project TEXT NOT NULL, tool TEXT NOT NULL,
+          revision TEXT NOT NULL, request TEXT NOT NULL, report TEXT, promoted INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY(task,id));
+        CREATE TABLE IF NOT EXISTS evolution_issues (
+          project TEXT NOT NULL, tool TEXT NOT NULL, id TEXT NOT NULL, state TEXT NOT NULL,
+          occurrences INTEGER NOT NULL, history TEXT NOT NULL, PRIMARY KEY(project,tool,id));
+        CREATE TABLE IF NOT EXISTS evolution_issue_evidence (
+          project TEXT NOT NULL, tool TEXT NOT NULL, id TEXT NOT NULL,
+          impact INTEGER NOT NULL, reproducible INTEGER NOT NULL, cause TEXT NOT NULL, run_id TEXT,
+          PRIMARY KEY(project,tool,id));
+        CREATE TABLE IF NOT EXISTS evolution_branches (
+          project TEXT NOT NULL, tool TEXT NOT NULL, patch TEXT NOT NULL,
+          task TEXT NOT NULL, round_id TEXT NOT NULL, parent TEXT, hypothesis TEXT NOT NULL,
+          opened REAL NOT NULL, expires REAL NOT NULL, evidence TEXT,
+          PRIMARY KEY(project,tool,patch,task,round_id));
+        CREATE TABLE IF NOT EXISTS evolution_diagnostics (
+          task TEXT NOT NULL, round_id TEXT NOT NULL, repair_round TEXT NOT NULL,
+          evidence TEXT NOT NULL, PRIMARY KEY(task,round_id,repair_round));
         PRAGMA user_version=4;
         """)
         # Retained historical receipts initialize budget tombstones once. These

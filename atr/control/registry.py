@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
@@ -220,12 +221,7 @@ class Registry:
             if db.execute("SELECT 1 FROM tools WHERE id=? AND version=?", (
                     manifest.id, manifest.version)).fetchone():
                 raise ATRError("immutable_version", "tool version already exists")
-            db.execute("INSERT OR IGNORE INTO task_budget(task) VALUES (?)", (task,))
-            used = db.execute("SELECT creations FROM task_budget WHERE task=?", (task,)).fetchone()[0]
-            authority = db.execute("SELECT max_creations FROM task_authority WHERE id=?", (task,)).fetchone()
-            creation_limit = min(self.settings.max_creations_per_task, authority[0]) if authority else self.settings.max_creations_per_task
-            if used >= creation_limit:
-                raise ATRError("creation_budget", "task tool creation budget exhausted")
+            self._consume_creation(db, task)
             repairing = base_version is not None and db.execute(
                 "SELECT 1 FROM tools WHERE id=? AND state='quarantined'", (manifest.id,)).fetchone()
             if repairing:
@@ -233,25 +229,58 @@ class Registry:
                 if repairs >= self.settings.max_repairs:
                     raise ATRError("repair_budget", "task tool repair budget exhausted")
                 db.execute("UPDATE task_budget SET repairs=repairs+1 WHERE task=?", (task,))
-            db.execute("UPDATE task_budget SET creations=creations+1 WHERE task=?", (task,))
-            ref = self.store.put(canonical(program).encode())
-            db.execute("""INSERT INTO tools
-                (id,version,program_ref,manifest,state,created,window_start)
-                VALUES (?,?,?,?,?,?,?)""", (manifest.id, manifest.version, ref, canonical(manifest),
-                                           State.TEMPORARY, now.timestamp(), now.timestamp()))
+            self._insert_version(db, program, now.timestamp())
             if not active:
                 db.execute("INSERT INTO active VALUES (?,?)", (manifest.id, manifest.version))
-            for dep in manifest.dependencies:
-                db.execute("INSERT INTO dependencies VALUES (?,?,?,?)", (
-                    manifest.id, manifest.version, dep.tool_id, dep.version))
-            db.execute("INSERT INTO search VALUES (?,?,?,?)", (
-                "tool", manifest.id, manifest.version, self.body(manifest)))
             for candidate in db.execute("SELECT id FROM candidates WHERE signature=?", (sig,)).fetchall():
                 db.execute("UPDATE candidates SET state='archived' WHERE id=?", (candidate["id"],))
                 db.execute("DELETE FROM search WHERE entity='candidate' AND id=?", (candidate["id"],))
         self.store.emit("tool_created", now, task=task, tool_id=manifest.id, version=manifest.version)
         return {"created": True, "tool_id": manifest.id, "version": manifest.version,
                 "state": State.TEMPORARY, "review_required": True}
+
+    def _consume_creation(self, db: sqlite3.Connection, task: str) -> None:
+        db.execute("INSERT OR IGNORE INTO task_budget(task) VALUES (?)", (task,))
+        used = db.execute("SELECT creations FROM task_budget WHERE task=?", (task,)).fetchone()[0]
+        authority = db.execute("SELECT max_creations FROM task_authority WHERE id=?", (task,)).fetchone()
+        limit = self.settings.max_creations_per_task
+        if authority:
+            limit = min(limit, authority[0])
+        if used >= limit:
+            raise ATRError("creation_budget", "task tool creation budget exhausted")
+        db.execute("UPDATE task_budget SET creations=creations+1 WHERE task=?", (task,))
+
+    def _insert_version(self, db: sqlite3.Connection, program: Program, now: float,
+                        review: dict[str, Any] | None = None) -> None:
+        manifest = program.manifest
+        ref = self.store.put(canonical(program).encode())
+        db.execute("""INSERT INTO tools
+            (id,version,program_ref,manifest,state,created,window_start,reviewed,review)
+            VALUES (?,?,?,?,?,?,?,?,?)""", (manifest.id, manifest.version, ref, canonical(manifest),
+                State.TEMPORARY, now, now, int(review is not None),
+                canonical(review) if review is not None else None))
+        for dep in manifest.dependencies:
+            db.execute("INSERT INTO dependencies VALUES (?,?,?,?)", (
+                manifest.id, manifest.version, dep.tool_id, dep.version))
+        db.execute("INSERT INTO search VALUES (?,?,?,?)", (
+            "tool", manifest.id, manifest.version, self.body(manifest)))
+
+    def promote_evaluated(self, db: sqlite3.Connection, program: Program, task: str,
+                          parent: str | None, review: dict[str, Any]) -> None:
+        """Publish within the host's transaction that binds evaluation and approval."""
+        manifest = program.manifest
+        self.policy.validate_manifest(manifest, self.project_key, self.environment)
+        self._dependencies(manifest)
+        active = db.execute("SELECT version FROM active WHERE id=?", (manifest.id,)).fetchone()
+        if (active["version"] if active else None) != parent:
+            raise ATRError("stale_version", "active version changed after evaluation")
+        if db.execute("SELECT 1 FROM tools WHERE id=? AND version=?",
+                      (manifest.id, manifest.version)).fetchone():
+            raise ATRError("immutable_version", "tool version already exists")
+        self._consume_creation(db, task)
+        self._insert_version(db, program, self.clock().timestamp(), review)
+        db.execute("INSERT INTO active VALUES (?,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version",
+                   (manifest.id, manifest.version))
 
     def referenced(self, tool_id: str, version: str) -> bool:
         # Protect transitive dependency chains through archived intermediate versions.

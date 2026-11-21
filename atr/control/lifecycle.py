@@ -81,6 +81,9 @@ class Lifecycle:
         aggregate_cutoff = now - timedelta(days=self.settings.aggregate_days).total_seconds()
         with self.store.transaction() as db:
             db.execute("DELETE FROM artifacts WHERE created<?", (raw_cutoff,))
+            db.execute("DELETE FROM model_candidates WHERE expires<=?", (now,))
+            db.execute("DELETE FROM model_operations WHERE task IN "
+                       "(SELECT id FROM task_authority WHERE expires<?)", (raw_cutoff,))
             # Preserve non-sensitive counters and refs but expire raw excerpts.
             for row in db.execute("SELECT id,result FROM runs WHERE finished<?", (raw_cutoff,)).fetchall():
                 result = json.loads(row["result"])

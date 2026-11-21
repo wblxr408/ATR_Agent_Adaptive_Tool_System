@@ -85,6 +85,23 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--config", help="trusted operator JSON config (never supplied by a tool)")
     result.add_argument("--task-context", help="host-held task credential JSON outside the workspace")
     sub = result.add_subparsers(dest="command", required=True)
+    evolution = sub.add_parser("evolve-csv", help="run the offline CSV evolution pilot in a fresh control directory")
+    evolution.add_argument("--extended", action="store_true", help="run the replay, release and ablation follow-up")
+    migration = sub.add_parser("eval-migration", help="calculate per-task client rollout eligibility")
+    migration.add_argument("evidence", help="JSON record of both clients' checked outcomes and net costs")
+    migration.add_argument("--clients", choices=["codex", "claude"], action="append",
+                           help="client to assess, repeat for more than one")
+    pricing = sub.add_parser("price-migration", help="price matched client runs without conflating estimates and receipts")
+    pricing.add_argument("report", help="JSON with baseline and ATR runs under pairs")
+    for rate in ("input", "cached", "write", "output"):
+        pricing.add_argument(f"--{rate}-rate", type=float, required=True, help="USD per million tokens")
+    pricing.add_argument("--setup-usd", type=float)
+    pricing.add_argument("--input-limit", type=int, default=272000)
+    release = sub.add_parser("stage-runtime-release", help="verify and stage a reviewed local runtime wheel")
+    release.add_argument("--baseline", type=Path, required=True)
+    release.add_argument("--candidate", type=Path, required=True)
+    release.add_argument("--destination", type=Path, required=True)
+    release.add_argument("--reviewer", required=True)
     for name in ("init", "status", "definitions", "tools", "runs", "serve", "clear-candidates"):
         sub.add_parser(name)
     sub.add_parser("disable")
@@ -167,6 +184,29 @@ def serve(runtime: Runtime, context: TaskContext | None = None) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
+        if args.command == "price-migration":
+            from atr.evolution_migration import price_migration
+            emit(price_migration(load(args.report)["pairs"], input_rate=args.input_rate,
+                cached_rate=args.cached_rate, write_rate=args.write_rate, output_rate=args.output_rate,
+                setup_usd=args.setup_usd, input_limit=args.input_limit))
+            return 0
+        if args.command == "stage-runtime-release":
+            from atr.runtime_release import stage_runtime_release
+            emit(stage_runtime_release(args.baseline, args.candidate, args.destination, args.reviewer))
+            return 0
+        if args.command == "eval-migration":
+            from atr.evolution_migration import CLIENTS, migration_gate
+            emit(migration_gate(load(args.evidence), clients=args.clients or CLIENTS))
+            return 0
+        if args.command == "evolve-csv":
+            home = Path(args.home) if args.home else None
+            if args.extended:
+                from atr.evolution_followup import run_followup
+                emit(run_followup(home))
+            else:
+                from atr.evolution_pilot import run_pilot
+                emit(run_pilot(home))
+            return 0
         if args.command == "definitions":
             emit(definitions())
             return 0

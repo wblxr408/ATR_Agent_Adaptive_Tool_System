@@ -16,6 +16,8 @@ from jsonschema import Draft202012Validator
 
 from atr.control.authority import BehaviorRule, ResourceScope, TrustedCase
 from atr.errors import ATRError
+from atr.model_config import load_config
+from atr.model_cooperation import Cooperation, Mode, deferred
 from atr.models import CreateRequest, ExecuteRequest, Program, Settings, canonical
 from atr.native_tools import builtins
 from atr.policy import Policy
@@ -71,11 +73,18 @@ class NativeSession:
         workspace = self.home.parent / (self.home.name + "-empty-workspace")
         workspace.mkdir(parents=True, exist_ok=True)
         self.sandbox = NativeSandbox()
+        self.model_error: str | None = None
+        try:
+            models = load_config(self.home)
+        except ATRError as exc:
+            self.model_error = exc.code
+            models = None
         self.runtime = Runtime(
             home=self.home,
             workspace=workspace,
             sandbox=self.sandbox,
-            settings=Settings(max_task_cost=0, max_total_cost=0),
+            settings=Settings(max_task_cost=models.max_task_cost if models else 0,
+                              max_total_cost=models.max_total_cost if models else 0),
             environment=self.sandbox.fingerprint(),
         )
         self.entries = builtins()
@@ -143,6 +152,7 @@ class NativeSession:
             self.context = self.runtime.control.issue_task(
                 max_calls=512, ttl_seconds=28800, max_creations=0
             )
+            self.cooperation = Cooperation(self.runtime, self.context, models, self.search)
         except BaseException:
             self.runtime.close()
             raise
@@ -158,6 +168,7 @@ class NativeSession:
 
     def close(self) -> None:
         if not self.runtime.closed:
+            self.cooperation.cancel.set()
             try:
                 self.runtime.control.revoke_task(self.context)
             except ATRError as exc:
@@ -165,6 +176,14 @@ class NativeSession:
                     raise
             finally:
                 self.runtime.close()
+
+    def assist(self, query: str, business_key: str, mode: Mode) -> dict[str, Any]:
+        if self.model_error:
+            return deferred(self.model_error)
+        return self.cooperation.assist(query, business_key, mode)
+
+    def read_candidate(self, candidate_id: str) -> dict[str, Any]:
+        return self.cooperation.candidate(candidate_id)
 
     def search(self, query: str) -> list[dict[str, Any]]:
         self.runtime.control.authenticate(self.context)

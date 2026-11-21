@@ -44,6 +44,7 @@ from atr.runtime.cancellation import Cancellation
 from atr.runtime.sandbox import DockerSandbox, Sandbox, SandboxOutcome, SandboxSpec, snapshot
 from atr.storage import Redactor, Store, digest
 
+Shadow = tuple[Dependency, Program]
 
 class Runtime:
     def __init__(self, *, workspace: Path, home: Path | None = None,
@@ -273,6 +274,51 @@ class Runtime:
             child, _ = self.registry.program(dependency.tool_id, dependency.version)
             self._trusted_closure(child, visited)
 
+    def _replay_dependencies(self, program: Program) -> None:
+        manifest = program.manifest
+        if (manifest.kind != "workflow" or manifest.side_effect != "pure"
+                or program.files or program.binary_files or manifest.permissions.file_read
+                or manifest.permissions.network or manifest.permissions.secrets
+                or "workspace" in manifest.permissions.file_write):
+            raise ATRError("unsafe_replay", "replay requires a pure declarative workflow")
+        self.registry._dependencies(manifest)
+        for dependency in manifest.dependencies:
+            child, _ = self.registry.program(dependency.tool_id, dependency.version)
+            if child.manifest.kind == "workflow":
+                self._replay_dependencies(child)
+            elif child.manifest.kind != "script":
+                raise ATRError("unsafe_replay", "replay requires reviewed pure dependencies")
+            self._trusted_closure(child)
+
+    def replay_workflow(self, program: Program, inputs: Json, *, context: TaskContext,
+                        operation_id: str, shadow: Shadow | None = None) -> ExecutionResult:
+        """Host-only execution of an isolated declarative candidate, without registration."""
+        with self.activity():
+            self.control.authorize_tool(context, program.manifest.id, "review")
+            self._refresh_environment()
+            program = self._bind_program(program)
+            self._replay_dependencies(program)
+            identity = ""
+            if shadow:
+                target, candidate = shadow
+                self.control.authorize_tool(context, target.tool_id, "review")
+                if target.tool_id != candidate.manifest.id:
+                    raise ATRError("invalid_shadow", "replacement must be a version of the pinned dependency")
+                candidate = self._bind_program(candidate)
+                self._replay_dependencies(candidate)
+                shadow = (target, candidate)
+                identity = digest(canonical([target.model_dump(mode="json"),
+                                             candidate.model_dump(mode="json")]))
+            request = ExecuteRequest(root_task_id=context.root_task_id, program=program,
+                                     inputs=inputs, operation_id=operation_id, intent=identity,
+                                     execution_environment=self.environment)
+            run_id, previous = self._begin(request, review=True, context=context)
+            if previous:
+                if previous.status == "running":
+                    raise ATRError("replay_in_progress", "the replay operation has no terminal result")
+                return previous
+            return self._run(request, run_id, review=True, replay=True, supplied_program=program, shadow=shadow)
+
     def execute(self, request: ExecuteRequest | Json, *, context: TaskContext | None = None) -> ExecutionResult:
         request = ExecuteRequest.model_validate(request.model_dump(mode="json") if isinstance(request, ExecuteRequest) else request)
         try:
@@ -294,20 +340,20 @@ class Runtime:
         return self._run(request, run_id)
 
     def _run(self, request: ExecuteRequest, run_id: str, *, parent: str | None = None,
-             review: bool = False, supplied_program: Program | None = None,
+             review: bool = False, replay: bool = False, supplied_program: Program | None = None,
              depth: int = 0, workspace_override: Path | None = None,
-             deadline: float | None = None) -> ExecutionResult:
+             deadline: float | None = None, shadow: Shadow | None = None) -> ExecutionResult:
         try:
-            return self._perform_run(request, run_id, parent=parent, review=review,
+            return self._perform_run(request, run_id, parent=parent, review=review, replay=replay,
                 supplied_program=supplied_program, depth=depth, workspace_override=workspace_override,
-                deadline=deadline)
+                deadline=deadline, shadow=shadow)
         finally:
             self._release_run(run_id)
 
     def _perform_run(self, request: ExecuteRequest, run_id: str, *, parent: str | None = None,
-                     review: bool = False, supplied_program: Program | None = None,
+                     review: bool = False, replay: bool = False, supplied_program: Program | None = None,
                      depth: int = 0, workspace_override: Path | None = None,
-                     deadline: float | None = None) -> ExecutionResult:
+                     deadline: float | None = None, shadow: Shadow | None = None) -> ExecutionResult:
         started = time.monotonic()
         result = ExecutionResult(run_id=run_id, mode=request.mode, tool_id=request.tool_id,
                                  version=request.version, status="running")
@@ -391,9 +437,13 @@ class Runtime:
             side_effect = manifest.side_effect if manifest else request.side_effect
             if manifest:
                 assert program
-                self._trusted_closure(program)
+                if replay:
+                    self._replay_dependencies(program)
+                else:
+                    self._trusted_closure(program)
                 self.policy.validate_manifest(manifest, self.project_key, self.environment)
-                self.registry._dependencies(manifest)
+                if not replay:
+                    self.registry._dependencies(manifest)
                 Draft202012Validator(manifest.input_schema).validate(request.inputs)
                 result.tool_id, result.version = manifest.id, manifest.version
                 with self.store.transaction() as db:
@@ -423,7 +473,8 @@ class Runtime:
                 raise ATRError("cancelled", "execution cancelled")
             if manifest and manifest.kind == "workflow":
                 assert program
-                output = self._workflow(program, request, run_id, flag, depth, review, execution_workspace, deadline)
+                output = self._workflow(program, request, run_id, flag, depth, review, execution_workspace,
+                                        deadline, shadow)
                 outcome = SandboxOutcome("succeeded", 0, canonical(output).encode())
             elif manifest and manifest.kind in ("adapter", "model_pipeline"):
                 output = self._adapter(program, request, run_id, flag, deadline)
@@ -461,7 +512,9 @@ class Runtime:
                     rule.validate_changes({}, {})
                 result.validation_status = "passed"
             self.control.authenticate(context, request.root_task_id)
-            if program:
+            if program and replay:
+                self._replay_dependencies(program)
+            elif program:
                 self._trusted_closure(program)
             if not parent and not review:
                 self.control.operation(context, request)
@@ -667,7 +720,7 @@ class Runtime:
 
     def _workflow(self, program: Program, request: ExecuteRequest, run_id: str,
                   flag: threading.Event, depth: int, review: bool, workspace: Path,
-                  deadline: float) -> Json:
+                  deadline: float, shadow: Shadow | None = None) -> Json:
         outputs: Json = {}
         started = time.monotonic()
         for step in program.manifest.steps:
@@ -675,15 +728,21 @@ class Runtime:
                 raise ATRError("cancelled", "workflow cancelled")
             if time.monotonic() - started > program.manifest.runtime.timeout_seconds:
                 raise ATRError("timed_out", "workflow deadline exceeded")
-            child = ExecuteRequest(root_task_id=request.root_task_id, mode="tool",
-                                   tool_id=step.tool_id, version=step.version,
-                                   inputs=self._resolve(step.inputs, request.inputs, outputs),
-                                   operation_id=f"{run_id}:{step.name}",
-                                   retry_of=request.retry_of, cache_hit=request.cache_hit)
+            inputs = self._resolve(step.inputs, request.inputs, outputs)
+            replacement = (shadow[1] if shadow and (step.tool_id, step.version)
+                           == (shadow[0].tool_id, shadow[0].version) else None)
+            target = {"mode": "direct", "program": replacement} if replacement else {
+                "mode": "tool", "tool_id": step.tool_id, "version": step.version}
+            child = ExecuteRequest.model_validate({
+                **target, "root_task_id": request.root_task_id, "inputs": inputs,
+                "operation_id": f"{run_id}:{step.name}", "retry_of": request.retry_of,
+                "cache_hit": request.cache_hit,
+            })
             child_id, previous = self._begin(child, parent=run_id, review=review,
                                              context=self.run_contexts[run_id])
             result = previous or self._run(child, child_id, parent=run_id, depth=depth + 1,
-                review=review, workspace_override=workspace, deadline=deadline)
+                review=review, replay=replacement is not None, workspace_override=workspace,
+                deadline=deadline, shadow=shadow)
             if result.status != "succeeded" or result.validation_status != "passed":
                 raise ATRError("dependency_failed", "workflow step failed its execution contract")
             outputs[step.name] = self.output(result)

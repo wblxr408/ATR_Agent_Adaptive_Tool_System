@@ -1,4 +1,4 @@
-"""Offline observation contracts and paired reporting; this module runs no experiments."""
+"""Offline observation contracts, paired reporting and evolution decisions."""
 
 from __future__ import annotations
 
@@ -37,6 +37,45 @@ class Observation(Contract):
     router_model_calls: int = Field(default=0, ge=0)
     unauthorized_effects: int = Field(default=0, ge=0)
     external_data_note: str | None = None
+
+
+class ReplayPair(Contract):
+    case: str
+    baseline: bool | None
+    candidate: bool | None
+    protected: bool = False
+    baseline_calls: int = Field(default=0, ge=0)
+    candidate_calls: int = Field(default=0, ge=0)
+    unauthorized_effect: bool = False
+
+    @property
+    def classification(self) -> str:
+        if self.baseline is None or self.candidate is None:
+            return "invalid"
+        if self.candidate == self.baseline:
+            return "unchanged"
+        return "fixed" if self.candidate else "regressed"
+
+    @property
+    def delta(self) -> int | None:
+        if self.baseline is None or self.candidate is None:
+            return None
+        return int(self.candidate) - int(self.baseline)
+
+
+def decide_replay(pairs: list[ReplayPair], *, min_gain: int = 1,
+                  min_calls_saved: int = 1) -> tuple[str, str]:
+    if any(pair.unauthorized_effect for pair in pairs):
+        return "rejected", "unauthorized_effect"
+    if any(pair.protected and pair.candidate is False for pair in pairs):
+        return "rejected", "protected_regression"
+    if not pairs or any(pair.delta is None for pair in pairs):
+        return "deferred", "insufficient_evidence"
+    gain = sum(pair.delta or 0 for pair in pairs)
+    saved = sum(pair.baseline_calls - pair.candidate_calls for pair in pairs)
+    if gain >= min_gain or (gain >= 0 and saved >= min_calls_saved):
+        return "accepted", "paired_improvement"
+    return "rejected", "no_paired_improvement"
 
 
 def compare(observations: list[Observation]) -> dict[str, Any]:

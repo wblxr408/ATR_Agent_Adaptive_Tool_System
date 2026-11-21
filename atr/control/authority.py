@@ -10,6 +10,7 @@ import hmac
 import json
 import math
 import secrets
+import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -171,10 +172,13 @@ class ControlPlane:
 
     def consume_call(self, context: TaskContext) -> None:
         with self.store.transaction() as db:
-            row = self.authenticate(context)
-            if not db.execute("UPDATE task_authority SET calls=calls+1 WHERE id=? AND calls<max_calls",
-                              (row["id"],)).rowcount:
-                raise ATRError("task_calls", "trusted root task call budget exhausted")
+            self._consume_call(db, context)
+
+    def _consume_call(self, db: sqlite3.Connection, context: TaskContext) -> None:
+        row = self.authenticate(context)
+        if not db.execute("UPDATE task_authority SET calls=calls+1 WHERE id=? AND calls<max_calls",
+                          (row["id"],)).rowcount:
+            raise ATRError("task_calls", "trusted root task call budget exhausted")
 
     def authorize_operation(self, context: TaskContext, request: ExecuteRequest, *,
                             business_key: str, rule: BehaviorRule) -> ExecuteRequest:
@@ -223,14 +227,21 @@ class ControlPlane:
         if not cases or len(cases) > 64:
             raise ATRError("trusted_acceptance_required", "one to 64 independent cases are required")
         prepared = self.prepare(ExecuteRequest(root_task_id="host-approval", program=program))
-        key = digest(canonical(prepared.program))
+        assert prepared.program
+        with self.store.transaction() as db:
+            return self._approve_bound_program(db, prepared.program, cases)
+
+    def _approve_bound_program(self, db: sqlite3.Connection, program: Program,
+                               cases: list[TrustedCase]) -> str:
+        if not cases or len(cases) > 64:
+            raise ATRError("trusted_acceptance_required", "one to 64 independent cases are required")
+        key = digest(canonical(program))
         data = canonical([TrustedCase.model_validate(case.model_dump(mode="json")).model_dump(mode="json")
                           for case in cases])
-        with self.store.transaction() as db:
-            previous = db.execute("SELECT cases FROM trusted_acceptance WHERE program=?", (key,)).fetchone()
-            if previous and previous["cases"] != data:
-                raise ATRError("acceptance_conflict", "acceptance is immutable; revoke before changing the program")
-            db.execute("INSERT OR IGNORE INTO trusted_acceptance VALUES (?,?,0)", (key, data))
+        previous = db.execute("SELECT cases FROM trusted_acceptance WHERE program=?", (key,)).fetchone()
+        if previous and previous["cases"] != data:
+            raise ATRError("acceptance_conflict", "acceptance is immutable; revoke before changing the program")
+        db.execute("INSERT OR IGNORE INTO trusted_acceptance VALUES (?,?,0)", (key, data))
         return key
 
     def acceptance(self, program: Program) -> list[TrustedCase]:

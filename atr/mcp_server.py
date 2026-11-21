@@ -6,7 +6,7 @@ import argparse
 import json
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from atr.native import NativeSession
 
@@ -60,6 +60,24 @@ def main() -> None:
                 output_bytes=len(json.dumps(result).encode()),
                 duration_ms=(time.perf_counter() - started) * 1000,
             )
+            return result
+
+        @server.tool()
+        def atr_assist(
+            mode: Literal["auto", "complex", "tool", "candidate"],
+            query: str = "",
+            business_key: str = "",
+            candidate_id: str = "",
+        ) -> dict[str, Any]:
+            """Route an inline task or request an untrusted pure tool proposal with a stable business key."""
+            from atr.usage_probe import record
+
+            started = time.perf_counter()
+            result = (session.read_candidate(candidate_id) if mode == "candidate"
+                      else session.assist(query, business_key, mode))
+            record(args.home, args.client, "assist", status=result["status"],
+                   input_bytes=len(query.encode()), output_bytes=len(json.dumps(result).encode()),
+                   duration_ms=(time.perf_counter() - started) * 1000)
             return result
 
         server.run()
