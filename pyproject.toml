@@ -22,6 +22,9 @@ dev = ["pytest>=8.3,<10", "ruff>=0.9,<1", "mypy>=1.14,<2", "types-jsonschema>=4.
 [tool.hatch.build.targets.wheel]
 packages = ["atr"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"docs/atr-capability-todo/capabilities.schema.json" = "atr/schemas/capabilities.schema.json"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"

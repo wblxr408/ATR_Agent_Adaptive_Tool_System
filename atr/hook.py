@@ -11,18 +11,29 @@ import time
 from pathlib import Path
 from typing import Any
 
+_EXPLICIT_TOOL = re.compile(r"\b(?:atr_run|native\.[a-z][a-z0-9_.-]*)\b")
+_CONCEPTUAL = re.compile(r"^\s*(?:请问|什么是|如何|怎么|what\s+(?:is|are)\b|how\b)")
+_ACTIONS = {
+    "native.csv": (
+        r"\bcsv\b[^\n]{0,32}(?:\b(?:to|parse|convert)\b|转|解析|导出)"
+        r"|(?:\b(?:parse|convert|write|export)\b|解析|转换|导出)[^\n]{0,32}\bcsv\b"
+    ),
+    "native.json": (
+        r"\bjson\b[^\n]{0,32}(?:\b(?:format|select|keys)\b|格式化|键名|提取)"
+        r"|(?:\b(?:format|select)\b|格式化|提取)[^\n]{0,32}\bjson\b"
+    ),
+    "native.text": r"去重|行排序|字符统计|\b(?:unique_lines|sort_lines)\b",
+}
+
 
 def hint(event: dict[str, Any], home: Path) -> dict[str, Any]:
     prompt = event.get("prompt", "")
     if not isinstance(prompt, str) or not prompt or len(prompt) > 65536:
         return {}
     query = prompt.casefold()
-    keywords = {
-        "native.csv": ["csv"],
-        "native.json": ["json", "格式化", "键名"],
-        "native.text": ["去重", "行排序", "字符统计", "unique_lines", "sort_lines"],
-    }
-    matches = [tool for tool, words in keywords.items() if any(word in query for word in words)]
+    if _EXPLICIT_TOOL.search(query) or _CONCEPTUAL.search(query):
+        return {}
+    matches = [tool for tool, pattern in _ACTIONS.items() if re.search(pattern, query)]
     if not matches:
         return {}
     try:

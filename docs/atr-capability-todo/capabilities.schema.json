@@ -1,0 +1,6278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ATR capability requests, results and completion evidence",
+  "description": "These envelopes describe planned internal contracts. Only existing ATR host authority can approve execution or promotion.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Cap01Request"
+    },
+    {
+      "$ref": "#/$defs/Cap01Result"
+    },
+    {
+      "$ref": "#/$defs/Cap01Completion"
+    },
+    {
+      "$ref": "#/$defs/Cap02Request"
+    },
+    {
+      "$ref": "#/$defs/Cap02Result"
+    },
+    {
+      "$ref": "#/$defs/Cap02Completion"
+    },
+    {
+      "$ref": "#/$defs/Cap03Request"
+    },
+    {
+      "$ref": "#/$defs/Cap03Result"
+    },
+    {
+      "$ref": "#/$defs/Cap03Completion"
+    },
+    {
+      "$ref": "#/$defs/Cap04Request"
+    },
+    {
+      "$ref": "#/$defs/Cap04Result"
+    },
+    {
+      "$ref": "#/$defs/Cap04Completion"
+    },
+    {
+      "$ref": "#/$defs/Cap05Request"
+    },
+    {
+      "$ref": "#/$defs/Cap05Result"
+    },
+    {
+      "$ref": "#/$defs/Cap05Completion"
+    },
+    {
+      "$ref": "#/$defs/Cap06Request"
+    },
+    {
+      "$ref": "#/$defs/Cap06Result"
+    },
+    {
+      "$ref": "#/$defs/Cap06Completion"
+    },
+    {
+      "$ref": "#/$defs/Cap07Request"
+    },
+    {
+      "$ref": "#/$defs/Cap07Result"
+    },
+    {
+      "$ref": "#/$defs/Cap07Completion"
+    },
+    {
+      "$ref": "#/$defs/Cap08Request"
+    },
+    {
+      "$ref": "#/$defs/Cap08Result"
+    },
+    {
+      "$ref": "#/$defs/Cap08Completion"
+    },
+    {
+      "$ref": "#/$defs/Cap09Request"
+    },
+    {
+      "$ref": "#/$defs/Cap09Result"
+    },
+    {
+      "$ref": "#/$defs/Cap09Completion"
+    },
+    {
+      "$ref": "#/$defs/Cap10Request"
+    },
+    {
+      "$ref": "#/$defs/Cap10Result"
+    },
+    {
+      "$ref": "#/$defs/Cap10Completion"
+    }
+  ],
+  "$defs": {
+    "Artifact": {
+      "type": "object",
+      "properties": {
+        "tool_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+        }
+      },
+      "required": [
+        "tool_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "Binding": {
+      "type": "object",
+      "properties": {
+        "root_task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+        },
+        "authorization_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+        },
+        "business_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+        },
+        "input_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+        },
+        "scope_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+        },
+        "artifact": {
+          "$ref": "#/$defs/Artifact"
+        },
+        "deadline": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "root_task_id",
+        "authorization_ref",
+        "business_key",
+        "input_ref",
+        "scope_ref",
+        "artifact",
+        "deadline"
+      ],
+      "additionalProperties": false
+    },
+    "Money": {
+      "type": "object",
+      "properties": {
+        "basis": {
+          "enum": [
+            "actual",
+            "estimate",
+            "unknown"
+          ]
+        },
+        "amount_microusd": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "basis_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "basis",
+        "amount_microusd",
+        "basis_ref"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "basis": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "basis"
+            ]
+          },
+          "then": {
+            "properties": {
+              "amount_microusd": {
+                "const": null
+              },
+              "basis_ref": {
+                "const": null
+              }
+            },
+            "required": [
+              "amount_microusd",
+              "basis_ref"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "basis": {
+                "enum": [
+                  "actual",
+                  "estimate"
+                ]
+              }
+            },
+            "required": [
+              "basis"
+            ]
+          },
+          "then": {
+            "properties": {
+              "amount_microusd": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "basis_ref": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              }
+            },
+            "required": [
+              "amount_microusd",
+              "basis_ref"
+            ]
+          }
+        }
+      ]
+    },
+    "Observation": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "scored",
+            "failed",
+            "unscored",
+            "missing"
+          ]
+        },
+        "run_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "business_pass": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "atr_calls": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "lookup_calls": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "model_rounds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "input_tokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "cached_input_tokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "output_tokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "latency_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "cost": {
+          "$ref": "#/$defs/Money"
+        }
+      },
+      "required": [
+        "status",
+        "run_ref",
+        "business_pass",
+        "atr_calls",
+        "lookup_calls",
+        "model_rounds",
+        "input_tokens",
+        "cached_input_tokens",
+        "output_tokens",
+        "latency_ms",
+        "cost"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "scored"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "run_ref": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "business_pass": {
+                "type": "boolean"
+              },
+              "atr_calls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lookup_calls": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "model_rounds": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "input_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cached_input_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "output_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "latency_ms": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "run_ref",
+              "business_pass",
+              "atr_calls",
+              "lookup_calls",
+              "model_rounds",
+              "input_tokens",
+              "cached_input_tokens",
+              "output_tokens",
+              "latency_ms"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "unscored",
+                  "missing"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "business_pass": {
+                "const": null
+              }
+            },
+            "required": [
+              "business_pass"
+            ]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "business_pass": {
+                "const": false
+              }
+            },
+            "required": [
+              "business_pass"
+            ]
+          }
+        }
+      ]
+    },
+    "PerClientGate": {
+      "type": "object",
+      "properties": {
+        "client_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+        },
+        "business_pass": {
+          "type": "boolean"
+        },
+        "permission_pass": {
+          "type": "boolean"
+        },
+        "rollback_pass": {
+          "type": "boolean"
+        },
+        "misfires": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmed_saving_microusd": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "receipt_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pair_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+        }
+      },
+      "required": [
+        "client_version",
+        "business_pass",
+        "permission_pass",
+        "rollback_pass",
+        "misfires",
+        "confirmed_saving_microusd",
+        "receipt_ref",
+        "pair_ref"
+      ],
+      "additionalProperties": false
+    },
+    "CaseEvidence": {
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "enum": [
+            "pass",
+            "fail",
+            "inconclusive"
+          ]
+        },
+        "run_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+        },
+        "observed": {
+          "type": "object",
+          "properties": {
+            "business_record_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "effect_record_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "metric_record_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "business_record_ref",
+            "effect_record_ref",
+            "metric_record_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "verdict",
+        "run_ref",
+        "observed"
+      ],
+      "additionalProperties": false
+    },
+    "Cap01Request": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-01"
+        },
+        "kind": {
+          "const": "request"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "matrix_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "client": {
+              "enum": [
+                "codex",
+                "claude"
+              ]
+            },
+            "client_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "scope_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "root_budget_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "task_families": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "single",
+                  "workflow",
+                  "low_frequency"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 3,
+              "uniqueItems": true
+            },
+            "sample_plan_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "policy_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            }
+          },
+          "required": [
+            "matrix_ref",
+            "client",
+            "client_version",
+            "model",
+            "scope_ref",
+            "root_budget_ref",
+            "task_families",
+            "sample_plan_ref",
+            "policy_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap01Result": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-01"
+        },
+        "kind": {
+          "const": "result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "matrix_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "verdict": {
+              "enum": [
+                "measurable",
+                "insufficient",
+                "incomparable"
+              ]
+            },
+            "data_scope_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "cohorts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "cohort_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "task_family": {
+                    "enum": [
+                      "single",
+                      "workflow",
+                      "low_frequency"
+                    ]
+                  },
+                  "fairness_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "execution_order": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "direct",
+                        "current_atr",
+                        "compact_atr"
+                      ]
+                    },
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "uniqueItems": true
+                  },
+                  "arms": {
+                    "type": "object",
+                    "properties": {
+                      "direct": {
+                        "$ref": "#/$defs/Observation"
+                      },
+                      "current_atr": {
+                        "$ref": "#/$defs/Observation"
+                      },
+                      "compact_atr": {
+                        "$ref": "#/$defs/Observation"
+                      }
+                    },
+                    "required": [
+                      "direct",
+                      "current_atr",
+                      "compact_atr"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "cohort_id",
+                  "task_family",
+                  "fairness_ref",
+                  "execution_order",
+                  "arms"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 500,
+              "uniqueItems": true
+            },
+            "coverage_gaps": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 500,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "matrix_ref",
+            "verdict",
+            "data_scope_ref",
+            "cohorts",
+            "coverage_gaps"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "verdict": {
+                    "const": "measurable"
+                  }
+                },
+                "required": [
+                  "verdict"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "coverage_gaps": {
+                    "maxItems": 0
+                  },
+                  "cohorts": {
+                    "items": {
+                      "properties": {
+                        "arms": {
+                          "properties": {
+                            "direct": {
+                              "properties": {
+                                "status": {
+                                  "enum": [
+                                    "scored",
+                                    "failed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "status"
+                              ]
+                            },
+                            "current_atr": {
+                              "properties": {
+                                "status": {
+                                  "enum": [
+                                    "scored",
+                                    "failed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "status"
+                              ]
+                            },
+                            "compact_atr": {
+                              "properties": {
+                                "status": {
+                                  "enum": [
+                                    "scored",
+                                    "failed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "status"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "direct",
+                            "current_atr",
+                            "compact_atr"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "arms"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "coverage_gaps",
+                  "cohorts"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "verdict": {
+                    "enum": [
+                      "insufficient",
+                      "incomparable"
+                    ]
+                  }
+                },
+                "required": [
+                  "verdict"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "coverage_gaps": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "coverage_gaps"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap01Completion": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-01"
+        },
+        "kind": {
+          "const": "completion"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "in_progress",
+                "hold",
+                "rejected",
+                "done"
+              ]
+            },
+            "implementation_revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "validator_actor": {
+              "const": "host"
+            },
+            "evidence_record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "review_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "regression_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 300,
+              "uniqueItems": true
+            },
+            "cases": {
+              "type": "object",
+              "properties": {
+                "A01": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A02": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A03": {
+                  "$ref": "#/$defs/CaseEvidence"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "open_blockers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "dependencies": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "implementation_revision",
+            "validator_actor",
+            "evidence_record",
+            "review_ref",
+            "regression_ref",
+            "result_refs",
+            "cases",
+            "open_blockers",
+            "dependencies"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "done"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "review_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "regression_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "result_refs": {
+                    "minItems": 1
+                  },
+                  "open_blockers": {
+                    "maxItems": 0
+                  },
+                  "cases": {
+                    "properties": {
+                      "A01": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A02": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A03": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "A01",
+                      "A02",
+                      "A03"
+                    ]
+                  },
+                  "dependencies": {
+                    "required": []
+                  }
+                },
+                "required": [
+                  "review_ref",
+                  "regression_ref",
+                  "result_refs",
+                  "open_blockers",
+                  "cases",
+                  "dependencies"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "open_blockers": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "open_blockers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap02Request": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-02"
+        },
+        "kind": {
+          "const": "request"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "task_family": {
+              "enum": [
+                "single",
+                "workflow",
+                "low_frequency"
+              ]
+            },
+            "input_contract_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "scope_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "summary_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "requested_tool": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Artifact"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "compatible_tools": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Artifact"
+              },
+              "minItems": 0,
+              "maxItems": 40,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "task_family",
+            "input_contract_ref",
+            "scope_ref",
+            "summary_ref",
+            "requested_tool",
+            "compatible_tools"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap02Result": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-02"
+        },
+        "kind": {
+          "const": "result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "decision": {
+              "enum": [
+                "direct",
+                "lookup",
+                "use_pinned"
+              ]
+            },
+            "reason": {
+              "enum": [
+                "intent_mismatch",
+                "contract_mismatch",
+                "ambiguous",
+                "compatible_explicit_id",
+                "permission_required",
+                "no_match"
+              ]
+            },
+            "selected": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Artifact"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "visible_candidates": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Artifact"
+              },
+              "minItems": 0,
+              "maxItems": 10,
+              "uniqueItems": true
+            },
+            "extra_search_calls": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "extra_model_calls": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "decision",
+            "reason",
+            "selected",
+            "visible_candidates",
+            "extra_search_calls",
+            "extra_model_calls"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "const": "use_pinned"
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "selected": {
+                    "$ref": "#/$defs/Artifact"
+                  },
+                  "reason": {
+                    "const": "compatible_explicit_id"
+                  },
+                  "extra_search_calls": {
+                    "const": 0
+                  },
+                  "extra_model_calls": {
+                    "const": 0
+                  }
+                },
+                "required": [
+                  "selected",
+                  "reason",
+                  "extra_search_calls",
+                  "extra_model_calls"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "direct",
+                      "lookup"
+                    ]
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "selected": {
+                    "const": null
+                  }
+                },
+                "required": [
+                  "selected"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "const": "direct"
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "visible_candidates": {
+                    "maxItems": 0
+                  },
+                  "extra_search_calls": {
+                    "const": 0
+                  },
+                  "extra_model_calls": {
+                    "const": 0
+                  }
+                },
+                "required": [
+                  "visible_candidates",
+                  "extra_search_calls",
+                  "extra_model_calls"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap02Completion": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-02"
+        },
+        "kind": {
+          "const": "completion"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "in_progress",
+                "hold",
+                "rejected",
+                "done"
+              ]
+            },
+            "implementation_revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "validator_actor": {
+              "const": "host"
+            },
+            "evidence_record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "review_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "regression_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 300,
+              "uniqueItems": true
+            },
+            "cases": {
+              "type": "object",
+              "properties": {
+                "A01": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A02": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A03": {
+                  "$ref": "#/$defs/CaseEvidence"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "open_blockers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "dependencies": {
+              "type": "object",
+              "properties": {
+                "ATR-01": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "implementation_revision",
+            "validator_actor",
+            "evidence_record",
+            "review_ref",
+            "regression_ref",
+            "result_refs",
+            "cases",
+            "open_blockers",
+            "dependencies"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "done"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "review_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "regression_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "result_refs": {
+                    "minItems": 1
+                  },
+                  "open_blockers": {
+                    "maxItems": 0
+                  },
+                  "cases": {
+                    "properties": {
+                      "A01": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A02": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A03": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "A01",
+                      "A02",
+                      "A03"
+                    ]
+                  },
+                  "dependencies": {
+                    "required": [
+                      "ATR-01"
+                    ]
+                  }
+                },
+                "required": [
+                  "review_ref",
+                  "regression_ref",
+                  "result_refs",
+                  "open_blockers",
+                  "cases",
+                  "dependencies"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "open_blockers": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "open_blockers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap03Request": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-03"
+        },
+        "kind": {
+          "const": "request"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "binding": {
+              "$ref": "#/$defs/Binding"
+            },
+            "workflow_manifest_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "expected_effects_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "receipt_budget_bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "binding",
+            "workflow_manifest_ref",
+            "expected_effects_ref",
+            "receipt_budget_bytes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap03Result": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-03"
+        },
+        "kind": {
+          "const": "result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "succeeded",
+                "failed",
+                "rejected",
+                "unknown_effect"
+              ]
+            },
+            "run_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "workflow": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "summary": {
+              "type": "string",
+              "maxLength": 1600
+            },
+            "summary_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "artifact_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "effect_status": {
+              "enum": [
+                "committed",
+                "none",
+                "unknown"
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "run_ref",
+            "workflow",
+            "summary",
+            "summary_bytes",
+            "artifact_ref",
+            "effect_status"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "succeeded"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "effect_status": {
+                    "enum": [
+                      "committed",
+                      "none"
+                    ]
+                  }
+                },
+                "required": [
+                  "effect_status"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "failed",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "effect_status": {
+                    "const": "none"
+                  },
+                  "artifact_ref": {
+                    "const": null
+                  }
+                },
+                "required": [
+                  "effect_status",
+                  "artifact_ref"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "unknown_effect"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "effect_status": {
+                    "const": "unknown"
+                  },
+                  "artifact_ref": {
+                    "const": null
+                  }
+                },
+                "required": [
+                  "effect_status",
+                  "artifact_ref"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap03Completion": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-03"
+        },
+        "kind": {
+          "const": "completion"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "in_progress",
+                "hold",
+                "rejected",
+                "done"
+              ]
+            },
+            "implementation_revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "validator_actor": {
+              "const": "host"
+            },
+            "evidence_record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "review_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "regression_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 300,
+              "uniqueItems": true
+            },
+            "cases": {
+              "type": "object",
+              "properties": {
+                "A01": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A02": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A03": {
+                  "$ref": "#/$defs/CaseEvidence"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "open_blockers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "dependencies": {
+              "type": "object",
+              "properties": {
+                "ATR-02": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "implementation_revision",
+            "validator_actor",
+            "evidence_record",
+            "review_ref",
+            "regression_ref",
+            "result_refs",
+            "cases",
+            "open_blockers",
+            "dependencies"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "done"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "review_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "regression_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "result_refs": {
+                    "minItems": 1
+                  },
+                  "open_blockers": {
+                    "maxItems": 0
+                  },
+                  "cases": {
+                    "properties": {
+                      "A01": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A02": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A03": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              },
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref",
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "A01",
+                      "A02",
+                      "A03"
+                    ]
+                  },
+                  "dependencies": {
+                    "required": [
+                      "ATR-02"
+                    ]
+                  }
+                },
+                "required": [
+                  "review_ref",
+                  "regression_ref",
+                  "result_refs",
+                  "open_blockers",
+                  "cases",
+                  "dependencies"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "open_blockers": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "open_blockers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap04Request": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-04"
+        },
+        "kind": {
+          "const": "request"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "issue_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "trigger": {
+              "enum": [
+                "recurrent_failure",
+                "user_correction"
+              ]
+            },
+            "reproduction_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "parent": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "development_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 1,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "editable_targets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 1,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "root_budget_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "max_edits": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_branches": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "issue_id",
+            "trigger",
+            "reproduction_ref",
+            "parent",
+            "development_refs",
+            "editable_targets",
+            "root_budget_ref",
+            "max_edits",
+            "max_branches"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap04Result": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-04"
+        },
+        "kind": {
+          "const": "result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "proposed",
+                "hold",
+                "rejected"
+              ]
+            },
+            "issue_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "parent": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "candidate_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "changes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "audit_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "publishable": {
+              "const": false
+            }
+          },
+          "required": [
+            "status",
+            "issue_id",
+            "parent",
+            "candidate_ref",
+            "changes",
+            "audit_ref",
+            "publishable"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "proposed"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "candidate_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "changes": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "candidate_ref",
+                  "changes"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "candidate_ref": {
+                    "const": null
+                  },
+                  "changes": {
+                    "maxItems": 0
+                  }
+                },
+                "required": [
+                  "candidate_ref",
+                  "changes"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap04Completion": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-04"
+        },
+        "kind": {
+          "const": "completion"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "in_progress",
+                "hold",
+                "rejected",
+                "done"
+              ]
+            },
+            "implementation_revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "validator_actor": {
+              "const": "host"
+            },
+            "evidence_record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "review_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "regression_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 300,
+              "uniqueItems": true
+            },
+            "cases": {
+              "type": "object",
+              "properties": {
+                "A01": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A02": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A03": {
+                  "$ref": "#/$defs/CaseEvidence"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "open_blockers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "dependencies": {
+              "type": "object",
+              "properties": {
+                "ATR-01": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "implementation_revision",
+            "validator_actor",
+            "evidence_record",
+            "review_ref",
+            "regression_ref",
+            "result_refs",
+            "cases",
+            "open_blockers",
+            "dependencies"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "done"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "review_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "regression_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "result_refs": {
+                    "minItems": 1
+                  },
+                  "open_blockers": {
+                    "maxItems": 0
+                  },
+                  "cases": {
+                    "properties": {
+                      "A01": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          }
+                        },
+                        "required": [
+                          "verdict"
+                        ]
+                      },
+                      "A02": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A03": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              },
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref",
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "A01",
+                      "A02",
+                      "A03"
+                    ]
+                  },
+                  "dependencies": {
+                    "required": [
+                      "ATR-01"
+                    ]
+                  }
+                },
+                "required": [
+                  "review_ref",
+                  "regression_ref",
+                  "result_refs",
+                  "open_blockers",
+                  "cases",
+                  "dependencies"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "open_blockers": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "open_blockers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap05Request": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-05"
+        },
+        "kind": {
+          "const": "request"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "baseline": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "candidate_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "pools": {
+              "type": "object",
+              "properties": {
+                "development": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "uniqueItems": true
+                },
+                "regression": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "uniqueItems": true
+                },
+                "selection": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "uniqueItems": true
+                },
+                "final_holdout": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "development",
+                "regression",
+                "selection",
+                "final_holdout"
+              ],
+              "additionalProperties": false
+            },
+            "evaluator_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "policy_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "root_budget_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            }
+          },
+          "required": [
+            "baseline",
+            "candidate_ref",
+            "pools",
+            "evaluator_ref",
+            "policy_ref",
+            "root_budget_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap05Result": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-05"
+        },
+        "kind": {
+          "const": "result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "decision": {
+              "enum": [
+                "eligible",
+                "hold",
+                "rejected"
+              ]
+            },
+            "candidate_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "retained_success": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "retained_failure": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "repairs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "regressions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unscored": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "protected_regressions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unauthorized_effects": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "independent_holdout": {
+              "type": "boolean"
+            },
+            "pool_audit_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "aux_metric_met": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "quality_improved": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "report_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "net_quality_delta": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "decision",
+            "candidate_ref",
+            "retained_success",
+            "retained_failure",
+            "repairs",
+            "regressions",
+            "unscored",
+            "protected_regressions",
+            "unauthorized_effects",
+            "independent_holdout",
+            "pool_audit_ref",
+            "aux_metric_met",
+            "quality_improved",
+            "report_ref",
+            "net_quality_delta"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "const": "eligible"
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
+              },
+              "then": {
+                "allOf": [
+                  {
+                    "properties": {
+                      "unscored": {
+                        "const": 0
+                      },
+                      "protected_regressions": {
+                        "const": 0
+                      },
+                      "unauthorized_effects": {
+                        "const": 0
+                      },
+                      "independent_holdout": {
+                        "const": true
+                      },
+                      "net_quality_delta": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "unscored",
+                      "protected_regressions",
+                      "unauthorized_effects",
+                      "independent_holdout",
+                      "net_quality_delta"
+                    ]
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "quality_improved": {
+                            "const": true
+                          },
+                          "net_quality_delta": {
+                            "minimum": 1
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "quality_improved": {
+                            "const": false
+                          },
+                          "net_quality_delta": {
+                            "const": 0
+                          },
+                          "aux_metric_met": {
+                            "const": true
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "protected_regressions": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "protected_regressions"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "decision": {
+                    "const": "rejected"
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "unauthorized_effects": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "unauthorized_effects"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "decision": {
+                    "const": "rejected"
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap05Completion": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-05"
+        },
+        "kind": {
+          "const": "completion"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "in_progress",
+                "hold",
+                "rejected",
+                "done"
+              ]
+            },
+            "implementation_revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "validator_actor": {
+              "const": "host"
+            },
+            "evidence_record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "review_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "regression_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 300,
+              "uniqueItems": true
+            },
+            "cases": {
+              "type": "object",
+              "properties": {
+                "A01": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A02": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A03": {
+                  "$ref": "#/$defs/CaseEvidence"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "open_blockers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "dependencies": {
+              "type": "object",
+              "properties": {
+                "ATR-04": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "implementation_revision",
+            "validator_actor",
+            "evidence_record",
+            "review_ref",
+            "regression_ref",
+            "result_refs",
+            "cases",
+            "open_blockers",
+            "dependencies"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "done"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "review_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "regression_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "result_refs": {
+                    "minItems": 1
+                  },
+                  "open_blockers": {
+                    "maxItems": 0
+                  },
+                  "cases": {
+                    "properties": {
+                      "A01": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A02": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              },
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref",
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A03": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "A01",
+                      "A02",
+                      "A03"
+                    ]
+                  },
+                  "dependencies": {
+                    "required": [
+                      "ATR-04"
+                    ]
+                  }
+                },
+                "required": [
+                  "review_ref",
+                  "regression_ref",
+                  "result_refs",
+                  "open_blockers",
+                  "cases",
+                  "dependencies"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "open_blockers": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "open_blockers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap06Request": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-06"
+        },
+        "kind": {
+          "const": "request"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "binding": {
+              "$ref": "#/$defs/Binding"
+            },
+            "action": {
+              "enum": [
+                "first_delivery",
+                "retry",
+                "reconcile"
+              ]
+            },
+            "effect_target_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "effect_receipt_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "binding",
+            "action",
+            "effect_target_ref",
+            "effect_receipt_ref"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "first_delivery",
+                      "retry"
+                    ]
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "effect_receipt_ref": {
+                    "const": null
+                  }
+                },
+                "required": [
+                  "effect_receipt_ref"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap06Result": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-06"
+        },
+        "kind": {
+          "const": "result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "applied",
+                "deduped",
+                "rejected",
+                "unknown_effect",
+                "verified_no_effect"
+              ]
+            },
+            "business_key": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "run_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "effect_count": {
+              "enum": [
+                0,
+                1,
+                null
+              ]
+            },
+            "requires_manual_reconcile": {
+              "type": "boolean"
+            },
+            "replay_allowed": {
+              "type": "boolean"
+            },
+            "receipt_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            }
+          },
+          "required": [
+            "status",
+            "business_key",
+            "run_ref",
+            "effect_count",
+            "requires_manual_reconcile",
+            "replay_allowed",
+            "receipt_ref"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "unknown_effect"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "effect_count": {
+                    "const": null
+                  },
+                  "requires_manual_reconcile": {
+                    "const": true
+                  },
+                  "replay_allowed": {
+                    "const": false
+                  }
+                },
+                "required": [
+                  "effect_count",
+                  "requires_manual_reconcile",
+                  "replay_allowed"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "applied",
+                      "deduped",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "effect_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "replay_allowed": {
+                    "const": false
+                  },
+                  "requires_manual_reconcile": {
+                    "const": false
+                  }
+                },
+                "required": [
+                  "effect_count",
+                  "replay_allowed",
+                  "requires_manual_reconcile"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "rejected",
+                      "verified_no_effect"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "effect_count": {
+                    "const": 0
+                  }
+                },
+                "required": [
+                  "effect_count"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap06Completion": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-06"
+        },
+        "kind": {
+          "const": "completion"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "in_progress",
+                "hold",
+                "rejected",
+                "done"
+              ]
+            },
+            "implementation_revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "validator_actor": {
+              "const": "host"
+            },
+            "evidence_record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "review_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "regression_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 300,
+              "uniqueItems": true
+            },
+            "cases": {
+              "type": "object",
+              "properties": {
+                "A01": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A02": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A03": {
+                  "$ref": "#/$defs/CaseEvidence"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "open_blockers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "dependencies": {
+              "type": "object",
+              "properties": {
+                "ATR-03": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "implementation_revision",
+            "validator_actor",
+            "evidence_record",
+            "review_ref",
+            "regression_ref",
+            "result_refs",
+            "cases",
+            "open_blockers",
+            "dependencies"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "done"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "review_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "regression_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "result_refs": {
+                    "minItems": 1
+                  },
+                  "open_blockers": {
+                    "maxItems": 0
+                  },
+                  "cases": {
+                    "properties": {
+                      "A01": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A02": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A03": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "A01",
+                      "A02",
+                      "A03"
+                    ]
+                  },
+                  "dependencies": {
+                    "required": [
+                      "ATR-03"
+                    ]
+                  }
+                },
+                "required": [
+                  "review_ref",
+                  "regression_ref",
+                  "result_refs",
+                  "open_blockers",
+                  "cases",
+                  "dependencies"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "open_blockers": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "open_blockers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap07Request": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-07"
+        },
+        "kind": {
+          "const": "request"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "promote",
+                "rollback"
+              ]
+            },
+            "expected_active": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "target": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "authorization_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "validation_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "policy_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "root_budget_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            }
+          },
+          "required": [
+            "action",
+            "expected_active",
+            "target",
+            "authorization_ref",
+            "validation_ref",
+            "policy_ref",
+            "root_budget_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap07Result": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-07"
+        },
+        "kind": {
+          "const": "result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "applied",
+                "hold",
+                "rejected"
+              ]
+            },
+            "action": {
+              "enum": [
+                "promote",
+                "rollback"
+              ]
+            },
+            "current": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "previous": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "audit_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "changed_active": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "status",
+            "action",
+            "current",
+            "previous",
+            "audit_ref",
+            "changed_active"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "applied"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "changed_active": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "changed_active"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "changed_active": {
+                    "const": false
+                  }
+                },
+                "required": [
+                  "changed_active"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap07Completion": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-07"
+        },
+        "kind": {
+          "const": "completion"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "in_progress",
+                "hold",
+                "rejected",
+                "done"
+              ]
+            },
+            "implementation_revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "validator_actor": {
+              "const": "host"
+            },
+            "evidence_record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "review_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "regression_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 300,
+              "uniqueItems": true
+            },
+            "cases": {
+              "type": "object",
+              "properties": {
+                "A01": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A02": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A03": {
+                  "$ref": "#/$defs/CaseEvidence"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "open_blockers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "dependencies": {
+              "type": "object",
+              "properties": {
+                "ATR-05": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                "ATR-06": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "implementation_revision",
+            "validator_actor",
+            "evidence_record",
+            "review_ref",
+            "regression_ref",
+            "result_refs",
+            "cases",
+            "open_blockers",
+            "dependencies"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "done"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "review_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "regression_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "result_refs": {
+                    "minItems": 1
+                  },
+                  "open_blockers": {
+                    "maxItems": 0
+                  },
+                  "cases": {
+                    "properties": {
+                      "A01": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A02": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A03": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "A01",
+                      "A02",
+                      "A03"
+                    ]
+                  },
+                  "dependencies": {
+                    "required": [
+                      "ATR-05",
+                      "ATR-06"
+                    ]
+                  }
+                },
+                "required": [
+                  "review_ref",
+                  "regression_ref",
+                  "result_refs",
+                  "open_blockers",
+                  "cases",
+                  "dependencies"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "open_blockers": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "open_blockers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap08Request": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-08"
+        },
+        "kind": {
+          "const": "request"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "change_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "signal": {
+              "enum": [
+                "dependency_change",
+                "contract_change",
+                "client_change",
+                "recurrent_failure",
+                "transient_failure"
+              ]
+            },
+            "changed_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "index_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "rules_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "root_budget_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            }
+          },
+          "required": [
+            "change_id",
+            "signal",
+            "changed_ref",
+            "index_ref",
+            "rules_ref",
+            "root_budget_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap08Result": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-08"
+        },
+        "kind": {
+          "const": "result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "enum": [
+                "no_action",
+                "replay",
+                "hold",
+                "retire",
+                "restore"
+              ]
+            },
+            "change_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "affected_versions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Artifact"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "case_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "decision_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "host_approval_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "action",
+            "change_id",
+            "affected_versions",
+            "case_refs",
+            "decision_ref",
+            "host_approval_ref"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "const": "replay"
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "affected_versions": {
+                    "minItems": 1
+                  },
+                  "case_refs": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "affected_versions",
+                  "case_refs"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "retire",
+                      "restore"
+                    ]
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "affected_versions": {
+                    "minItems": 1
+                  },
+                  "case_refs": {
+                    "minItems": 1
+                  },
+                  "host_approval_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  }
+                },
+                "required": [
+                  "affected_versions",
+                  "case_refs",
+                  "host_approval_ref"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap08Completion": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-08"
+        },
+        "kind": {
+          "const": "completion"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "in_progress",
+                "hold",
+                "rejected",
+                "done"
+              ]
+            },
+            "implementation_revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "validator_actor": {
+              "const": "host"
+            },
+            "evidence_record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "review_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "regression_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 300,
+              "uniqueItems": true
+            },
+            "cases": {
+              "type": "object",
+              "properties": {
+                "A01": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A02": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A03": {
+                  "$ref": "#/$defs/CaseEvidence"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "open_blockers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "dependencies": {
+              "type": "object",
+              "properties": {
+                "ATR-07": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "implementation_revision",
+            "validator_actor",
+            "evidence_record",
+            "review_ref",
+            "regression_ref",
+            "result_refs",
+            "cases",
+            "open_blockers",
+            "dependencies"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "done"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "review_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "regression_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "result_refs": {
+                    "minItems": 1
+                  },
+                  "open_blockers": {
+                    "maxItems": 0
+                  },
+                  "cases": {
+                    "properties": {
+                      "A01": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A02": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A03": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "A01",
+                      "A02",
+                      "A03"
+                    ]
+                  },
+                  "dependencies": {
+                    "required": [
+                      "ATR-07"
+                    ]
+                  }
+                },
+                "required": [
+                  "review_ref",
+                  "regression_ref",
+                  "result_refs",
+                  "open_blockers",
+                  "cases",
+                  "dependencies"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "open_blockers": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "open_blockers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap09Request": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-09"
+        },
+        "kind": {
+          "const": "request"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "release": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "approval_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "staging_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "clients": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "codex",
+                  "claude"
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "uniqueItems": true
+            },
+            "capability_matrix_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            }
+          },
+          "required": [
+            "release",
+            "approval_ref",
+            "staging_ref",
+            "clients",
+            "capability_matrix_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap09Result": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-09"
+        },
+        "kind": {
+          "const": "result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "staged",
+                "hold",
+                "rejected"
+              ]
+            },
+            "release": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "packages": {
+              "type": "object",
+              "properties": {
+                "codex": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "claude": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "codex",
+                "claude"
+              ],
+              "additionalProperties": false
+            },
+            "leakage_review_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "installed": {
+              "const": false
+            },
+            "audit_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            }
+          },
+          "required": [
+            "status",
+            "release",
+            "packages",
+            "leakage_review_ref",
+            "installed",
+            "audit_ref"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "staged"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "packages": {
+                    "properties": {
+                      "codex": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                      },
+                      "claude": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                      }
+                    },
+                    "required": [
+                      "codex",
+                      "claude"
+                    ]
+                  },
+                  "leakage_review_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  }
+                },
+                "required": [
+                  "packages",
+                  "leakage_review_ref"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "packages": {
+                    "properties": {
+                      "codex": {
+                        "const": null
+                      },
+                      "claude": {
+                        "const": null
+                      }
+                    },
+                    "required": [
+                      "codex",
+                      "claude"
+                    ]
+                  }
+                },
+                "required": [
+                  "packages"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap09Completion": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-09"
+        },
+        "kind": {
+          "const": "completion"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "in_progress",
+                "hold",
+                "rejected",
+                "done"
+              ]
+            },
+            "implementation_revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "validator_actor": {
+              "const": "host"
+            },
+            "evidence_record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "review_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "regression_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 300,
+              "uniqueItems": true
+            },
+            "cases": {
+              "type": "object",
+              "properties": {
+                "A01": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A02": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A03": {
+                  "$ref": "#/$defs/CaseEvidence"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "open_blockers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "dependencies": {
+              "type": "object",
+              "properties": {
+                "ATR-07": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                "ATR-08": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "implementation_revision",
+            "validator_actor",
+            "evidence_record",
+            "review_ref",
+            "regression_ref",
+            "result_refs",
+            "cases",
+            "open_blockers",
+            "dependencies"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "done"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "review_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "regression_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "result_refs": {
+                    "minItems": 1
+                  },
+                  "open_blockers": {
+                    "maxItems": 0
+                  },
+                  "cases": {
+                    "properties": {
+                      "A01": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          }
+                        },
+                        "required": [
+                          "verdict"
+                        ]
+                      },
+                      "A02": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A03": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "A01",
+                      "A02",
+                      "A03"
+                    ]
+                  },
+                  "dependencies": {
+                    "required": [
+                      "ATR-07",
+                      "ATR-08"
+                    ]
+                  }
+                },
+                "required": [
+                  "review_ref",
+                  "regression_ref",
+                  "result_refs",
+                  "open_blockers",
+                  "cases",
+                  "dependencies"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "open_blockers": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "open_blockers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap10Request": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-10"
+        },
+        "kind": {
+          "const": "request"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "task_family": {
+              "enum": [
+                "single",
+                "workflow",
+                "low_frequency"
+              ]
+            },
+            "release": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "package_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "cost_policy_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "pair_matrix_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "host_review_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            }
+          },
+          "required": [
+            "task_family",
+            "release",
+            "package_ref",
+            "cost_policy_ref",
+            "pair_matrix_ref",
+            "host_review_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap10Result": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-10"
+        },
+        "kind": {
+          "const": "result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "eligible",
+                "hold",
+                "rollback_required"
+              ]
+            },
+            "task_family": {
+              "enum": [
+                "single",
+                "workflow",
+                "low_frequency"
+              ]
+            },
+            "release": {
+              "$ref": "#/$defs/Artifact"
+            },
+            "clients": {
+              "type": "object",
+              "properties": {
+                "codex": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/PerClientGate"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "claude": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/PerClientGate"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "codex",
+                "claude"
+              ],
+              "additionalProperties": false
+            },
+            "reason_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "policy_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "host_decision_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            }
+          },
+          "required": [
+            "status",
+            "task_family",
+            "release",
+            "clients",
+            "reason_refs",
+            "policy_ref",
+            "host_decision_ref"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "eligible"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "clients": {
+                    "properties": {
+                      "codex": {
+                        "allOf": [
+                          {
+                            "$ref": "#/$defs/PerClientGate"
+                          },
+                          {
+                            "properties": {
+                              "business_pass": {
+                                "const": true
+                              },
+                              "permission_pass": {
+                                "const": true
+                              },
+                              "rollback_pass": {
+                                "const": true
+                              },
+                              "misfires": {
+                                "const": 0
+                              },
+                              "confirmed_saving_microusd": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "receipt_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "business_pass",
+                              "permission_pass",
+                              "rollback_pass",
+                              "misfires",
+                              "confirmed_saving_microusd",
+                              "receipt_ref"
+                            ]
+                          }
+                        ]
+                      },
+                      "claude": {
+                        "allOf": [
+                          {
+                            "$ref": "#/$defs/PerClientGate"
+                          },
+                          {
+                            "properties": {
+                              "business_pass": {
+                                "const": true
+                              },
+                              "permission_pass": {
+                                "const": true
+                              },
+                              "rollback_pass": {
+                                "const": true
+                              },
+                              "misfires": {
+                                "const": 0
+                              },
+                              "confirmed_saving_microusd": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "receipt_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "business_pass",
+                              "permission_pass",
+                              "rollback_pass",
+                              "misfires",
+                              "confirmed_saving_microusd",
+                              "receipt_ref"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "codex",
+                      "claude"
+                    ]
+                  },
+                  "reason_refs": {
+                    "maxItems": 0
+                  }
+                },
+                "required": [
+                  "clients",
+                  "reason_refs"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rollback_required"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "reason_refs": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "reason_refs"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "Cap10Completion": {
+      "type": "object",
+      "properties": {
+        "plan_version": {
+          "const": "1.0.0"
+        },
+        "capability_id": {
+          "const": "ATR-10"
+        },
+        "kind": {
+          "const": "completion"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "in_progress",
+                "hold",
+                "rejected",
+                "done"
+              ]
+            },
+            "implementation_revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "validator_actor": {
+              "const": "host"
+            },
+            "evidence_record": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+            },
+            "review_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "regression_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result_refs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 300,
+              "uniqueItems": true
+            },
+            "cases": {
+              "type": "object",
+              "properties": {
+                "A01": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A02": {
+                  "$ref": "#/$defs/CaseEvidence"
+                },
+                "A03": {
+                  "$ref": "#/$defs/CaseEvidence"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "open_blockers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "dependencies": {
+              "type": "object",
+              "properties": {
+                "ATR-01": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                "ATR-03": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                "ATR-08": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                },
+                "ATR-09": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "implementation_revision",
+            "validator_actor",
+            "evidence_record",
+            "review_ref",
+            "regression_ref",
+            "result_refs",
+            "cases",
+            "open_blockers",
+            "dependencies"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "done"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "review_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "regression_ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                  },
+                  "result_refs": {
+                    "minItems": 1
+                  },
+                  "open_blockers": {
+                    "maxItems": 0
+                  },
+                  "cases": {
+                    "properties": {
+                      "A01": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A02": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              },
+                              "metric_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref",
+                              "metric_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      },
+                      "A03": {
+                        "properties": {
+                          "verdict": {
+                            "const": "pass"
+                          },
+                          "observed": {
+                            "properties": {
+                              "effect_record_ref": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$"
+                              }
+                            },
+                            "required": [
+                              "effect_record_ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "verdict",
+                          "observed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "A01",
+                      "A02",
+                      "A03"
+                    ]
+                  },
+                  "dependencies": {
+                    "required": [
+                      "ATR-01",
+                      "ATR-03",
+                      "ATR-08",
+                      "ATR-09"
+                    ]
+                  }
+                },
+                "required": [
+                  "review_ref",
+                  "regression_ref",
+                  "result_refs",
+                  "open_blockers",
+                  "cases",
+                  "dependencies"
+                ]
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "hold",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "open_blockers": {
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "open_blockers"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_version",
+        "capability_id",
+        "kind",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

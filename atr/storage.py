@@ -261,17 +261,31 @@ class Store:
                        (ref, run_id, name, mime, len(content), now.timestamp()))
         return Artifact(ref=ref, type=mime, size_bytes=len(content), name=name)
 
-    def read_artifact(self, ref: str, offset: int = 0, limit: int = 4096) -> dict[str, Any]:
+    def read_artifact(self, ref: str, offset: int = 0, limit: int = 4096,
+                      *, complete_utf8: bool = False) -> dict[str, Any]:
         if not 0 <= offset or not 1 <= limit <= 16000:
             raise ATRError("invalid_range", "offset must be nonnegative, limit must be 1..16000")
+        if complete_utf8 and limit < 4:
+            raise ATRError("invalid_range", "UTF-8 pages need at least four bytes")
         row = self.one("SELECT * FROM artifacts WHERE ref=?", (ref,))
         if not row:
             raise ATRError("not_found", "artifact is not a public run output")
         with self.object_path(ref).open("rb") as stream:
             stream.seek(offset)
             content = stream.read(limit)
+        if complete_utf8:
+            try:
+                text = content.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                if (exc.reason != "unexpected end of data" or exc.end != len(content)
+                        or offset + len(content) >= row["size"]):
+                    raise ATRError("invalid_range", "offset must begin at a UTF-8 boundary") from exc
+                content = content[:exc.start]
+                text = content.decode("utf-8")
+        else:
+            text = content.decode("utf-8", errors="replace")
         return {"ref": ref, "offset": offset, "next_offset": offset + len(content),
-                "total_bytes": row["size"], "text": content.decode("utf-8", errors="replace"),
+                "total_bytes": row["size"], "text": text,
                 "trust": "untrusted",
                 "truncated": offset + len(content) < row["size"]}
 

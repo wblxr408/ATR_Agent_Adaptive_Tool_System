@@ -5,7 +5,52 @@ from __future__ import annotations
 from typing import Any
 
 from atr.control.authority import BehaviorRule, TrustedCase
-from atr.models import Check, Manifest, Program
+from atr.models import Check, Dependency, Manifest, Program, Step
+
+COMPACT_WORKFLOW = "native.csv-json"
+
+
+def compact_workflow() -> tuple[Program, list[TrustedCase], BehaviorRule]:
+    steps = [
+        Step(name="parse", tool_id="native.csv", version="v1",
+             inputs={"operation": "parse", "text": {"$input": "text"}}),
+        Step(name="select", tool_id="native.json", version="v1",
+             inputs={"operation": "select", "value": {"$step": "parse.value"},
+                     "path": [{"$input": "row"}, {"$input": "key"}]}),
+    ]
+    program = Program(manifest=Manifest(
+        id=COMPACT_WORKFLOW, scope="global", kind="workflow",
+        description="Parse inline CSV and return all rows and one selected cell",
+        dependencies=[Dependency(tool_id=s.tool_id, version=s.version) for s in steps],
+        steps=steps,
+        input_schema={
+            "type": "object", "additionalProperties": False,
+            "required": ["text", "row", "key"],
+            "properties": {
+                "text": {"type": "string", "maxLength": 131072},
+                "row": {"type": "integer", "minimum": 0},
+                "key": {"type": "string", "minLength": 1},
+            },
+        },
+        output_schema={"type": "object", "required": ["parse", "select"]},
+    ))
+    cases = [
+        TrustedCase(
+            name="quoted CSV, leading zeros and empty selection",
+            inputs={"text": 'id,note\n01,"甲,乙"\n02,\n', "row": 1, "key": "note"},
+            rule=BehaviorRule(checks=[Check(expected={
+                "parse": {"tool": "native.csv", "value": [
+                    {"id": "01", "note": "甲,乙"}, {"id": "02", "note": ""},
+                ]},
+                "select": {"tool": "native.json", "value": ""},
+            })]),
+        )
+    ]
+    rule = BehaviorRule(checks=[
+        Check(expected_path="parse.tool", expected="native.csv"),
+        Check(expected_path="select.tool", expected="native.json"),
+    ])
+    return program, cases, rule
 
 SOURCE = """import csv, io, json, sys
 x = json.load(sys.stdin)

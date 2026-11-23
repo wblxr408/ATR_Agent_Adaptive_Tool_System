@@ -92,7 +92,7 @@ def parser() -> argparse.ArgumentParser:
     migration.add_argument("--clients", choices=["codex", "claude"], action="append",
                            help="client to assess, repeat for more than one")
     pricing = sub.add_parser("price-migration", help="price matched client runs without conflating estimates and receipts")
-    pricing.add_argument("report", help="JSON with baseline and ATR runs under pairs")
+    pricing.add_argument("report", help="JSON with a three-arm matrix or legacy pairs")
     for rate in ("input", "cached", "write", "output"):
         pricing.add_argument(f"--{rate}-rate", type=float, required=True, help="USD per million tokens")
     pricing.add_argument("--setup-usd", type=float)
@@ -185,10 +185,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         if args.command == "price-migration":
-            from atr.evolution_migration import price_migration
-            emit(price_migration(load(args.report)["pairs"], input_rate=args.input_rate,
-                cached_rate=args.cached_rate, write_rate=args.write_rate, output_rate=args.output_rate,
-                setup_usd=args.setup_usd, input_limit=args.input_limit))
+            from atr.evolution_migration import price_matrix, price_migration
+            report = load(args.report)
+            rates = dict(input_rate=args.input_rate, cached_rate=args.cached_rate,
+                         write_rate=args.write_rate, output_rate=args.output_rate,
+                         input_limit=args.input_limit)
+            emit(price_matrix(report, **rates) if "matrix_request" in report else
+                 price_migration(report["pairs"], setup_usd=args.setup_usd, **rates))
             return 0
         if args.command == "stage-runtime-release":
             from atr.runtime_release import stage_runtime_release

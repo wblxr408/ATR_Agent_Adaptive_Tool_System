@@ -3,7 +3,8 @@ from __future__ import annotations
 from typing import Protocol
 
 from atr.accounting import Ledger
-from atr.control.registry import Registry
+from atr.capability_contract import record
+from atr.control.registry import ACTIVE, Registry
 from atr.errors import ATRError
 from atr.models import Cost, Intent, Route
 
@@ -19,6 +20,41 @@ class Router:
         self.registry, self.model, self.ledger = registry, model, ledger
 
     def route(self, intent: Intent) -> Route:
+        if intent.tool_id:
+            try:
+                program, row = self.registry.program(intent.tool_id)
+            except ATRError as exc:
+                if exc.code != "not_found":
+                    raise
+            else:
+                compatible = row["state"] in ACTIVE and row["reviewed"] and self.registry.compatible(
+                    program.manifest, intent.inputs, intent.side_effect, intent.output_schema
+                )
+                target = {"tool_id": intent.tool_id, "version": program.manifest.version}
+                route_request = record(2, "request", {
+                    "task_family": "workflow" if program.manifest.kind == "workflow" else "single",
+                    "input_contract_ref": f"{intent.tool_id}@{program.manifest.version}/input",
+                    "scope_ref": intent.root_task_id, "summary_ref": "route/summary",
+                    "requested_tool": target, "compatible_tools": [target] if compatible else [],
+                })
+                route_result = record(2, "result", {
+                    "decision": "use_pinned" if compatible else "direct",
+                    "reason": "compatible_explicit_id" if compatible else "contract_mismatch",
+                    "selected": target if compatible else None, "visible_candidates": [],
+                    "extra_search_calls": 0, "extra_model_calls": 0,
+                })
+                result = Route(
+                    decision="REUSE" if compatible else "DIRECT",
+                    selected=intent.tool_id if compatible else None,
+                    reason="compatible explicit tool identifier" if compatible
+                    else "explicit tool is unavailable or has an incompatible contract",
+                )
+                self.registry.store.emit(
+                    "route_decided", self.registry.clock(), task=intent.root_task_id,
+                    **result.model_dump(), retrieved=[], capability_request=route_request,
+                    capability_result=route_result,
+                )
+                return result
         matches = self.registry.search(intent.tool_id or intent.summary,
                                        inputs=intent.inputs, side_effect=intent.side_effect,
                                        output_schema=intent.output_schema)

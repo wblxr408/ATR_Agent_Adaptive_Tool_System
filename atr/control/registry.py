@@ -81,14 +81,19 @@ class Registry:
 
     def search(self, query: str, *, inputs: dict[str, Any] | None = None,
                side_effect: str | None = None, limit: int = 3,
-               include_inactive: bool = False, output_schema: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+               include_inactive: bool = False, output_schema: dict[str, Any] | None = None,
+               tool_versions: dict[str, str] | None = None) -> list[dict[str, Any]]:
         if not 1 <= limit <= 20 or len(query) > 4096:
             raise ATRError("invalid_query", "search limit must be 1..20 and query <=4096 characters")
         # Exact identifiers/aliases first; search only selected tool versions.
         records: list[dict[str, Any]] = []
         tools = self.store.rows("""SELECT t.* FROM tools t JOIN active a
             ON t.id=a.id AND t.version=a.version WHERE t.state != 'deleted'""")
-        candidates = self.store.rows("SELECT * FROM candidates WHERE state!='deleted'")
+        if tool_versions is None:
+            candidates = self.store.rows("SELECT * FROM candidates WHERE state!='deleted'")
+        else:
+            tools = [row for row in tools if tool_versions.get(row["id"]) == row["version"]]
+            candidates = []
         for entity, rows in (("tool", tools), ("candidate", candidates)):
             for row in rows:
                 manifest = Manifest.model_validate_json(row["manifest"])

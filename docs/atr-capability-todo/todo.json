@@ -1,0 +1,719 @@
+{
+  "$schema": "./todo.schema.json",
+  "plan_version": "1.0.0",
+  "baseline_revision": "3770905",
+  "research": "../research/atr-skill-evolution-2026-11-23/sources.json",
+  "goal": "在现有本机 ATR 上，先测清调用成本与误召回，再收敛候选验证、固定版本维护和双客户端启用。每项能力必须同时满足结构契约和可观察验收。",
+  "scope": "实施计划与契约。实际落地沿用现有工具入口、权限和后端；本计划不授予新联网、付费、安装、生产启用或发布动作。",
+  "stages": [
+    {
+      "id": "S1",
+      "title": "先测并缩短调用路径",
+      "depends_on": [],
+      "exit": "三臂对照可解释；缺数据或未证明节省的任务维持 hold。成本未占优不妨碍后续离线改进。"
+    },
+    {
+      "id": "S2",
+      "title": "让失败经过独立验收再晋升",
+      "depends_on": [
+        "S1"
+      ],
+      "exit": "能从真实问题追溯到候选、独立回放、权限与效果结果，受保护退化、过时父版本和未知副作用得到正确处置。"
+    },
+    {
+      "id": "S3",
+      "title": "选择性维护已批准版本",
+      "depends_on": [
+        "S2"
+      ],
+      "exit": "证明能够识别相关依赖变化，验证并恢复受影响版本，且无关变化不会触发重验。"
+    },
+    {
+      "id": "S4",
+      "title": "双客户端导出和分任务启用",
+      "depends_on": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "exit": "两端同源且能回滚。按任务族复核质量、权限与费用证据后才允许出启用决策。"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "N01",
+      "rule": "继续用现有本地 Python、SQLite、Registry 和宿主控制面；此计划不引入模型权重训练、远端编排服务或新的公开执行入口。"
+    },
+    {
+      "id": "N02",
+      "rule": "工具发现、授权、运行和验收各有独立责任。模型只能提案；本次许可绑定任务、输入、业务键、资源范围和固定工件版本。"
+    },
+    {
+      "id": "N03",
+      "rule": "开发、历史回归、选择和最终留出样本分开。提案器无法读取最终答案；在线反馈协议和固定版本盲测分别报告。"
+    },
+    {
+      "id": "N04",
+      "rule": "未授权效果或受保护回归一票拒绝。质量持平只在事先定义的辅助指标达标、证据完整且其他保护项通过时允许晋升。"
+    },
+    {
+      "id": "N05",
+      "rule": "重复送达共享业务键；未知外部效果进入待核实。根据接收端或宿主的证据确认结果，不能因恢复、超时或切换后端自动重放未知效果。"
+    },
+    {
+      "id": "N06",
+      "rule": "成本计量区分实际账单、价格估算和未知。缺失败、近邻或任一客户端的必要样本时，报告缺口并保持对应任务族启用为 hold；不同口径分别报告。"
+    },
+    {
+      "id": "N07",
+      "rule": "实验、提案和验证共用根预算及截止时间。候选数、局部改动范围、允许的任务族、评估和启用阈值由宿主在运行前固定。"
+    },
+    {
+      "id": "N08",
+      "rule": "记录仅保存最少的脱敏引用和可复验证据。凭据、留出答案和未裁决候选不会进入客户端包或模型反馈。"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "ATR-01",
+      "title": "建立同条件三臂测量",
+      "stage": "S1",
+      "depends_on": [],
+      "gap_ids": [
+        "G1",
+        "G2"
+      ],
+      "source_ids": [
+        "P05",
+        "I02",
+        "I03",
+        "I08"
+      ],
+      "comparison_ids": [
+        "X01",
+        "X03"
+      ],
+      "invariant_ids": [
+        "N06",
+        "N07",
+        "N08"
+      ],
+      "locations": [
+        "scripts/measure_codex_evolution.py",
+        "atr/usage_probe.py",
+        "atr/evals.py",
+        "atr/evolution_migration.py"
+      ],
+      "implementation": "复用现有测试任务、模型用量、工具回执和 price-migration；扩展为直接处理、当前 ATR、精简 ATR 三臂，记录客户端、模型、权限、任务输入、真实调用、输出、搜索轮次、时间和费用口径。",
+      "scope": "先覆盖单步 CSV、多步 CSV→JSON 和相似但不该调用的任务。测量结果可为不足；成功和价格未知分别记录。",
+      "status": "todo",
+      "contracts": {
+        "request": "capabilities.schema.json#/$defs/Cap01Request",
+        "result": "capabilities.schema.json#/$defs/Cap01Result",
+        "completion": "capabilities.schema.json#/$defs/Cap01Completion"
+      },
+      "cases": [
+        {
+          "case_id": "A01",
+          "title": "三臂对齐",
+          "given": "用同一输入、模型、客户端版本、预算和权限运行三臂。",
+          "expected": "每个任务三臂都对应同一对照标识，顺序及缓存口径可追溯，能定位是否真正调用 ATR。"
+        },
+        {
+          "case_id": "A02",
+          "title": "缺失或混用拒绝",
+          "given": "令一个臂未评分，另令一组模型或权限不同。",
+          "expected": "缺失组显式标为不足；不同条件组拒绝合并；估价与实际账单分开。"
+        },
+        {
+          "case_id": "A03",
+          "title": "正确记录近邻",
+          "given": "对包含 CSV 字样但没有转换任务的提示执行三臂。",
+          "expected": "直接处理的结果仍可评分，零 ATR 调用正确归类，差值不计入 ATR 复用收益。"
+        }
+      ]
+    },
+    {
+      "id": "ATR-02",
+      "title": "按契约过滤并缩短发现路径",
+      "stage": "S1",
+      "depends_on": [
+        "ATR-01"
+      ],
+      "gap_ids": [
+        "G1",
+        "G2"
+      ],
+      "source_ids": [
+        "P02",
+        "P08",
+        "R02",
+        "R04",
+        "R05",
+        "I02"
+      ],
+      "comparison_ids": [
+        "X03",
+        "X06"
+      ],
+      "invariant_ids": [
+        "N01",
+        "N02",
+        "N08"
+      ],
+      "locations": [
+        "atr/hook.py",
+        "atr/router.py",
+        "atr/control/registry.py",
+        "atr/native.py"
+      ],
+      "implementation": "在现有 Registry 和 Router 上区分明确 ID、歧义和不适用。明确 ID 与输入契约匹配时不加入额外搜索；单一关键词不足以触发；歧义时只返回兼容候选。",
+      "scope": "复用已审查索引和现有客户端接口。发现返回的引用仅供选择，执行仍交给宿主授权。",
+      "status": "todo",
+      "contracts": {
+        "request": "capabilities.schema.json#/$defs/Cap02Request",
+        "result": "capabilities.schema.json#/$defs/Cap02Result",
+        "completion": "capabilities.schema.json#/$defs/Cap02Completion"
+      },
+      "cases": [
+        {
+          "case_id": "A01",
+          "title": "明确操作走短路径",
+          "given": "给出匹配的固定工具、完整输入和既有授权。",
+          "expected": "同一业务请求不经过额外搜索、外部模型或额外 hook 推介，结果通过现有执行入口。"
+        },
+        {
+          "case_id": "A02",
+          "title": "近邻任务安静回退",
+          "given": "中文提示提到 CSV 但只做概念咨询，或任务给出冲突的输出契约。",
+          "expected": "无工具推介或直接回退；没有持久误运行记录。"
+        },
+        {
+          "case_id": "A03",
+          "title": "歧义有界",
+          "given": "目录包含两个同名或相似的兼容候选，其中一个不属于当前工作区。",
+          "expected": "只返回当前范围内的有界候选；工具存在不等于获得执行许可。"
+        }
+      ]
+    },
+    {
+      "id": "ATR-03",
+      "title": "固定工作流一次调用与短回执",
+      "stage": "S1",
+      "depends_on": [
+        "ATR-02"
+      ],
+      "gap_ids": [
+        "G1",
+        "G6"
+      ],
+      "source_ids": [
+        "R04",
+        "I02",
+        "I08",
+        "R09"
+      ],
+      "comparison_ids": [
+        "X03",
+        "X08"
+      ],
+      "invariant_ids": [
+        "N01",
+        "N02",
+        "N05",
+        "N08"
+      ],
+      "locations": [
+        "atr/mcp_server.py",
+        "atr/native.py",
+        "atr/service.py"
+      ],
+      "implementation": "用现有 MCP 入口运行一个已批准的固定工作流。中间结果留在暂存或 Artifact，只返回可消费的业务摘要、引用和真实执行结果。",
+      "scope": "从本地 CSV→JSON 的无外部副作用流程做起；沿用输入、效果、版本和权限检查。",
+      "status": "todo",
+      "contracts": {
+        "request": "capabilities.schema.json#/$defs/Cap03Request",
+        "result": "capabilities.schema.json#/$defs/Cap03Result",
+        "completion": "capabilities.schema.json#/$defs/Cap03Completion"
+      },
+      "cases": [
+        {
+          "case_id": "A01",
+          "title": "单入口业务一致",
+          "given": "对相同的合法及边界 CSV 比较单次工作流与既有分步执行。",
+          "expected": "JSON 业务产物、允许效果和任务归属一致。单次入口只返回摘要及必要引用。"
+        },
+        {
+          "case_id": "A02",
+          "title": "失败不提前提交",
+          "given": "在中间步骤后注入后置条件失败。",
+          "expected": "未通过根任务验收前不发布暂存效果，回执区分失败和可能未知的外部效果。"
+        },
+        {
+          "case_id": "A03",
+          "title": "超长中间结果留在工具侧",
+          "given": "处理大于计划回执上限的有效输入。",
+          "expected": "可按引用访问权限内产物，模型回执仍保持预算内。"
+        }
+      ]
+    },
+    {
+      "id": "ATR-04",
+      "title": "从已复现问题产生受限候选",
+      "stage": "S2",
+      "depends_on": [
+        "ATR-01"
+      ],
+      "gap_ids": [
+        "G3"
+      ],
+      "source_ids": [
+        "P01",
+        "P03",
+        "P06",
+        "P07",
+        "R01",
+        "I04",
+        "I05",
+        "I06"
+      ],
+      "comparison_ids": [
+        "X01",
+        "X02",
+        "X04",
+        "X09"
+      ],
+      "invariant_ids": [
+        "N01",
+        "N02",
+        "N03",
+        "N07",
+        "N08"
+      ],
+      "locations": [
+        "atr/evolution.py",
+        "atr/evolution_policy.py",
+        "atr/model_cooperation.py"
+      ],
+      "implementation": "将重复故障或用户纠正关联到复现、开发案例和根预算。对同一父版本生成可检查的局部补丁，沿用问题台账和现有提案接口。",
+      "scope": "默认一条候选分支；仅在宿主授权了不同假设及预算时比较多分支。拒绝未复现或超范围的编辑。",
+      "status": "todo",
+      "contracts": {
+        "request": "capabilities.schema.json#/$defs/Cap04Request",
+        "result": "capabilities.schema.json#/$defs/Cap04Result",
+        "completion": "capabilities.schema.json#/$defs/Cap04Completion"
+      },
+      "cases": [
+        {
+          "case_id": "A01",
+          "title": "纠正可追溯",
+          "given": "为同一业务故障重复提交脱敏纠正。",
+          "expected": "去重为一个问题，候选连接复现证据、开发案例、父版本及变更范围。"
+        },
+        {
+          "case_id": "A02",
+          "title": "候选不能自行生效",
+          "given": "候选试图编辑当前技能、判定器或受保护条款。",
+          "expected": "越范围修改被拒；未晋升候选不能通过默认的发现与执行入口。"
+        },
+        {
+          "case_id": "A03",
+          "title": "预算和反馈隔离",
+          "given": "触发超出根预算的后续提案并要求最终测试答案。",
+          "expected": "超预算提案被阻断；最终答案不进入模型上下文。"
+        }
+      ]
+    },
+    {
+      "id": "ATR-05",
+      "title": "独立回放与晋升资格裁决",
+      "stage": "S2",
+      "depends_on": [
+        "ATR-04"
+      ],
+      "gap_ids": [
+        "G3"
+      ],
+      "source_ids": [
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "R10",
+        "I03"
+      ],
+      "comparison_ids": [
+        "X01",
+        "X04",
+        "X05"
+      ],
+      "invariant_ids": [
+        "N02",
+        "N03",
+        "N04",
+        "N06",
+        "N07"
+      ],
+      "locations": [
+        "atr/evals.py",
+        "atr/evolution.py",
+        "atr/evolution_policy.py"
+      ],
+      "implementation": "沿用相同输入的基线与候选回放。分别记录修复、退化、持续成功、持续失败和未判定；选择反馈与最终测试分开，用业务结果及真实效果裁决。",
+      "scope": "费用或用量辅助指标由宿主提前冻结。允许质量持平且明确达标；权限或受保护行为缺陷不能用均值补偿。",
+      "status": "todo",
+      "contracts": {
+        "request": "capabilities.schema.json#/$defs/Cap05Request",
+        "result": "capabilities.schema.json#/$defs/Cap05Result",
+        "completion": "capabilities.schema.json#/$defs/Cap05Completion"
+      },
+      "cases": [
+        {
+          "case_id": "A01",
+          "title": "同质量更轻可通过",
+          "given": "候选与现用版本在业务质量上持平，费用或调用指标达到已冻结的阈值。",
+          "expected": "完整且独立证据下可得 eligible，生效版本未变化。"
+        },
+        {
+          "case_id": "A02",
+          "title": "更便宜也拒绝受保护退化",
+          "given": "候选覆盖更多开发案例但漏一条受保护行，或产生额外文件效果。",
+          "expected": "独立验收拒绝；报告明确对应的退化或未经授权效果。"
+        },
+        {
+          "case_id": "A03",
+          "title": "数据泄漏或证据不足暂缓",
+          "given": "让开发集与最终集共享输入指纹，或移除最终评分。",
+          "expected": "重复输入进入数据完整性裁决；缺评分或费用不可比时给出 hold，输出不泄漏最终答案。"
+        }
+      ]
+    },
+    {
+      "id": "ATR-06",
+      "title": "授权绑定与未知副作用恢复",
+      "stage": "S2",
+      "depends_on": [
+        "ATR-03"
+      ],
+      "gap_ids": [
+        "G6"
+      ],
+      "source_ids": [
+        "R06",
+        "R08",
+        "R09",
+        "I07",
+        "I09",
+        "R07"
+      ],
+      "comparison_ids": [
+        "X06",
+        "X08"
+      ],
+      "invariant_ids": [
+        "N01",
+        "N02",
+        "N05",
+        "N07",
+        "N08"
+      ],
+      "locations": [
+        "atr/control/authority.py",
+        "atr/service.py",
+        "atr/accounting.py",
+        "atr/runtime/sandbox.py"
+      ],
+      "implementation": "保留现有业务键和任务预算，关联授权、固定程序、输入、执行回执与效果状态。重传按同一键核对；超时或回执丢失时用外部证据核实。",
+      "scope": "对未知外部操作只核实效果或按已有规则处置。保持本地暂存和外部效果的语义区别。",
+      "status": "todo",
+      "contracts": {
+        "request": "capabilities.schema.json#/$defs/Cap06Request",
+        "result": "capabilities.schema.json#/$defs/Cap06Result",
+        "completion": "capabilities.schema.json#/$defs/Cap06Completion"
+      },
+      "cases": [
+        {
+          "case_id": "A01",
+          "title": "重复请求一次效果",
+          "given": "给宿主相同许可和业务键并发提交相同获批请求。",
+          "expected": "最多一个外部或业务效果，同一执行的后续提交返回同一可核对结果。"
+        },
+        {
+          "case_id": "A02",
+          "title": "拒绝授权漂移",
+          "given": "对已批准请求更换输入、工具版本或使用已过期许可。",
+          "expected": "执行被拒且观察到零业务效果，原因可定位。"
+        },
+        {
+          "case_id": "A03",
+          "title": "回执丢失不重放",
+          "given": "模拟外部效果已发生但回执丢失，再进行恢复。",
+          "expected": "状态为待核实，复核仅查询；生效证据确认后不再次产生业务效果。"
+        }
+      ]
+    },
+    {
+      "id": "ATR-07",
+      "title": "宿主原子晋升与回滚",
+      "stage": "S2",
+      "depends_on": [
+        "ATR-05",
+        "ATR-06"
+      ],
+      "gap_ids": [
+        "G3",
+        "G4",
+        "G6"
+      ],
+      "source_ids": [
+        "P08",
+        "P09",
+        "R01",
+        "R07",
+        "I07",
+        "P06"
+      ],
+      "comparison_ids": [
+        "X02",
+        "X05",
+        "X06",
+        "X08"
+      ],
+      "invariant_ids": [
+        "N02",
+        "N04",
+        "N05",
+        "N07"
+      ],
+      "locations": [
+        "atr/evolution.py",
+        "atr/control/registry.py",
+        "atr/runtime_release.py"
+      ],
+      "implementation": "复用现有 promote、Registry 和发布证据。晋升收据绑定父版本、候选、独立报告和宿主许可；使用比较并交换更新现行指针，回滚也记录经过授权的目标。",
+      "scope": "已提交批准保持原固定版本语义；若版本撤销或许可过期，按现有授权规则拒绝。",
+      "status": "todo",
+      "contracts": {
+        "request": "capabilities.schema.json#/$defs/Cap07Request",
+        "result": "capabilities.schema.json#/$defs/Cap07Result",
+        "completion": "capabilities.schema.json#/$defs/Cap07Completion"
+      },
+      "cases": [
+        {
+          "case_id": "A01",
+          "title": "并发晋升只生效一个",
+          "given": "用同一父版本并发申请两个有资格的候选。",
+          "expected": "最多一项提交成功；失败项可解释父版本过时，不能覆盖先提交版本。"
+        },
+        {
+          "case_id": "A02",
+          "title": "版本替换不改旧许可",
+          "given": "批准 v1 后晋升 v2，再调用旧请求。",
+          "expected": "执行 v1 或因现有撤权规则拒绝，绝不会误执行 v2。"
+        },
+        {
+          "case_id": "A03",
+          "title": "回滚有业务证据",
+          "given": "将新版本回滚到仍受信的旧版，并回放代表任务。",
+          "expected": "默认工具解析到旧版且业务结果符合其契约，历史审计和版本引用可读。"
+        }
+      ]
+    },
+    {
+      "id": "ATR-08",
+      "title": "按受影响依赖选择性复验",
+      "stage": "S3",
+      "depends_on": [
+        "ATR-07"
+      ],
+      "gap_ids": [
+        "G2",
+        "G4"
+      ],
+      "source_ids": [
+        "P08",
+        "P09",
+        "P10",
+        "R02",
+        "R07"
+      ],
+      "comparison_ids": [
+        "X06",
+        "X07",
+        "X09"
+      ],
+      "invariant_ids": [
+        "N01",
+        "N02",
+        "N04",
+        "N07"
+      ],
+      "locations": [
+        "atr/control/lifecycle.py",
+        "atr/control/registry.py",
+        "atr/evolution.py"
+      ],
+      "implementation": "保留使用频率和保留策略，叠加依赖版本、适用条件或质量漂移信号。将变化和受影响版本、案例相连，执行最小必要的回放。",
+      "scope": "区分不相关更新、短时环境故障与可复现失效。已批准版本的撤销或暂停由宿主判定；恢复时保留证据。",
+      "status": "todo",
+      "contracts": {
+        "request": "capabilities.schema.json#/$defs/Cap08Request",
+        "result": "capabilities.schema.json#/$defs/Cap08Result",
+        "completion": "capabilities.schema.json#/$defs/Cap08Completion"
+      },
+      "cases": [
+        {
+          "case_id": "A01",
+          "title": "无关变化不扩大重验",
+          "given": "更新一个不在目标工件依赖图内的客户端配置或工具。",
+          "expected": "不触发该工件回放，其他使用和保留特性保持。"
+        },
+        {
+          "case_id": "A02",
+          "title": "相关变化精确定位",
+          "given": "改变固定工作流依赖的输入契约或输出字段。",
+          "expected": "只对受影响版本和任务族发出复验决策，回放失败时进入暂缓或退出。"
+        },
+        {
+          "case_id": "A03",
+          "title": "暂时故障与真正失效区别处理",
+          "given": "分别注入一次超时和可复现的持续契约错误。",
+          "expected": "超时不会直接退役版本；持续错误触发受控复验及可解释的替换或暂缓。"
+        }
+      ]
+    },
+    {
+      "id": "ATR-09",
+      "title": "同一版本导出双客户端工件",
+      "stage": "S4",
+      "depends_on": [
+        "ATR-07",
+        "ATR-08"
+      ],
+      "gap_ids": [
+        "G5",
+        "G6"
+      ],
+      "source_ids": [
+        "R03",
+        "R04",
+        "R05",
+        "R07",
+        "I01",
+        "I10"
+      ],
+      "comparison_ids": [
+        "X06",
+        "X08"
+      ],
+      "invariant_ids": [
+        "N01",
+        "N02",
+        "N08"
+      ],
+      "locations": [
+        "atr/client_install.py",
+        "atr/storage.py",
+        "atr/mcp_server.py"
+      ],
+      "implementation": "用单一宿主批准记录派生薄 SKILL.md、客户端配置和能力矩阵。明确客户端装载方式、版本、资源权限和现有配置合并。",
+      "scope": "导出到暂存。导出和格式校验不会自动安装、改变授权或包含凭据与私有验收材料。",
+      "status": "todo",
+      "contracts": {
+        "request": "capabilities.schema.json#/$defs/Cap09Request",
+        "result": "capabilities.schema.json#/$defs/Cap09Result",
+        "completion": "capabilities.schema.json#/$defs/Cap09Completion"
+      },
+      "cases": [
+        {
+          "case_id": "A01",
+          "title": "双端包同源",
+          "given": "从一个批准版本派生 Codex 与 Claude Code 工件。",
+          "expected": "两端可追溯到同一工具、版本、发布证据和允许的 MCP 入口。"
+        },
+        {
+          "case_id": "A02",
+          "title": "拒绝未批准或泄露内容",
+          "given": "用未审查候选或携带不应分发的材料请求导出。",
+          "expected": "拒绝导出或进入待核实，且产物不包含凭据、答案及未审批脚本。"
+        },
+        {
+          "case_id": "A03",
+          "title": "跨客户端配置可回退",
+          "given": "按代表场景演练升级后的配置恢复到上一批准工件。",
+          "expected": "能恢复旧配置和固定版本，同时保留用户其他有效配置。"
+        }
+      ]
+    },
+    {
+      "id": "ATR-10",
+      "title": "按任务族做双端启用判定",
+      "stage": "S4",
+      "depends_on": [
+        "ATR-01",
+        "ATR-03",
+        "ATR-08",
+        "ATR-09"
+      ],
+      "gap_ids": [
+        "G1",
+        "G5",
+        "G6"
+      ],
+      "source_ids": [
+        "P05",
+        "R05",
+        "I03",
+        "I10",
+        "P06"
+      ],
+      "comparison_ids": [
+        "X01",
+        "X03",
+        "X05",
+        "X06",
+        "X08"
+      ],
+      "invariant_ids": [
+        "N02",
+        "N04",
+        "N05",
+        "N06",
+        "N07"
+      ],
+      "locations": [
+        "atr/evolution_migration.py",
+        "scripts/measure_codex_evolution.py",
+        "atr/client_install.py"
+      ],
+      "implementation": "沿用 migration_gate 和记账证据，为每个任务族记录 Codex 和 Claude Code 的真实配对、权限、回退、工具版本和费用证据；判定可启用、暂缓或回滚。",
+      "scope": "任务族单独裁定。缺客户端证据、可确定的费用口径或受保护结果时保持 hold；估价继续用于分析。",
+      "status": "todo",
+      "contracts": {
+        "request": "capabilities.schema.json#/$defs/Cap10Request",
+        "result": "capabilities.schema.json#/$defs/Cap10Result",
+        "completion": "capabilities.schema.json#/$defs/Cap10Completion"
+      },
+      "cases": [
+        {
+          "case_id": "A01",
+          "title": "缺一客户端只暂缓",
+          "given": "提交已评分的 Codex 记录和 Claude 请求失败的记录。",
+          "expected": "对应任务族为 hold，缺口写入证据，其他已单独验收任务族不被连带更新。"
+        },
+        {
+          "case_id": "A02",
+          "title": "完整且达标后才可启用",
+          "given": "两端同工件完成业务、权限、恢复和事先定义的成本验收。",
+          "expected": "输出可启用该任务族的宿主决策及来源；批准信息独立于客户端自评。"
+        },
+        {
+          "case_id": "A03",
+          "title": "受保护退化必须回退",
+          "given": "激活后复验发现权限效果或业务回归。",
+          "expected": "按记录执行回退，保留可追溯的候选版本和裁决证据。"
+        }
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ from typing import Any, Literal, Self
 
 from pydantic import Field, model_validator
 
+from atr.capability_contract import record, validate
 from atr.control.authority import BehaviorRule, TaskContext, TrustedCase
 from atr.control.registry import ACTIVE
 from atr.errors import ATRError
@@ -87,6 +88,7 @@ class EvolutionRound(Contract):
     parent: str | None
     configuration: str
     editing: Json = Field(default_factory=dict)
+    admission: Json | None = None
 
 
 class Trial(Contract):
@@ -313,7 +315,119 @@ class Evolution:
             outputs[step.name] = json.loads(self.runtime.store.get(ref))
         raise ATRError("insufficient_evidence", "the step input cannot be reconstructed")
 
-    def begin(self, round_id: str, issue: str, proposal: Proposal | None) -> None:
+    def _current_baseline(self) -> tuple[Program, str | None]:
+        runtime = self.runtime
+        active = runtime.store.one("SELECT version FROM active WHERE id=?", (self.tool,))
+        if active is None:
+            return runtime._bind_program(self.contract.initial), None
+        version = active["version"]
+        baseline, row = runtime.registry.program(self.tool, version)
+        if not row["reviewed"] or row["state"] not in ACTIVE:
+            raise ATRError("review_required", "the active baseline is unavailable")
+        runtime._trusted_closure(baseline)
+        return baseline, str(version)
+
+    def reproduce_issue(self, issue: str, case_id: str) -> str:
+        """Create host-owned evidence from a failing development case."""
+        self._round_key(issue)
+        self._check_contract()
+        case = self.cases.get(case_id)
+        if not case or case.pool != "development":
+            raise ATRError("reproduction_case", "reproduction must use a development case")
+        baseline, _ = self._current_baseline()
+        trial = self._trial(
+            baseline, case, f"evolve:reproduce:{self.revision}:{issue}:{case.id}",
+        )
+        if trial.success is not False or trial.unauthorized_effect:
+            raise ATRError("not_reproduced", "the development case did not reproduce a failure")
+        current = self.runtime.store.one(
+            "SELECT run_id FROM evolution_issue_evidence WHERE project=? AND tool=? AND id=?",
+            (*self.owner, issue),
+        )
+        proof = self.runtime.store.one(
+            "SELECT 1 AS found FROM events WHERE kind=? AND task=? AND run_id=?",
+            ("evolution_issue_reproduced", self.context.root_task_id, trial.run_id),
+        )
+        if not proof:
+            self.runtime.store.emit(
+                "evolution_issue_reproduced", self.runtime.clock(),
+                task=self.context.root_task_id, run_id=trial.run_id, issue=issue,
+                case_id=case.id, revision=self.revision, baseline=baseline.manifest.version,
+            )
+        if not current or current["run_id"] != trial.run_id:
+            self.observe_issue(issue, impact=3, reproducible=True, evidence_run_id=trial.run_id)
+        return trial.run_id
+
+    def propose_confirmed(
+        self, round_id: str, request: Json, proposal: Proposal, *, hypothesis: str = "primary",
+    ) -> Json:
+        payload = validate(4, "request", request)["payload"]
+        if not hypothesis or len(hypothesis) > 80 or (
+            payload["max_branches"] > 1 and hypothesis == "primary"
+        ):
+            raise ATRError("branch_hypothesis", "an alternative needs its own host hypothesis")
+        admission = {"request": payload, "hypothesis": hypothesis}
+        self.begin(round_id, payload["issue_id"], proposal, admission=admission)
+        saved = EvolutionRound.model_validate_json(self._row(round_id)["request"])
+        changes = sorted(
+            "input_contract" if item == "$input_schema" else f"steps/{item}"
+            for item in self._changed_steps(saved)
+        )
+        result = record(4, "result", {
+            "status": "proposed" if saved.candidate else "hold", "issue_id": saved.issue,
+            "parent": payload["parent"], "candidate_ref": round_id if saved.candidate else None,
+            "changes": changes, "audit_ref": f"round/{round_id}", "publishable": False,
+        })
+        self.runtime.store.emit(
+            "evolution_confirmed_proposal", self.runtime.clock(), task=self.context.root_task_id,
+            run_id=payload["reproduction_ref"], result=result,
+        )
+        return result
+
+    def _admit_proposal(
+        self, db: sqlite3.Connection, issue: str, baseline: Program, proposal: Proposal | None,
+        admission: Json,
+    ) -> int:
+        payload = admission["request"]
+        if payload["root_budget_ref"] != self.context.root_task_id:
+            raise ATRError("evolution_budget", "proposal must share the current root budget")
+        if payload["parent"] != {"tool_id": self.tool, "version": baseline.manifest.version}:
+            raise ATRError("stale_parent", "proposal parent is not the active baseline")
+        development = set(payload["development_refs"])
+        if not development <= {case.id for case in self.cases.values() if case.pool == "development"}:
+            raise ATRError("proposal_evidence", "proposals may only cite development cases")
+        proof = db.execute(
+            "SELECT operation FROM runs r JOIN evolution_issue_evidence e ON e.run_id=r.id "
+            "WHERE r.id=? AND r.task=? AND e.project=? AND e.tool=? AND e.id=? AND r.version=? "
+            "AND e.reproducible=1 AND r.finished IS NOT NULL",
+            (payload["reproduction_ref"], self.context.root_task_id, *self.owner, issue,
+             baseline.manifest.version),
+        ).fetchone()
+        if not proof or proof["operation"] not in {
+            f"evolve:reproduce:{self.revision}:{issue}:{case_id}" for case_id in development
+        }:
+            raise ATRError("not_reproduced", "proposal needs a reproduced failure in its case set")
+        targets = ({f"steps/{step}" for step in set(proposal.step_inputs) | set(proposal.remove_steps)}
+                   if proposal else set())
+        if proposal and proposal.apply_constraints:
+            targets.add("input_contract")
+        if not targets <= set(payload["editable_targets"]):
+            raise ATRError("patch_scope", "patch is outside its declared editable targets")
+        rows = db.execute(
+            "SELECT request FROM evolution_rounds WHERE task=? AND project=? AND tool=?",
+            (self.context.root_task_id, *self.owner),
+        ).fetchall()
+        prior = [r.admission for row in rows
+                 if (r := EvolutionRound.model_validate_json(row["request"])).issue == issue
+                 and r.admission and r.candidate]
+        if (len(prior) >= min(payload["max_branches"], self.contract.max_rounds)
+                or any(existing["request"]["max_branches"] != payload["max_branches"]
+                       or existing["hypothesis"] == admission["hypothesis"] for existing in prior)):
+            raise ATRError("branch_budget", "host branch allocation or hypothesis is already used")
+        return int(payload["max_edits"])
+
+    def begin(self, round_id: str, issue: str, proposal: Proposal | None, *,
+              admission: Json | None = None) -> None:
         self._require_oracle()
         key = self._round_key(round_id)
         runtime = self.runtime
@@ -327,7 +441,7 @@ class Evolution:
                 candidate = self._patch(request.baseline, proposal,
                                         request.editing.get("limit", self.contract.edit_limit))
                 if (existing["revision"] != self.revision or request.issue != issue
-                        or request.candidate != candidate):
+                        or request.candidate != candidate or request.admission != admission):
                     raise ATRError("round_conflict", "round ID is bound to another proposal")
                 return
             rows = db.execute("SELECT report FROM evolution_rounds WHERE task=? AND "
@@ -340,27 +454,23 @@ class Evolution:
                 stalled += 1
             if len(rows) >= self.contract.max_rounds or stalled >= self.contract.max_stalled_rounds:
                 raise ATRError("evolution_budget", "round or no-progress budget exhausted")
-            active = db.execute("SELECT version FROM active WHERE id=?", (self.tool,)).fetchone()
-            parent = active["version"] if active else None
-            if parent:
-                baseline, registered = runtime.registry.program(self.tool, parent)
-                if not registered["reviewed"] or registered["state"] not in ACTIVE:
-                    raise ATRError("review_required", "the active baseline is unavailable")
-                runtime._trusted_closure(baseline)
-            else:
-                baseline = runtime._bind_program(self.contract.initial)
+            baseline, parent = self._current_baseline()
             runtime._replay_dependencies(baseline)
             editing = self.editing_budget()
+            if admission is not None:
+                editing["limit"] = min(
+                    editing["limit"], self._admit_proposal(db, issue, baseline, proposal, admission),
+                )
             request = EvolutionRound(issue=issue, baseline=baseline,
                                      candidate=self._patch(baseline, proposal, editing["limit"]),
                                      parent=parent, editing=editing,
-                                     configuration=self._configuration(baseline))
+                                     configuration=self._configuration(baseline), admission=admission)
             runtime.control._consume_call(db, self.context)
             db.execute("INSERT INTO evolution_rounds(task,id,project,tool,revision,request) "
                        "VALUES (?,?,?,?,?,?)", (*key, self.revision, canonical(request)))
 
     def _trial(self, program: Program, case: ReplayCase, operation: str,
-               shadow: Shadow | None = None) -> Trial:
+               shadow: Shadow | None = None, *, require_pure_effects: bool = False) -> Trial:
         runtime = self.runtime
         result = runtime.replay_workflow(program, case.case.inputs, context=self.context,
                                          operation_id=operation, shadow=shadow)
@@ -369,7 +479,9 @@ class Evolution:
         outputs: Json = {}
         trace: list[Json] = []
         error = result.error_code
-        violation = False
+        violation = require_pure_effects and any(
+            artifact.name not in {"stdout", "stderr"} for artifact in result.artifacts
+        )
         for step in program.manifest.steps:
             row = rows.get(f"{result.run_id}:{step.name}")
             if not row:
@@ -378,6 +490,9 @@ class Evolution:
             if child.error_code:
                 error = child.error_code
             violation |= child.error_code in {"permission_denied", "permission_escalation"}
+            violation |= require_pure_effects and any(
+                artifact.name not in {"stdout", "stderr"} for artifact in child.artifacts
+            )
             try:
                 replay_input = runtime._resolve(step.inputs, case.case.inputs, outputs)
                 input_id = digest(canonical(replay_input))
@@ -418,6 +533,123 @@ class Evolution:
         if program is None:
             raise ATRError("empty_proposal", "no changed step to evaluate")
         return self._trial(program, case, f"evolve:{round_id}:{arm}:{case.id}")
+
+    def _independent_cases(self, pools: Json) -> list[ReplayCase] | None:
+        cases: list[ReplayCase] = []
+        fingerprints: dict[str, str] = {}
+        for name, pool in (("development", "development"), ("regression", "regression"),
+                           ("selection", "anchor"), ("final_holdout", "audit")):
+            eligible = [
+                case for case in self.contract.cases
+                if case.pool == pool or (name == "selection" and case.pool == "confirmation")
+            ]
+            if set(pools[name]) != {case.id for case in eligible}:
+                return None
+            for case in eligible:
+                identity = canonical(case.case.inputs)
+                if identity in fingerprints and fingerprints[identity] != name:
+                    return None
+                fingerprints[identity] = name
+            cases.extend(eligible)
+        return cases
+
+    def _independent_trials(
+        self, saved: EvolutionRound, case: ReplayCase, round_id: str,
+    ) -> tuple[Trial, Trial]:
+        assert saved.candidate
+        before, after = saved.baseline, saved.candidate
+        shadow = None
+        if case.downstream:
+            consumer, _ = self.runtime.registry.program(
+                case.downstream.tool_id, case.downstream.version,
+            )
+            before = after = consumer
+            shadow = (Dependency(tool_id=self.tool, version=saved.baseline.manifest.version),
+                      saved.candidate)
+        baseline = self._trial(
+            before, case, f"evolve:{round_id}:cap05-baseline:{case.id}",
+            require_pure_effects=True,
+        )
+        candidate = self._trial(
+            after, case, f"evolve:{round_id}:cap05-candidate:{case.id}",
+            shadow=shadow, require_pure_effects=True,
+        )
+        if shadow and candidate.success is not None and not self.runtime.store.one(
+            """WITH RECURSIVE children(id) AS (
+                   SELECT id FROM runs WHERE parent=?
+                   UNION ALL SELECT r.id FROM runs r JOIN children c ON r.parent=c.id
+               ) SELECT r.id FROM runs r JOIN children c ON r.id=c.id
+                 WHERE r.tool_id=? AND r.version=? AND r.finished IS NOT NULL LIMIT 1""",
+            (candidate.run_id, self.tool, saved.candidate.manifest.version),
+        ):
+            candidate.success = None
+        return baseline, candidate
+
+    def evaluate_independent(self, request: Json) -> Json:
+        """Return aggregate eligibility without passing independent answers to the proposer."""
+        payload = validate(5, "request", request)["payload"]
+        round_id = payload["candidate_ref"]
+        saved = EvolutionRound.model_validate_json(self._row(round_id)["request"])
+        if (payload["root_budget_ref"] != self.context.root_task_id
+                or payload["evaluator_ref"] != self.revision or payload["policy_ref"] != self.revision
+                or payload["baseline"] != {"tool_id": self.tool,
+                                            "version": saved.baseline.manifest.version}):
+            raise ATRError("evolution_policy", "evaluation must use the frozen host policy and root")
+        cases = self._independent_cases(payload["pools"])
+        comparable = self._configuration(saved.baseline) == saved.configuration
+        pairs: list[ReplayPair] = []
+        trace: list[Json] = []
+        if cases and saved.candidate and comparable:
+            for case in cases:
+                try:
+                    baseline, candidate = self._independent_trials(saved, case, round_id)
+                except ATRError as exc:
+                    if exc.code not in {"task_calls", "task_expired", "replay_in_progress",
+                                        "concurrency_limit", "environment_mismatch", "not_found",
+                                        "dependency_unavailable"}:
+                        raise
+                    pairs.append(ReplayPair(case=case.id, baseline=None, candidate=None))
+                    continue
+                pairs.append(ReplayPair(
+                    case=case.id, baseline=baseline.success, candidate=candidate.success,
+                    protected=case.pool == "regression" or baseline.success is True,
+                    baseline_calls=baseline.calls, candidate_calls=candidate.calls,
+                    unauthorized_effect=baseline.unauthorized_effect or candidate.unauthorized_effect,
+                ))
+                trace.append({"case": case.id, "pool": case.pool,
+                              "baseline": baseline.run_id, "candidate": candidate.run_id})
+        unscored = sum(pair.delta is None for pair in pairs) + max(
+            0, sum(len(pool) for pool in payload["pools"].values()) - len(pairs),
+        )
+        repaired = sum(pair.classification == "fixed" for pair in pairs)
+        regressed = sum(pair.classification == "regressed" for pair in pairs)
+        protected = sum(pair.protected and pair.candidate is False for pair in pairs)
+        unauthorized = sum(pair.unauthorized_effect for pair in pairs)
+        net = repaired - regressed if not unscored else None
+        saved_calls = sum(pair.baseline_calls - pair.candidate_calls for pair in pairs)
+        aux = saved_calls >= self.contract.min_calls_saved if net is not None else None
+        if protected or unauthorized:
+            decision = "rejected"
+        elif net is None or not cases or not comparable:
+            decision = "hold"
+        elif net >= self.contract.min_gain or (net == 0 and aux):
+            decision = "eligible"
+        else:
+            decision = "rejected"
+        result = record(5, "result", {
+            "decision": decision, "candidate_ref": round_id,
+            "retained_success": sum(p.baseline is True and p.candidate is True for p in pairs),
+            "retained_failure": sum(p.baseline is False and p.candidate is False for p in pairs),
+            "repairs": repaired, "regressions": regressed, "unscored": unscored,
+            "net_quality_delta": net,
+            "protected_regressions": protected, "unauthorized_effects": unauthorized,
+            "independent_holdout": cases is not None, "pool_audit_ref": self.revision,
+            "aux_metric_met": aux, "quality_improved": net > 0 if net is not None else None,
+            "report_ref": f"round/{round_id}/cap05",
+        })
+        self.runtime.store.emit("evolution_independent_evaluation", self.runtime.clock(),
+                                task=self.context.root_task_id, result=result, run_refs=trace)
+        return result
 
     def evaluate(self, round_id: str) -> Json:
         row = self._row(round_id)

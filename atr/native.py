@@ -9,17 +9,19 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from atr.capability_contract import record
 from atr.control.authority import BehaviorRule, ResourceScope, TrustedCase
 from atr.errors import ATRError
 from atr.model_config import load_config
 from atr.model_cooperation import Cooperation, Mode, deferred
-from atr.models import CreateRequest, ExecuteRequest, Program, Settings, canonical
-from atr.native_tools import builtins
+from atr.models import CreateRequest, ExecuteRequest, ExecutionResult, Program, Settings, canonical
+from atr.native_tools import COMPACT_WORKFLOW, builtins, compact_workflow
 from atr.policy import Policy
 from atr.runtime.native import NativeSandbox
 from atr.runtime.sandbox import SandboxSpec
@@ -98,17 +100,29 @@ class NativeSession:
                         BehaviorRule.model_validate(entry["call_rule"]),
                     )
                 )
+        workflow = compact_workflow()
+        self.entries.append(workflow)
         self.rules: dict[str, tuple[str, BehaviorRule]] = {}
         setup = self.runtime.control.issue_task(
             scope=ResourceScope(
-                tool_actions={p.manifest.id: ["create", "review"] for p, _, _ in self.entries}
+                tool_actions={p.manifest.id: ["create", "review"]
+                              for p, _, _ in self.entries if p is not workflow[0]}
             ),
             max_calls=10000,
             max_creations=8,
         )
+        setup_tasks = [setup]
         try:
             for program, cases, rule in self.entries:
-                self.sandbox.approve(program)
+                admission = setup
+                if program is not workflow[0]:
+                    self.sandbox.approve(program)
+                else:
+                    admission = self.runtime.control.issue_task(
+                        scope=ResourceScope(tool_actions={COMPACT_WORKFLOW: ["create", "review"]}),
+                        max_calls=128, max_creations=1,
+                    )
+                    setup_tasks.append(admission)
                 self.runtime.control.approve_program(program, cases=cases)
                 try:
                     current, row = self.runtime.registry.program(
@@ -128,18 +142,18 @@ class NativeSession:
                     )
                     self.runtime.tool_create(
                         CreateRequest(
-                            root_task_id=setup.root_task_id,
+                            root_task_id=admission.root_task_id,
                             program=program,
                             base_version=active["version"] if active else None,
                         ),
-                        context=setup,
+                        context=admission,
                     )
                     _, row = self.runtime.registry.program(
                         program.manifest.id, program.manifest.version
                     )
                 if not row["reviewed"]:
                     report = self.runtime.tool_review(
-                        program.manifest.id, program.manifest.version, context=setup
+                        program.manifest.id, program.manifest.version, context=admission
                     )
                     if not report.passed:  # type: ignore[union-attr]
                         raise ATRError("native_acceptance", "operator native acceptance failed")
@@ -158,7 +172,8 @@ class NativeSession:
             raise
         finally:
             if not self.runtime.closed:
-                self.runtime.control.revoke_task(setup)
+                for task in setup_tasks:
+                    self.runtime.control.revoke_task(task)
 
     def __enter__(self) -> NativeSession:
         return self
@@ -185,18 +200,22 @@ class NativeSession:
     def read_candidate(self, candidate_id: str) -> dict[str, Any]:
         return self.cooperation.candidate(candidate_id)
 
-    def search(self, query: str) -> list[dict[str, Any]]:
+    def search(
+        self, query: str, *, inputs: dict[str, Any] | None = None,
+        output_schema: dict[str, Any] | None = None,
+    ) -> list[dict[str, Any]]:
         self.runtime.control.authenticate(self.context)
         self.runtime.control.consume_call(self.context)
         if not query or len(query) > 4096:
             return []
-        matches = self.runtime.registry.search(query, limit=10, side_effect="pure")
+        matches = self.runtime.registry.search(
+            query, limit=10, side_effect="pure", inputs=inputs, output_schema=output_schema,
+            tool_versions={tool: entry[0] for tool, entry in self.rules.items()},
+        )
         if "csv" in query.casefold():
             matches.sort(key=lambda m: m["id"] != "native.csv")
         result = []
         for match in matches:
-            if match["entity"] != "tool" or match["id"] not in self.rules:
-                continue
             program, _ = self.runtime.registry.program(match["id"], self.rules[match["id"]][0])
             result.append(
                 {
@@ -206,28 +225,61 @@ class NativeSession:
                     "input_schema": program.manifest.input_schema,
                 }
             )
-        return result[:3]
+        selected = result[:3]
+        result_record = record(2, "result", {
+            "decision": "lookup", "reason": "permission_required" if selected else "no_match",
+            "selected": None, "visible_candidates": [
+                {"tool_id": item["tool_id"], "version": item["version"]} for item in selected
+            ], "extra_search_calls": 1, "extra_model_calls": 0,
+        })
+        self.runtime.store.emit("native_discovery", self.runtime.clock(),
+                                task=self.context.root_task_id, result=result_record)
+        return selected
 
-    def run(self, tool_id: str, inputs: dict[str, Any], business_key: str) -> dict[str, Any]:
+    def run(self, tool_id: str, inputs: dict[str, Any], business_key: str, *,
+            version: str | None = None, receipt_budget_bytes: int | None = None) -> dict[str, Any]:
         try:
-            self.runtime.control.authenticate(self.context)
+            authority = self.runtime.control.authenticate(self.context)
             if tool_id not in self.rules:
                 raise ATRError(
                     "native_not_approved", "tool is not in the operator native allowlist"
                 )
             if len(canonical(inputs).encode("utf-8")) > 131072:
                 raise ATRError("input_limit", "native inline input exceeds 128 KiB")
-            version, rule = self.rules[tool_id]
+            bound_version, rule = self.rules[tool_id]
+            if version is not None and version != bound_version:
+                raise ATRError("native_version_not_approved", "requested version is not pinned")
+            compact = tool_id == COMPACT_WORKFLOW
+            budget = 960 if receipt_budget_bytes is None else receipt_budget_bytes
+            if compact and (type(budget) is not int or not 1 <= budget <= 1600):
+                raise ATRError("receipt_budget", "workflow summary requires 1..1600 bytes")
             request = ExecuteRequest(
                 root_task_id=self.context.root_task_id,
                 mode="tool",
                 tool_id=tool_id,
-                version=version,
+                version=bound_version,
                 inputs=inputs,
             )
             approved = self.runtime.control.authorize_operation(
                 self.context, request, business_key=business_key, rule=rule
             )
+            if compact:
+                contract = record(3, "request", {
+                    "binding": {
+                        "root_task_id": self.context.root_task_id,
+                        "authorization_ref": approved.operation_id,
+                        "business_key": business_key,
+                        "input_ref": approved.operation_id,
+                        "scope_ref": self.context.root_task_id,
+                        "artifact": {"tool_id": tool_id, "version": bound_version},
+                        "deadline": datetime.fromtimestamp(authority["expires"], UTC).isoformat(),
+                    },
+                    "workflow_manifest_ref": f"{tool_id}@{bound_version}",
+                    "expected_effects_ref": "native/pure",
+                    "receipt_budget_bytes": budget,
+                })
+                self.runtime.store.emit("native_workflow_request", self.runtime.clock(),
+                                        task=self.context.root_task_id, request=contract)
             result = self.runtime.execute(approved, context=self.context)
             response: dict[str, Any] = {
                 "run_id": result.run_id,
@@ -235,7 +287,9 @@ class NativeSession:
                 "output_trust": "untrusted",
                 "error": result.error_code,
             }
-            if result.status == "succeeded":
+            if compact:
+                response["receipt"] = self._compact_receipt(result, bound_version, budget)
+            elif result.status == "succeeded":
                 response["output"] = self.runtime.output(result)
             return response
         except (ATRError, ValueError) as exc:
@@ -243,6 +297,47 @@ class NativeSession:
                 "status": "failed",
                 "error": exc.code if isinstance(exc, ATRError) else "invalid_input",
             }
+
+    def _compact_receipt(self, result: ExecutionResult, version: str, budget: int) -> dict[str, Any]:
+        artifact_ref = None
+        summary = ""
+        unknown = result.error_code == "interrupted_unknown_effects"
+        if result.status == "succeeded" and not unknown:
+            output = self.runtime.output(result)
+            value = {"rows": output["parse"]["value"], "selected": output["select"]["value"]}
+            data = canonical(self.runtime.redactor.data(value)).encode("utf-8")
+            artifact_ref = self.runtime.store.artifact(
+                result.run_id, "compact-output", data, self.runtime.clock(),
+            ).ref
+            preview = data if len(data) <= budget else canonical({
+                "row_count": len(value["rows"]),
+            }).encode("utf-8")
+            if len(preview) <= budget:
+                summary = preview.decode("utf-8")
+        return record(3, "result", {
+            "run_ref": result.run_id,
+            "status": ("unknown_effect" if unknown else "succeeded"
+                       if result.status == "succeeded" else "failed"),
+            "workflow": {"tool_id": COMPACT_WORKFLOW, "version": version},
+            "summary": summary, "summary_bytes": len(summary.encode("utf-8")),
+            "artifact_ref": artifact_ref, "effect_status": "unknown" if unknown else "none",
+        })
+
+    def read_workflow_output(self, ref: str, *, offset: int = 0, limit: int = 4096) -> dict[str, Any]:
+        try:
+            self.runtime.control.authenticate(self.context)
+            if not self.runtime.store.one(
+                """SELECT 1 FROM artifacts a JOIN runs r ON r.id=a.run_id
+                   WHERE a.ref=? AND a.name='compact-output' AND r.task=? AND r.tool_id=?""",
+                (ref, self.context.root_task_id, COMPACT_WORKFLOW),
+            ):
+                raise ATRError("permission_denied", "output must belong to this workflow task")
+            return {"status": "succeeded", **self.runtime.read(
+                "run_output", context=self.context, ref=ref, offset=offset, limit=limit,
+                complete_utf8=True,
+            )}
+        except ATRError as exc:
+            return {"status": "failed", "error": exc.code}
 
 
 def register(home: Path, entry: dict[str, Any]) -> None:

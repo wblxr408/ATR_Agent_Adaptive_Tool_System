@@ -1,0 +1,2001 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ATR capability implementation TODO",
+  "type": "object",
+  "required": [
+    "$schema",
+    "plan_version",
+    "baseline_revision",
+    "research",
+    "goal",
+    "scope",
+    "stages",
+    "invariants",
+    "tasks"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "./todo.schema.json"
+    },
+    "plan_version": {
+      "const": "1.0.0"
+    },
+    "baseline_revision": {
+      "const": "3770905"
+    },
+    "research": {
+      "const": "../research/atr-skill-evolution-2026-11-23/sources.json"
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 25,
+      "pattern": "\\S"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 25,
+      "pattern": "\\S"
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "depends_on",
+          "exit"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "S1",
+              "S2",
+              "S3",
+              "S4"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 4,
+            "pattern": "\\S"
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "S1",
+                "S2",
+                "S3",
+                "S4"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 3,
+            "uniqueItems": true
+          },
+          "exit": {
+            "type": "string",
+            "minLength": 18,
+            "pattern": "\\S"
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id",
+              "depends_on"
+            ],
+            "properties": {
+              "id": {
+                "const": "S1"
+              },
+              "depends_on": {
+                "const": []
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id",
+              "depends_on"
+            ],
+            "properties": {
+              "id": {
+                "const": "S2"
+              },
+              "depends_on": {
+                "const": [
+                  "S1"
+                ]
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id",
+              "depends_on"
+            ],
+            "properties": {
+              "id": {
+                "const": "S3"
+              },
+              "depends_on": {
+                "const": [
+                  "S2"
+                ]
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id",
+              "depends_on"
+            ],
+            "properties": {
+              "id": {
+                "const": "S4"
+              },
+              "depends_on": {
+                "const": [
+                  "S1",
+                  "S2",
+                  "S3"
+                ]
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    },
+    "invariants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "rule"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "N01",
+              "N02",
+              "N03",
+              "N04",
+              "N05",
+              "N06",
+              "N07",
+              "N08"
+            ]
+          },
+          "rule": {
+            "type": "string",
+            "minLength": 20,
+            "pattern": "\\S"
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 8,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "N01"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "N02"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "N03"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "N04"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "N05"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "N06"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "N07"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "N08"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "stage",
+          "depends_on",
+          "gap_ids",
+          "source_ids",
+          "comparison_ids",
+          "invariant_ids",
+          "locations",
+          "implementation",
+          "scope",
+          "status",
+          "contracts",
+          "cases"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "ATR-01",
+              "ATR-02",
+              "ATR-03",
+              "ATR-04",
+              "ATR-05",
+              "ATR-06",
+              "ATR-07",
+              "ATR-08",
+              "ATR-09",
+              "ATR-10"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 5,
+            "pattern": "\\S"
+          },
+          "stage": {
+            "enum": [
+              "S1",
+              "S2",
+              "S3",
+              "S4"
+            ]
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "ATR-01",
+                "ATR-02",
+                "ATR-03",
+                "ATR-04",
+                "ATR-05",
+                "ATR-06",
+                "ATR-07",
+                "ATR-08",
+                "ATR-09",
+                "ATR-10"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 9,
+            "uniqueItems": true
+          },
+          "gap_ids": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "G1",
+                "G2",
+                "G3",
+                "G4",
+                "G5",
+                "G6"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "I01",
+                "I02",
+                "I03",
+                "I04",
+                "I05",
+                "I06",
+                "I07",
+                "I08",
+                "I09",
+                "I10",
+                "P01",
+                "P02",
+                "P03",
+                "P04",
+                "P05",
+                "P06",
+                "P07",
+                "P08",
+                "P09",
+                "P10",
+                "R01",
+                "R02",
+                "R03",
+                "R04",
+                "R05",
+                "R06",
+                "R07",
+                "R08",
+                "R09",
+                "R10"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 30,
+            "uniqueItems": true
+          },
+          "comparison_ids": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "X01",
+                "X02",
+                "X03",
+                "X04",
+                "X05",
+                "X06",
+                "X07",
+                "X08",
+                "X09"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 9,
+            "uniqueItems": true
+          },
+          "invariant_ids": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "N01",
+                "N02",
+                "N03",
+                "N04",
+                "N05",
+                "N06",
+                "N07",
+                "N08"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 8,
+            "uniqueItems": true
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(atr|scripts)/[A-Za-z0-9_./-]+\\.py$"
+            },
+            "minItems": 1,
+            "maxItems": 10,
+            "uniqueItems": true
+          },
+          "implementation": {
+            "type": "string",
+            "minLength": 20,
+            "pattern": "\\S"
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 16,
+            "pattern": "\\S"
+          },
+          "status": {
+            "const": "todo"
+          },
+          "contracts": {
+            "type": "object",
+            "required": [
+              "request",
+              "result",
+              "completion"
+            ],
+            "properties": {
+              "request": {
+                "type": "string",
+                "pattern": "^capabilities\\.schema\\.json#/\\$defs/Cap(0[1-9]|10)Request$"
+              },
+              "result": {
+                "type": "string",
+                "pattern": "^capabilities\\.schema\\.json#/\\$defs/Cap(0[1-9]|10)Result$"
+              },
+              "completion": {
+                "type": "string",
+                "pattern": "^capabilities\\.schema\\.json#/\\$defs/Cap(0[1-9]|10)Completion$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "case_id",
+                "title",
+                "given",
+                "expected"
+              ],
+              "properties": {
+                "case_id": {
+                  "enum": [
+                    "A01",
+                    "A02",
+                    "A03"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 4,
+                  "pattern": "\\S"
+                },
+                "given": {
+                  "type": "string",
+                  "minLength": 10,
+                  "pattern": "\\S"
+                },
+                "expected": {
+                  "type": "string",
+                  "minLength": 10,
+                  "pattern": "\\S"
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "uniqueItems": true,
+            "allOf": [
+              {
+                "contains": {
+                  "type": "object",
+                  "required": [
+                    "case_id"
+                  ],
+                  "properties": {
+                    "case_id": {
+                      "const": "A01"
+                    }
+                  }
+                },
+                "minContains": 1,
+                "maxContains": 1
+              },
+              {
+                "contains": {
+                  "type": "object",
+                  "required": [
+                    "case_id"
+                  ],
+                  "properties": {
+                    "case_id": {
+                      "const": "A02"
+                    }
+                  }
+                },
+                "minContains": 1,
+                "maxContains": 1
+              },
+              {
+                "contains": {
+                  "type": "object",
+                  "required": [
+                    "case_id"
+                  ],
+                  "properties": {
+                    "case_id": {
+                      "const": "A03"
+                    }
+                  }
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "ATR-01"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "S1"
+                },
+                "depends_on": {
+                  "const": []
+                },
+                "contracts": {
+                  "const": {
+                    "request": "capabilities.schema.json#/$defs/Cap01Request",
+                    "result": "capabilities.schema.json#/$defs/Cap01Result",
+                    "completion": "capabilities.schema.json#/$defs/Cap01Completion"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "ATR-02"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "S1"
+                },
+                "depends_on": {
+                  "const": [
+                    "ATR-01"
+                  ]
+                },
+                "contracts": {
+                  "const": {
+                    "request": "capabilities.schema.json#/$defs/Cap02Request",
+                    "result": "capabilities.schema.json#/$defs/Cap02Result",
+                    "completion": "capabilities.schema.json#/$defs/Cap02Completion"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "ATR-03"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "S1"
+                },
+                "depends_on": {
+                  "const": [
+                    "ATR-02"
+                  ]
+                },
+                "contracts": {
+                  "const": {
+                    "request": "capabilities.schema.json#/$defs/Cap03Request",
+                    "result": "capabilities.schema.json#/$defs/Cap03Result",
+                    "completion": "capabilities.schema.json#/$defs/Cap03Completion"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "ATR-04"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "S2"
+                },
+                "depends_on": {
+                  "const": [
+                    "ATR-01"
+                  ]
+                },
+                "contracts": {
+                  "const": {
+                    "request": "capabilities.schema.json#/$defs/Cap04Request",
+                    "result": "capabilities.schema.json#/$defs/Cap04Result",
+                    "completion": "capabilities.schema.json#/$defs/Cap04Completion"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "ATR-05"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "S2"
+                },
+                "depends_on": {
+                  "const": [
+                    "ATR-04"
+                  ]
+                },
+                "contracts": {
+                  "const": {
+                    "request": "capabilities.schema.json#/$defs/Cap05Request",
+                    "result": "capabilities.schema.json#/$defs/Cap05Result",
+                    "completion": "capabilities.schema.json#/$defs/Cap05Completion"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "ATR-06"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "S2"
+                },
+                "depends_on": {
+                  "const": [
+                    "ATR-03"
+                  ]
+                },
+                "contracts": {
+                  "const": {
+                    "request": "capabilities.schema.json#/$defs/Cap06Request",
+                    "result": "capabilities.schema.json#/$defs/Cap06Result",
+                    "completion": "capabilities.schema.json#/$defs/Cap06Completion"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "ATR-07"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "S2"
+                },
+                "depends_on": {
+                  "const": [
+                    "ATR-05",
+                    "ATR-06"
+                  ]
+                },
+                "contracts": {
+                  "const": {
+                    "request": "capabilities.schema.json#/$defs/Cap07Request",
+                    "result": "capabilities.schema.json#/$defs/Cap07Result",
+                    "completion": "capabilities.schema.json#/$defs/Cap07Completion"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "ATR-08"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "S3"
+                },
+                "depends_on": {
+                  "const": [
+                    "ATR-07"
+                  ]
+                },
+                "contracts": {
+                  "const": {
+                    "request": "capabilities.schema.json#/$defs/Cap08Request",
+                    "result": "capabilities.schema.json#/$defs/Cap08Result",
+                    "completion": "capabilities.schema.json#/$defs/Cap08Completion"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "ATR-09"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "S4"
+                },
+                "depends_on": {
+                  "const": [
+                    "ATR-07",
+                    "ATR-08"
+                  ]
+                },
+                "contracts": {
+                  "const": {
+                    "request": "capabilities.schema.json#/$defs/Cap09Request",
+                    "result": "capabilities.schema.json#/$defs/Cap09Result",
+                    "completion": "capabilities.schema.json#/$defs/Cap09Completion"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "id": {
+                  "const": "ATR-10"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "then": {
+              "properties": {
+                "stage": {
+                  "const": "S4"
+                },
+                "depends_on": {
+                  "const": [
+                    "ATR-01",
+                    "ATR-03",
+                    "ATR-08",
+                    "ATR-09"
+                  ]
+                },
+                "contracts": {
+                  "const": {
+                    "request": "capabilities.schema.json#/$defs/Cap10Request",
+                    "result": "capabilities.schema.json#/$defs/Cap10Result",
+                    "completion": "capabilities.schema.json#/$defs/Cap10Completion"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 10,
+      "maxItems": 10,
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "ATR-01"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "ATR-02"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "ATR-03"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "ATR-04"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "ATR-05"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "ATR-06"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "ATR-07"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "ATR-08"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "ATR-09"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "const": "ATR-10"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "I01"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "I02"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "I03"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "I04"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "I05"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "I06"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "I07"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "I08"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "I09"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "I10"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "P01"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "P02"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "P03"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "P04"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "P05"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "P06"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "P07"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "P08"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "P09"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "P10"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "R01"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "R02"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "R03"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "R04"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "R05"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "R06"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "R07"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "R08"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "R09"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "source_ids"
+            ],
+            "properties": {
+              "source_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "R10"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "comparison_ids"
+            ],
+            "properties": {
+              "comparison_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "X01"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "comparison_ids"
+            ],
+            "properties": {
+              "comparison_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "X02"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "comparison_ids"
+            ],
+            "properties": {
+              "comparison_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "X03"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "comparison_ids"
+            ],
+            "properties": {
+              "comparison_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "X04"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "comparison_ids"
+            ],
+            "properties": {
+              "comparison_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "X05"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "comparison_ids"
+            ],
+            "properties": {
+              "comparison_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "X06"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "comparison_ids"
+            ],
+            "properties": {
+              "comparison_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "X07"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "comparison_ids"
+            ],
+            "properties": {
+              "comparison_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "X08"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "comparison_ids"
+            ],
+            "properties": {
+              "comparison_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "X09"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "gap_ids"
+            ],
+            "properties": {
+              "gap_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "G1"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "gap_ids"
+            ],
+            "properties": {
+              "gap_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "G2"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "gap_ids"
+            ],
+            "properties": {
+              "gap_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "G3"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "gap_ids"
+            ],
+            "properties": {
+              "gap_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "G4"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "gap_ids"
+            ],
+            "properties": {
+              "gap_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "G5"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "gap_ids"
+            ],
+            "properties": {
+              "gap_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "G6"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "invariant_ids"
+            ],
+            "properties": {
+              "invariant_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "N01"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "invariant_ids"
+            ],
+            "properties": {
+              "invariant_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "N02"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "invariant_ids"
+            ],
+            "properties": {
+              "invariant_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "N03"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "invariant_ids"
+            ],
+            "properties": {
+              "invariant_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "N04"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "invariant_ids"
+            ],
+            "properties": {
+              "invariant_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "N05"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "invariant_ids"
+            ],
+            "properties": {
+              "invariant_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "N06"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "invariant_ids"
+            ],
+            "properties": {
+              "invariant_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "N07"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "invariant_ids"
+            ],
+            "properties": {
+              "invariant_ids": {
+                "type": "array",
+                "contains": {
+                  "const": "N08"
+                }
+              }
+            }
+          },
+          "minContains": 1
+        }
+      ]
+    }
+  },
+  "additionalProperties": false
+}
