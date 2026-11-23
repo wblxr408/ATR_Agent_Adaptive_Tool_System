@@ -1,0 +1,49 @@
+{
+  "plan_version": "1.0.0",
+  "capability_id": "ATR-02",
+  "kind": "completion",
+  "payload": {
+    "status": "done",
+    "implementation_revision": "8af14c0425ef0b0888199dac003fc01c84f5623f",
+    "validator_actor": "host",
+    "evidence_record": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-02",
+    "review_ref": "docs/atr-capability-todo/evidence/verification.json:host_review/ATR-02",
+    "regression_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-02",
+    "result_refs": [
+      "docs/atr-capability-todo/evidence/verification.json:runtime_results/ATR-02"
+    ],
+    "cases": {
+      "A01": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification.json:test_cases/test_explicit_operation_has_no_hook_and_runs_bound_version",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-02/A01",
+          "effect_record_ref": null,
+          "metric_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-02/A01"
+        }
+      },
+      "A02": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification.json:test_cases/test_conceptual_csv_prompt_does_not_hint_or_execute",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-02/A02",
+          "effect_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-02/A02",
+          "metric_record_ref": null
+        }
+      },
+      "A03": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification.json:test_cases/test_discovery_filters_contract_before_limiting_and_never_executes",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-02/A03",
+          "effect_record_ref": null,
+          "metric_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-02/A03"
+        }
+      }
+    },
+    "open_blockers": [],
+    "dependencies": {
+      "ATR-01": "docs/atr-capability-todo/evidence/ATR-01.json"
+    }
+  }
+}

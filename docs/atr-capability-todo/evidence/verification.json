@@ -1,0 +1,539 @@
+{
+  "implementation_revision": "8af14c0425ef0b0888199dac003fc01c84f5623f",
+  "plan_version": "1.0.0",
+  "scope": "Local native execution and stdio MCP; external model transport and billing represented by fixtures.",
+  "checks": {
+    "focused_pytest": {
+      "passed": 22,
+      "failed": 0
+    },
+    "ruff": "passed",
+    "mypy": "passed",
+    "offline_sdist_and_wheel": "passed",
+    "source_and_packaged_json_schema": "passed"
+  },
+  "host_review": {
+    "ATR-01": {
+      "actor": "host",
+      "scope": "implementation and focused local acceptance",
+      "verdict": "pass",
+      "result_validated_using_packaged_schema": true
+    },
+    "ATR-02": {
+      "actor": "host",
+      "scope": "implementation and focused local acceptance",
+      "verdict": "pass",
+      "result_validated_using_packaged_schema": true
+    },
+    "ATR-03": {
+      "actor": "host",
+      "scope": "implementation and focused local acceptance",
+      "verdict": "pass",
+      "result_validated_using_packaged_schema": true
+    },
+    "ATR-04": {
+      "actor": "host",
+      "scope": "implementation and focused local acceptance",
+      "verdict": "pass",
+      "result_validated_using_packaged_schema": true
+    },
+    "ATR-05": {
+      "actor": "host",
+      "scope": "implementation and focused local acceptance",
+      "verdict": "pass",
+      "result_validated_using_packaged_schema": true
+    }
+  },
+  "test_cases": {
+    "test_matrix_pairs_same_case_controls_and_records_real_call_counts": {
+      "module": "tests.test_capability_measurement",
+      "verdict": "pass"
+    },
+    "test_matrix_does_not_merge_missing_or_different_conditions_and_cost_bases": {
+      "module": "tests.test_capability_measurement",
+      "verdict": "pass"
+    },
+    "test_near_case_is_scored_without_claiming_savings_from_zero_reuse": {
+      "module": "tests.test_capability_measurement",
+      "verdict": "pass"
+    },
+    "test_measurement_cli_collects_each_frozen_arm_and_bounds_launches": {
+      "module": "tests.test_capability_measurement",
+      "verdict": "pass"
+    },
+    "test_compact_measurement_scores_native_receipt_from_client_events": {
+      "module": "tests.test_capability_measurement",
+      "verdict": "pass"
+    },
+    "test_explicit_operation_has_no_hook_and_runs_bound_version": {
+      "module": "tests.test_capability_discovery",
+      "verdict": "pass"
+    },
+    "test_conceptual_csv_prompt_does_not_hint_or_execute": {
+      "module": "tests.test_capability_discovery",
+      "verdict": "pass"
+    },
+    "test_discovery_filters_contract_before_limiting_and_never_executes": {
+      "module": "tests.test_capability_discovery",
+      "verdict": "pass"
+    },
+    "test_runtime_skips_fuzzy_lookup_for_compatible_explicit_tool": {
+      "module": "tests.test_capability_discovery",
+      "verdict": "pass"
+    },
+    "test_known_tool_with_incompatible_contract_falls_back_without_fuzzy_search": {
+      "module": "tests.test_capability_discovery",
+      "verdict": "pass"
+    },
+    "test_csv_workflow_returns_only_final_value_and_one_root_operation": {
+      "module": "tests.test_capability_workflow",
+      "verdict": "pass"
+    },
+    "test_workflow_failure_leaves_no_final_artifact": {
+      "module": "tests.test_capability_workflow",
+      "verdict": "pass"
+    },
+    "test_large_workflow_output_is_bounded_and_owned_by_task": {
+      "module": "tests.test_capability_workflow",
+      "verdict": "pass"
+    },
+    "test_csv_workflow_is_available_through_existing_stdio_mcp_tool": {
+      "module": "tests.test_capability_workflow",
+      "verdict": "pass"
+    },
+    "test_compact_workflow_and_existing_operator_bundles_share_first_admission": {
+      "module": "tests.test_capability_workflow",
+      "verdict": "pass"
+    },
+    "test_confirmed_candidate_is_tied_to_reproduction_and_repeated_correction": {
+      "module": "tests.test_capability_evolution",
+      "verdict": "pass"
+    },
+    "test_confirmed_proposal_rejects_unreproduced_and_protected_edits": {
+      "module": "tests.test_capability_evolution",
+      "verdict": "pass"
+    },
+    "test_candidate_cannot_request_blind_data_or_reset_root_budget": {
+      "module": "tests.test_capability_evolution",
+      "verdict": "pass"
+    },
+    "test_independent_replay_can_accept_equal_quality_and_fewer_calls": {
+      "module": "tests.test_capability_evolution",
+      "verdict": "pass"
+    },
+    "test_independent_replay_rejects_cheaper_candidate_with_protected_loss": {
+      "module": "tests.test_capability_evolution",
+      "verdict": "pass"
+    },
+    "test_independent_replay_holds_on_overlapping_or_unscored_cases": {
+      "module": "tests.test_capability_evolution",
+      "verdict": "pass"
+    },
+    "test_independent_replay_requires_protected_downstream_case": {
+      "module": "tests.test_capability_evolution",
+      "verdict": "pass"
+    }
+  },
+  "acceptance": {
+    "ATR-01": {
+      "A01": {
+        "tests": [
+          "test_matrix_pairs_same_case_controls_and_records_real_call_counts",
+          "test_measurement_cli_collects_each_frozen_arm_and_bounds_launches",
+          "test_compact_measurement_scores_native_receipt_from_client_events"
+        ],
+        "observed": "Three arms share frozen controls; order, cache counts, launch limit, native receipts and lookup counts were checked.",
+        "verdict": "pass"
+      },
+      "A02": {
+        "tests": [
+          "test_matrix_does_not_merge_missing_or_different_conditions_and_cost_bases"
+        ],
+        "observed": "Missing and incomparable arms stayed distinct. Confirmed receipts and price estimates were tracked separately.",
+        "verdict": "pass"
+      },
+      "A03": {
+        "tests": [
+          "test_near_case_is_scored_without_claiming_savings_from_zero_reuse"
+        ],
+        "observed": "The near task passed with zero tool reuse. Its apparent price difference was excluded.",
+        "verdict": "pass"
+      }
+    },
+    "ATR-02": {
+      "A01": {
+        "tests": [
+          "test_explicit_operation_has_no_hook_and_runs_bound_version",
+          "test_runtime_skips_fuzzy_lookup_for_compatible_explicit_tool"
+        ],
+        "observed": "The reviewed fixed version was used with no fuzzy search, extra model call or hook hint; the version mismatch did not run.",
+        "verdict": "pass"
+      },
+      "A02": {
+        "tests": [
+          "test_conceptual_csv_prompt_does_not_hint_or_execute",
+          "test_known_tool_with_incompatible_contract_falls_back_without_fuzzy_search"
+        ],
+        "observed": "Conceptual and contract-incompatible requests did not trigger reuse or create a business run.",
+        "verdict": "pass"
+      },
+      "A03": {
+        "tests": [
+          "test_discovery_filters_contract_before_limiting_and_never_executes"
+        ],
+        "observed": "A matching tool in another project was visible only from that project. The input and output contracts filtered the local results.",
+        "verdict": "pass"
+      }
+    },
+    "ATR-03": {
+      "A01": {
+        "tests": [
+          "test_csv_workflow_returns_only_final_value_and_one_root_operation",
+          "test_csv_workflow_is_available_through_existing_stdio_mcp_tool",
+          "test_compact_workflow_and_existing_operator_bundles_share_first_admission"
+        ],
+        "observed": "One compact root matched the existing sequential CSV and JSON business output. The actual stdio MCP tool preserved quoted Chinese text and leading zeros.",
+        "verdict": "pass"
+      },
+      "A02": {
+        "tests": [
+          "test_workflow_failure_leaves_no_final_artifact"
+        ],
+        "observed": "A real local dependency failure created no final artifact. An injected interrupted-unknown-effects status stayed unknown.",
+        "verdict": "pass"
+      },
+      "A03": {
+        "tests": [
+          "test_large_workflow_output_is_bounded_and_owned_by_task"
+        ],
+        "observed": "The preview stayed within its UTF-8 byte budget, artifact pages reconstructed the output, and a different task was denied.",
+        "verdict": "pass"
+      }
+    },
+    "ATR-04": {
+      "A01": {
+        "tests": [
+          "test_confirmed_candidate_is_tied_to_reproduction_and_repeated_correction"
+        ],
+        "observed": "An independently reproduced failure bound candidate evidence to the active parent. Repeating the correction retained the same issue and candidate.",
+        "verdict": "pass"
+      },
+      "A02": {
+        "tests": [
+          "test_confirmed_proposal_rejects_unreproduced_and_protected_edits"
+        ],
+        "observed": "Unreproduced requests and unauthorized edits were rejected. The candidate remained absent from normal discovery.",
+        "verdict": "pass"
+      },
+      "A03": {
+        "tests": [
+          "test_candidate_cannot_request_blind_data_or_reset_root_budget"
+        ],
+        "observed": "The proposal rejected final-holdout case references. Exhausting the original root budget blocked candidate creation.",
+        "verdict": "pass"
+      }
+    },
+    "ATR-05": {
+      "A01": {
+        "tests": [
+          "test_independent_replay_can_accept_equal_quality_and_fewer_calls",
+          "test_independent_replay_requires_protected_downstream_case"
+        ],
+        "observed": "Equal business quality with measured local call savings reached eligibility. The protected downstream case had to run; the active version stayed fixed.",
+        "verdict": "pass"
+      },
+      "A02": {
+        "tests": [
+          "test_independent_replay_rejects_cheaper_candidate_with_protected_loss"
+        ],
+        "observed": "A real local protected-result loss rejected a candidate during paired replay.",
+        "verdict": "pass"
+      },
+      "A03": {
+        "tests": [
+          "test_independent_replay_holds_on_overlapping_or_unscored_cases"
+        ],
+        "observed": "Duplicate holdout input and budget-induced missing evidence each caused hold. The proposer context exposed no holdout data.",
+        "verdict": "pass"
+      }
+    }
+  },
+  "runtime_results": {
+    "ATR-01": {
+      "plan_version": "1.0.0",
+      "capability_id": "ATR-01",
+      "kind": "result",
+      "payload": {
+        "matrix_ref": "matrix-1",
+        "data_scope_ref": "synthetic/local",
+        "verdict": "measurable",
+        "cohorts": [
+          {
+            "cohort_id": "single",
+            "task_family": "single",
+            "fairness_ref": "frozen-samples",
+            "execution_order": [
+              "compact_atr",
+              "direct",
+              "current_atr"
+            ],
+            "arms": {
+              "compact_atr": {
+                "status": "scored",
+                "run_ref": "run/single/compact_atr",
+                "business_pass": true,
+                "atr_calls": 1,
+                "lookup_calls": 0,
+                "model_rounds": 1,
+                "latency_ms": 125,
+                "input_tokens": 101,
+                "cached_input_tokens": 5,
+                "output_tokens": 10,
+                "cost": {
+                  "basis": "estimate",
+                  "basis_ref": "frozen-rates",
+                  "amount_microusd": 227
+                }
+              },
+              "direct": {
+                "status": "scored",
+                "run_ref": "run/single/direct",
+                "business_pass": true,
+                "atr_calls": 0,
+                "lookup_calls": 0,
+                "model_rounds": 1,
+                "latency_ms": 125,
+                "input_tokens": 102,
+                "cached_input_tokens": 5,
+                "output_tokens": 10,
+                "cost": {
+                  "basis": "estimate",
+                  "basis_ref": "frozen-rates",
+                  "amount_microusd": 229
+                }
+              },
+              "current_atr": {
+                "status": "scored",
+                "run_ref": "run/single/current_atr",
+                "business_pass": true,
+                "atr_calls": 1,
+                "lookup_calls": 1,
+                "model_rounds": 1,
+                "latency_ms": 125,
+                "input_tokens": 103,
+                "cached_input_tokens": 5,
+                "output_tokens": 10,
+                "cost": {
+                  "basis": "estimate",
+                  "basis_ref": "frozen-rates",
+                  "amount_microusd": 231
+                }
+              }
+            }
+          },
+          {
+            "cohort_id": "workflow",
+            "task_family": "workflow",
+            "fairness_ref": "frozen-samples",
+            "execution_order": [
+              "direct",
+              "current_atr",
+              "compact_atr"
+            ],
+            "arms": {
+              "direct": {
+                "status": "scored",
+                "run_ref": "run/workflow/direct",
+                "business_pass": true,
+                "atr_calls": 0,
+                "lookup_calls": 0,
+                "model_rounds": 1,
+                "latency_ms": 125,
+                "input_tokens": 101,
+                "cached_input_tokens": 5,
+                "output_tokens": 10,
+                "cost": {
+                  "basis": "estimate",
+                  "basis_ref": "frozen-rates",
+                  "amount_microusd": 227
+                }
+              },
+              "current_atr": {
+                "status": "scored",
+                "run_ref": "run/workflow/current_atr",
+                "business_pass": true,
+                "atr_calls": 1,
+                "lookup_calls": 1,
+                "model_rounds": 1,
+                "latency_ms": 125,
+                "input_tokens": 102,
+                "cached_input_tokens": 5,
+                "output_tokens": 10,
+                "cost": {
+                  "basis": "estimate",
+                  "basis_ref": "frozen-rates",
+                  "amount_microusd": 229
+                }
+              },
+              "compact_atr": {
+                "status": "scored",
+                "run_ref": "run/workflow/compact_atr",
+                "business_pass": true,
+                "atr_calls": 1,
+                "lookup_calls": 0,
+                "model_rounds": 1,
+                "latency_ms": 125,
+                "input_tokens": 103,
+                "cached_input_tokens": 5,
+                "output_tokens": 10,
+                "cost": {
+                  "basis": "estimate",
+                  "basis_ref": "frozen-rates",
+                  "amount_microusd": 231
+                }
+              }
+            }
+          },
+          {
+            "cohort_id": "low_frequency",
+            "task_family": "low_frequency",
+            "fairness_ref": "frozen-samples",
+            "execution_order": [
+              "current_atr",
+              "compact_atr",
+              "direct"
+            ],
+            "arms": {
+              "current_atr": {
+                "status": "scored",
+                "run_ref": "run/low_frequency/current_atr",
+                "business_pass": true,
+                "atr_calls": 0,
+                "lookup_calls": 0,
+                "model_rounds": 1,
+                "latency_ms": 125,
+                "input_tokens": 101,
+                "cached_input_tokens": 5,
+                "output_tokens": 10,
+                "cost": {
+                  "basis": "estimate",
+                  "basis_ref": "frozen-rates",
+                  "amount_microusd": 227
+                }
+              },
+              "compact_atr": {
+                "status": "scored",
+                "run_ref": "run/low_frequency/compact_atr",
+                "business_pass": true,
+                "atr_calls": 0,
+                "lookup_calls": 0,
+                "model_rounds": 1,
+                "latency_ms": 125,
+                "input_tokens": 102,
+                "cached_input_tokens": 5,
+                "output_tokens": 10,
+                "cost": {
+                  "basis": "estimate",
+                  "basis_ref": "frozen-rates",
+                  "amount_microusd": 229
+                }
+              },
+              "direct": {
+                "status": "scored",
+                "run_ref": "run/low_frequency/direct",
+                "business_pass": true,
+                "atr_calls": 0,
+                "lookup_calls": 0,
+                "model_rounds": 1,
+                "latency_ms": 125,
+                "input_tokens": 103,
+                "cached_input_tokens": 5,
+                "output_tokens": 10,
+                "cost": {
+                  "basis": "estimate",
+                  "basis_ref": "frozen-rates",
+                  "amount_microusd": 231
+                }
+              }
+            }
+          }
+        ],
+        "coverage_gaps": []
+      }
+    },
+    "ATR-02": {
+      "capability_id": "ATR-02",
+      "kind": "result",
+      "payload": {
+        "decision": "use_pinned",
+        "extra_model_calls": 0,
+        "extra_search_calls": 0,
+        "reason": "compatible_explicit_id",
+        "selected": {
+          "tool_id": "native.csv-json",
+          "version": "v1"
+        },
+        "visible_candidates": []
+      },
+      "plan_version": "1.0.0"
+    },
+    "ATR-03": {
+      "plan_version": "1.0.0",
+      "capability_id": "ATR-03",
+      "kind": "result",
+      "payload": {
+        "run_ref": "run_3ad226152faa4ac8ad32b30127486bb6",
+        "status": "succeeded",
+        "workflow": {
+          "tool_id": "native.csv-json",
+          "version": "v1"
+        },
+        "summary": "{\"row_count\":2}",
+        "summary_bytes": 15,
+        "artifact_ref": "artifact:sha256/722ec7600fc3f4fdc0684efaced2baaec02a4ea092f569760e4fce729deaa39a",
+        "effect_status": "none"
+      }
+    },
+    "ATR-04": {
+      "plan_version": "1.0.0",
+      "capability_id": "ATR-04",
+      "kind": "result",
+      "payload": {
+        "status": "proposed",
+        "issue_id": "preview-drops-records",
+        "parent": {
+          "tool_id": "pilot.csv-rows",
+          "version": "v1"
+        },
+        "candidate_ref": "verified-repair",
+        "changes": [
+          "steps/parse"
+        ],
+        "audit_ref": "round/verified-repair",
+        "publishable": false
+      }
+    },
+    "ATR-05": {
+      "plan_version": "1.0.0",
+      "capability_id": "ATR-05",
+      "kind": "result",
+      "payload": {
+        "decision": "eligible",
+        "candidate_ref": "verified-repair",
+        "retained_success": 5,
+        "retained_failure": 0,
+        "repairs": 1,
+        "regressions": 0,
+        "unscored": 0,
+        "net_quality_delta": 1,
+        "protected_regressions": 0,
+        "unauthorized_effects": 0,
+        "independent_holdout": true,
+        "pool_audit_ref": "fa89815268e5ddc643a2c0d839aa8abad8c6fdd213a6a124a3b2ed223897d293",
+        "aux_metric_met": false,
+        "quality_improved": true,
+        "report_ref": "round/verified-repair/cap05"
+      }
+    }
+  }
+}

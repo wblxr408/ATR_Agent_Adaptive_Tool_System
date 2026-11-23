@@ -1,0 +1,47 @@
+{
+  "plan_version": "1.0.0",
+  "capability_id": "ATR-01",
+  "kind": "completion",
+  "payload": {
+    "status": "done",
+    "implementation_revision": "8af14c0425ef0b0888199dac003fc01c84f5623f",
+    "validator_actor": "host",
+    "evidence_record": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-01",
+    "review_ref": "docs/atr-capability-todo/evidence/verification.json:host_review/ATR-01",
+    "regression_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-01",
+    "result_refs": [
+      "docs/atr-capability-todo/evidence/verification.json:runtime_results/ATR-01"
+    ],
+    "cases": {
+      "A01": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification.json:test_cases/test_matrix_pairs_same_case_controls_and_records_real_call_counts",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-01/A01",
+          "effect_record_ref": null,
+          "metric_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-01/A01"
+        }
+      },
+      "A02": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification.json:test_cases/test_matrix_does_not_merge_missing_or_different_conditions_and_cost_bases",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-01/A02",
+          "effect_record_ref": null,
+          "metric_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-01/A02"
+        }
+      },
+      "A03": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification.json:test_cases/test_near_case_is_scored_without_claiming_savings_from_zero_reuse",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-01/A03",
+          "effect_record_ref": null,
+          "metric_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-01/A03"
+        }
+      }
+    },
+    "open_blockers": [],
+    "dependencies": {}
+  }
+}

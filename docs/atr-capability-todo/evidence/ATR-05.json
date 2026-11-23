@@ -1,0 +1,49 @@
+{
+  "plan_version": "1.0.0",
+  "capability_id": "ATR-05",
+  "kind": "completion",
+  "payload": {
+    "status": "done",
+    "implementation_revision": "8af14c0425ef0b0888199dac003fc01c84f5623f",
+    "validator_actor": "host",
+    "evidence_record": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-05",
+    "review_ref": "docs/atr-capability-todo/evidence/verification.json:host_review/ATR-05",
+    "regression_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-05",
+    "result_refs": [
+      "docs/atr-capability-todo/evidence/verification.json:runtime_results/ATR-05"
+    ],
+    "cases": {
+      "A01": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification.json:test_cases/test_independent_replay_can_accept_equal_quality_and_fewer_calls",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-05/A01",
+          "effect_record_ref": null,
+          "metric_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-05/A01"
+        }
+      },
+      "A02": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification.json:test_cases/test_independent_replay_rejects_cheaper_candidate_with_protected_loss",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-05/A02",
+          "effect_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-05/A02",
+          "metric_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-05/A02"
+        }
+      },
+      "A03": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification.json:test_cases/test_independent_replay_holds_on_overlapping_or_unscored_cases",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-05/A03",
+          "effect_record_ref": null,
+          "metric_record_ref": "docs/atr-capability-todo/evidence/verification.json:acceptance/ATR-05/A03"
+        }
+      }
+    },
+    "open_blockers": [],
+    "dependencies": {
+      "ATR-04": "docs/atr-capability-todo/evidence/ATR-04.json"
+    }
+  }
+}
