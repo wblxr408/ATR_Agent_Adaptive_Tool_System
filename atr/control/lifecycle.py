@@ -6,13 +6,35 @@ from datetime import timedelta
 from typing import Any
 
 from atr.control.registry import Registry
-from atr.models import State
+from atr.models import Dependency, State
 
 
 class Lifecycle:
     def __init__(self, registry: Registry) -> None:
         self.registry = registry
         self.store, self.settings = registry.store, registry.settings
+
+    def revalidation_targets(self, roots: list[Dependency], *, include_roots: bool) -> list[Dependency]:
+        pinned = json.dumps([[item.tool_id, item.version] for item in roots])
+        rows = self.store.rows(
+            """WITH RECURSIVE changed(id,version) AS (
+                SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]') FROM json_each(?)
+            ), affected(id,version) AS (
+                SELECT d.parent_id,d.parent_version FROM dependencies d
+                  JOIN changed c ON c.id=d.child_id AND c.version=d.child_version
+                UNION
+                SELECT d.parent_id,d.parent_version FROM dependencies d
+                  JOIN affected a ON a.id=d.child_id AND a.version=d.child_version
+            ), targets(id,version) AS (
+                SELECT id,version FROM affected
+                UNION SELECT id,version FROM changed WHERE ?
+            )
+            SELECT t.id,t.version FROM targets t JOIN active a ON a.id=t.id AND a.version=t.version
+                 JOIN tools p ON p.id=t.id AND p.version=t.version
+            WHERE p.state IN ('temporary','persistent','quarantined') ORDER BY t.id,t.version""",
+            (pinned, include_roots),
+        )
+        return [Dependency(tool_id=row["id"], version=row["version"]) for row in rows]
 
     def tick(self) -> list[dict[str, Any]]:
         now = self.registry.clock()

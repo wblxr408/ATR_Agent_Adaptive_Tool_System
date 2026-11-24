@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import re
@@ -13,7 +14,18 @@ import tempfile
 import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+from uuid import uuid4
+
+from atr.capability_contract import record, validate
+from atr.errors import ATRError
+from atr.models import Json, canonical
+
+if TYPE_CHECKING:
+    from atr.evolution import Evolution
+    from atr.service import Runtime
+
+RELEASE_MATRIX = "native/pure-atr-run/v1"
 
 
 def write_file(path: Path, content: str) -> None:
@@ -84,17 +96,7 @@ def _usage_hooks(config: dict[str, Any], home: Path, client: str) -> dict[str, A
     return config
 
 
-def install_clients(home: Path, codex: Path, claude: Path, claude_config: Path) -> list[str]:
-    home = home.resolve()
-    args = ["-m", "atr.mcp_server", "--home", str(home), "--client", "codex"]
-    server = {"command": sys.executable, "args": [*args[:-1], "claude"]}
-    command = (
-        subprocess.list2cmdline([sys.executable, "-m", "atr.hook", "--home", str(home)])
-        if os.name == "nt"
-        else __import__("shlex").join([sys.executable, "-m", "atr.hook", "--home", str(home)])
-    )
-    config = codex / "config.toml"
-    original = config.read_text(encoding="utf-8-sig") if config.exists() else ""
+def _merge_codex(original: str, server: Json) -> str:
     # TOML need not be reformatted; remove only the exact ATR server tables.
     pattern = r"(?ms)^\[mcp_servers\.atr(?:\.[^\]\r\n]+)?\][^\r\n]*\r?\n.*?(?=^\[|\Z)"
     cleaned = re.sub(pattern, "", original).rstrip()
@@ -103,9 +105,9 @@ def install_clients(home: Path, codex: Path, claude: Path, claude_config: Path) 
         + ("\n\n" if cleaned else "")
         + "[mcp_servers.atr]\n"
         + "command = "
-        + json.dumps(sys.executable)
+        + json.dumps(server["command"])
         + "\nargs = "
-        + json.dumps(args)
+        + json.dumps(server["args"])
         + "\nstartup_timeout_sec = 30\n"
     )
     parsed = tomllib.loads(value)
@@ -118,6 +120,24 @@ def install_clients(home: Path, codex: Path, claude: Path, claude_config: Path) 
         preserved.pop("mcp_servers")
     if preserved != before:
         raise ValueError("cannot edit ATR TOML table while preserving other settings")
+    return value
+
+
+def _server(home: Path | str, client: str, package: str | None = None) -> Json:
+    args = ["-m", "atr.mcp_server", "--home", str(home), "--client", client]
+    return {"command": sys.executable, "args": [*args, "--package", package] if package else args}
+
+
+def install_clients(home: Path, codex: Path, claude: Path, claude_config: Path) -> list[str]:
+    home = home.resolve()
+    command = (
+        subprocess.list2cmdline([sys.executable, "-m", "atr.hook", "--home", str(home)])
+        if os.name == "nt"
+        else __import__("shlex").join([sys.executable, "-m", "atr.hook", "--home", str(home)])
+    )
+    config = codex / "config.toml"
+    original = config.read_text(encoding="utf-8-sig") if config.exists() else ""
+    value = _merge_codex(original, _server(home, "codex"))
     # Parse everything before making changes; malformed input cannot cause a partial config write.
     codex_hooks = _usage_hooks(
         _hook(_read(codex / "hooks.json"), command + " --client codex"), home, "codex"
@@ -126,7 +146,7 @@ def install_clients(home: Path, codex: Path, claude: Path, claude_config: Path) 
         _hook(_read(claude / "settings.json"), command + " --client claude"), home, "claude"
     )
     cc = _read(claude_config)
-    cc.setdefault("mcpServers", {})["atr"] = server
+    cc.setdefault("mcpServers", {})["atr"] = _server(home, "claude")
     writes = {
         config: value,
         codex / "hooks.json": json.dumps(codex_hooks, ensure_ascii=False, indent=2) + "\n",
@@ -136,6 +156,95 @@ def install_clients(home: Path, codex: Path, claude: Path, claude_config: Path) 
     for path, content in writes.items():
         write_file(path, content)
     return [str(path) for path in writes]
+
+
+def stage_release(evolution: Evolution, envelope: Json) -> Json:
+    """Export fixed data-only fragments from a committed host transition."""
+    payload = validate(9, "request", envelope)["payload"]
+    runtime, context = evolution.runtime, evolution.context
+    release = payload["release"]
+    key = (context.root_task_id, payload["staging_ref"])
+    with runtime.activity(), runtime.store.transaction() as db:
+        runtime.control.authenticate(context)
+        saved = db.execute("SELECT request,result FROM staged_releases WHERE task=? AND staging=?", key).fetchone()
+        if saved:
+            if saved["request"] != canonical(envelope):
+                raise ATRError("staging_conflict", "staging identity is already bound to another release")
+            return validate(9, "result", json.loads(saved["result"]))
+        bundle = uuid4().hex
+        audit = f"package/{bundle}"
+        status = "rejected"
+        packages: Json = {"codex": None, "claude": None}
+        try:
+            runtime.control.authorize_tool(context, release["tool_id"], "review")
+            approved = evolution.transition_receipt(payload["approval_ref"])
+            if (approved["audit_ref"] != payload["approval_ref"] or approved["status"] != "applied"
+                    or approved["current"] != release or payload["capability_matrix_ref"] != RELEASE_MATRIX):
+                raise ATRError("staging_approval", "package needs a matching applied host approval")
+            program, current = runtime.registry.program(release["tool_id"], release["version"])
+            if not current["reviewed"] or current["state"] not in ("temporary", "persistent"):
+                raise ATRError("staging_approval", "package release is unavailable")
+            runtime._trusted_closure(program)
+            runtime._replay_dependencies(program)
+            if program.manifest.scope != "global":
+                raise ATRError("staging_scope", "native package requires a global pure workflow")
+        except ATRError:
+            pass
+        else:
+            parent = runtime.home / "staged-releases"
+            parent.mkdir(exist_ok=True)
+            if parent.resolve() != parent:
+                raise ATRError("staging_path", "staging directory must stay under the host control directory")
+            with tempfile.TemporaryDirectory(prefix="stage-", dir=parent) as work:
+                temp = Path(work) / "bundle"
+                for client in ("codex", "claude"):
+                    entry = temp / client
+                    entry.mkdir(parents=True)
+                    manifest = {
+                        "client": client, "release": release, "approval_ref": approved["audit_ref"],
+                        "entrypoints": ["atr_run"], "capability_matrix_ref": RELEASE_MATRIX,
+                        "permission": "pure_inline", "package": audit,
+                    }
+                    launcher = _server("@ATR_HOME@", client, audit)
+                    launcher["command"] = "@ATR_PYTHON@"
+                    skill = (
+                        "---\nname: atr-release\ndescription: Run the operator-approved ATR workflow.\n---\n\n"
+                        f'Call `atr_run` with tool_id="{release["tool_id"]}", version="{release["version"]}", '
+                        "inline inputs, and a stable business_key. Reuse that key when retrying.\n"
+                    )
+                    (entry / "manifest.json").write_text(canonical(manifest) + "\n", encoding="utf-8")
+                    (entry / "mcp.json").write_text(canonical(launcher) + "\n", encoding="utf-8")
+                    (entry / "SKILL.md").write_text(skill, encoding="utf-8")
+                    packages[client] = f"{audit}/{client}"
+                temp.rename(parent / bundle)
+            status = "staged"
+        result = record(9, "result", {
+            "status": status, "release": release, "packages": packages,
+            "leakage_review_ref": "host/fixed-data-only-fragments/v1" if status == "staged" else None,
+            "installed": False, "audit_ref": audit,
+        })
+        db.execute("INSERT INTO staged_releases VALUES (?,?,?,?,?)",
+                   (*key, audit, canonical(envelope), canonical(result)))
+    return result
+
+
+def staged_release(runtime: Runtime, audit: str) -> Json:
+    saved = runtime.store.one("SELECT result FROM staged_releases WHERE audit=?", (audit,))
+    if not saved:
+        raise ATRError("package_approval", "host-staged package is unavailable")
+    result = validate(9, "result", json.loads(saved["result"]))["payload"]
+    if result["status"] != "staged":
+        raise ATRError("package_approval", "host-staged package is unavailable")
+    return result
+
+
+def preview_staged_configs(runtime: Runtime, audit: str, codex: str, claude: Json) -> tuple[str, Json]:
+    staged_release(runtime, audit)
+    if runtime.store.one("SELECT 1 FROM rollout_revoked_packages WHERE package=?", (audit,)):
+        raise ATRError("package_revoked", "the host revoked this package after a protected regression")
+    copied = copy.deepcopy(claude)
+    copied.setdefault("mcpServers", {})["atr"] = _server(runtime.home, "claude", audit)
+    return _merge_codex(codex, _server(runtime.home, "codex", audit)), copied
 
 
 def default_native_home() -> Path:

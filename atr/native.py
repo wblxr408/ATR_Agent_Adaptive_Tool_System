@@ -66,12 +66,14 @@ def admission_lock(home: Path) -> Iterator[None]:
 
 
 class NativeSession:
-    def __init__(self, home: Path) -> None:
+    def __init__(self, home: Path, *, package: str | None = None, client: str = "unknown") -> None:
         self.home = home.resolve()
+        self.package = package
+        self.client = client
         with admission_lock(self.home):
-            self._initialize()
+            self._initialize(package)
 
-    def _initialize(self) -> None:
+    def _initialize(self, package: str | None) -> None:
         workspace = self.home.parent / (self.home.name + "-empty-workspace")
         workspace.mkdir(parents=True, exist_ok=True)
         self.sandbox = NativeSandbox()
@@ -103,6 +105,7 @@ class NativeSession:
         workflow = compact_workflow()
         self.entries.append(workflow)
         self.rules: dict[str, tuple[str, BehaviorRule]] = {}
+        self.package_cases: dict[str, BehaviorRule] | None = None
         setup = self.runtime.control.issue_task(
             scope=ResourceScope(
                 tool_actions={p.manifest.id: ["create", "review"]
@@ -163,6 +166,17 @@ class NativeSession:
                 self.runtime.control.acceptance(bound)
                 if row["state"] in ("temporary", "persistent"):
                     self.rules[program.manifest.id] = (program.manifest.version, rule)
+            if package:
+                from atr.client_install import staged_release
+
+                release = staged_release(self.runtime, package)["release"]
+                pinned, row = self.runtime.registry.program(release["tool_id"], release["version"])
+                if not row["reviewed"] or row["state"] not in ("temporary", "persistent"):
+                    raise ATRError("package_approval", "pinned release is no longer available")
+                cases = self.runtime.control.acceptance(pinned)
+                self.runtime._replay_dependencies(pinned)
+                self.package_cases = {canonical(case.inputs): case.rule for case in cases}
+                self.rules = {pinned.manifest.id: (pinned.manifest.version, cases[0].rule)}
             self.context = self.runtime.control.issue_task(
                 max_calls=512, ttl_seconds=28800, max_creations=0
             )
@@ -249,6 +263,13 @@ class NativeSession:
             bound_version, rule = self.rules[tool_id]
             if version is not None and version != bound_version:
                 raise ATRError("native_version_not_approved", "requested version is not pinned")
+            if self.package_cases is not None:
+                if self.runtime.store.one("SELECT 1 FROM rollout_revoked_packages WHERE package=?", (self.package,)):
+                    raise ATRError("package_revoked", "the host revoked this package after a protected regression")
+                review = self.package_cases.get(canonical(inputs))
+                if version != bound_version or review is None:
+                    raise ATRError("package_scope", "pass the pinned version and host-reviewed input")
+                rule = review
             compact = tool_id == COMPACT_WORKFLOW
             budget = 960 if receipt_budget_bytes is None else receipt_budget_bytes
             if compact and (type(budget) is not int or not 1 <= budget <= 1600):
@@ -281,6 +302,10 @@ class NativeSession:
                 self.runtime.store.emit("native_workflow_request", self.runtime.clock(),
                                         task=self.context.root_task_id, request=contract)
             result = self.runtime.execute(approved, context=self.context)
+            if self.package and result.run_id and self.client in ("codex", "claude"):
+                with self.runtime.store.transaction() as db:
+                    db.execute("INSERT OR IGNORE INTO packaged_client_runs VALUES (?,?,?,?)",
+                               (result.run_id, self.package, self.client, self.context.root_task_id))
             response: dict[str, Any] = {
                 "run_id": result.run_id,
                 "status": result.status,

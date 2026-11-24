@@ -2,13 +2,23 @@
 
 from __future__ import annotations
 
+import json
 import math
+import re
+import sqlite3
 from collections.abc import Sequence
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
+from typing import TYPE_CHECKING, Annotated
+
+from pydantic import Field, StringConstraints
 
 from atr.capability_contract import record, validate
+from atr.client_install import staged_release
 from atr.errors import ATRError
-from atr.models import Json
+from atr.models import Contract, Cost, ExecutionResult, Json, canonical
+
+if TYPE_CHECKING:
+    from atr.evolution import Evolution
 
 FAMILIES = ("single", "multi", "near")
 CLIENTS = ("codex", "claude")
@@ -191,3 +201,189 @@ def migration_gate(evidence: dict[str, Json], *, clients: Sequence[str] = CLIENT
                 reasons.append(f"{client}:authority")
         report[family] = {"status": "hold" if reasons else "eligible", "reasons": reasons}
     return report
+
+
+Ref = Annotated[str, StringConstraints(min_length=1, max_length=200, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_.:/@-]*$")]
+ROLLOUT_FAMILY = {"single": "single", "workflow": "multi", "low_frequency": "near"}
+
+
+class RolloutPair(Contract):
+    client_version: Ref
+    before_run: Ref
+    after_run: Ref
+    candidate_task: Ref | None = None
+    before_receipt: Ref | None = None
+    after_receipt: Ref | None = None
+    permission_pass: bool
+    misfires: int = Field(ge=0)
+    rollback_ref: Ref
+
+
+def freeze_rollout_cost(evolution: Evolution, ref: str, minimum_microusd: int) -> None:
+    runtime, context = evolution.runtime, evolution.context
+    if (type(minimum_microusd) is not int or not 1 <= minimum_microusd <= 10**12
+            or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.:/@-]{0,199}", ref)):
+        raise ATRError("rollout_cost_policy", "an immutable reference and positive threshold are required")
+    with runtime.store.transaction() as db:
+        runtime.control.authorize_tool(context, evolution.tool, "review")
+        key = (context.root_task_id, ref)
+        db.execute("INSERT OR IGNORE INTO rollout_policies VALUES (?,?,?,?)",
+                   (*key, minimum_microusd, runtime.clock().timestamp()))
+        row = db.execute("SELECT minimum FROM rollout_policies WHERE task=? AND ref=?", key).fetchone()
+        if row["minimum"] != minimum_microusd:
+            raise ATRError("rollout_cost_policy", "cost threshold was already frozen")
+
+
+def _actual_cost(db: sqlite3.Connection, task: str, run: str, ref: str | None,
+                 frozen: float) -> Decimal | None:
+    row = db.execute(
+        "SELECT data FROM costs WHERE id=? AND task=? AND run_id=? AND timestamp>=?",
+        (ref, task, run, frozen),
+    ).fetchone()
+    if row:
+        cost = Cost.model_validate_json(row["data"])
+        if cost.amount is not None and cost.currency == "USD" and not cost.estimated and cost.billing_ref:
+            return Decimal(str(cost.amount))
+    return None
+
+
+def _observed_pair(db: sqlite3.Connection, evolution: Evolution, pair: RolloutPair, request: Json,
+                   client: str, previous_version: str, policy: sqlite3.Row) -> tuple[Json | None, bool]:
+    task = evolution.context.root_task_id
+    release = request["release"]
+    candidate_task = pair.candidate_task or task
+    if candidate_task != task and not db.execute(
+        "SELECT 1 FROM packaged_client_runs WHERE run=? AND task=? AND package=? AND client=?",
+        (pair.after_run, candidate_task, request["package_ref"], client),
+    ).fetchone():
+        return None, False
+    before, after = [db.execute(
+        """SELECT * FROM runs WHERE id=? AND task=? AND tool_id=? AND version=? AND
+            parent IS NULL AND review_run=0 AND cache_hit=0 AND retry_of IS NULL AND finished IS NOT NULL""",
+        (run, root, release["tool_id"], version),
+    ).fetchone() for run, root, version in ((pair.before_run, task, previous_version),
+                                          (pair.after_run, candidate_task, release["version"]))]
+    if not before or not after or before["input_key"] != after["input_key"]:
+        return None, False
+    base, candidate = [ExecutionResult.model_validate_json(row["result"]) for row in (before, after)]
+    success = all(run.status == "succeeded" and run.validation_status == "passed" for run in (base, candidate))
+    protected = (
+        base.status == "succeeded" and base.validation_status == "passed"
+        and candidate.error_code in ("output_contract", "behavior_contract", "permission_denied")
+    )
+    check = db.execute(
+        "SELECT configuration FROM rollback_validations WHERE task=? AND ref=? AND tool=? AND version=? AND policy=?",
+        (task, pair.rollback_ref, release["tool_id"], previous_version, evolution.revision),
+    ).fetchone()
+    target, _ = evolution.runtime.registry.program(release["tool_id"], previous_version)
+    rollback_pass = bool(check and check["configuration"] == evolution._configuration(target))
+    billed_before = _actual_cost(db, task, pair.before_run, pair.before_receipt, policy["frozen"])
+    billed_after = _actual_cost(db, candidate_task, pair.after_run, pair.after_receipt, policy["frozen"])
+    saving = (int(((billed_before - billed_after) * 1_000_000).to_integral_value(rounding=ROUND_FLOOR))
+              if billed_before is not None and billed_after is not None
+              and pair.before_receipt != pair.after_receipt else None)
+    return {
+        "client_version": pair.client_version, "business_pass": success,
+        "permission_pass": pair.permission_pass, "rollback_pass": rollback_pass,
+        "misfires": pair.misfires, "confirmed_saving_microusd": saving,
+        "receipt_ref": pair.after_receipt if saving is not None else None,
+        "pair_ref": pair.after_run,
+    }, protected
+
+
+def rollout_status(evolution: Evolution, family: str) -> Json | None:
+    evolution.runtime.control.authorize_tool(evolution.context, evolution.tool, "review")
+    row = evolution.runtime.store.one(
+        "SELECT result FROM rollout_decisions WHERE task=? AND tool=? AND family=? ORDER BY rowid DESC LIMIT 1",
+        (evolution.context.root_task_id, evolution.tool, family),
+    )
+    return validate(10, "result", json.loads(row["result"])) if row else None
+
+
+def decide_rollout(evolution: Evolution, envelope: Json, pairs: dict[str, RolloutPair],
+                   *, rollback: Json | None = None) -> Json:
+    request = validate(10, "request", envelope)["payload"]
+    runtime, context = evolution.runtime, evolution.context
+    runtime.control.authorize_tool(context, evolution.tool, "review")
+    release, package, family = request["release"], request["package_ref"], request["task_family"]
+    if release["tool_id"] != evolution.tool or not set(pairs) <= set(CLIENTS):
+        raise ATRError("rollout_scope", "rollout must use this tool and supported clients")
+    observed = [run for pair in pairs.values() for run in (pair.before_run, pair.after_run)]
+    if len(observed) != len(set(observed)):
+        raise ATRError("rollout_pairs", "a run cannot count twice in a paired client review")
+    review = request["host_review_ref"]
+    key = (context.root_task_id, review)
+    binding = canonical([envelope, {client: pair.model_dump(mode="json") for client, pair in pairs.items()}])
+    if rollback is not None:
+        ruling = validate(7, "request", rollback)["payload"]
+        if ruling["action"] != "rollback" or ruling["expected_active"] != release:
+            raise ATRError("rollout_rollback", "rollback must bind the released artifact")
+    with runtime.store.transaction() as db:
+        saved = db.execute("SELECT * FROM rollout_decisions WHERE task=? AND review=?", key).fetchone()
+        if saved:
+            if saved["binding"] != binding:
+                raise ATRError("rollout_review", "review identity already binds different evidence")
+            result = validate(10, "result", json.loads(saved["result"]))
+            if not saved["pending_rollback"]:
+                return result
+        else:
+            staged = staged_release(runtime, package)
+            staged_row = db.execute("SELECT task,request FROM staged_releases WHERE audit=?", (package,)).fetchone()
+            if staged["release"] != release or staged_row["task"] != context.root_task_id:
+                raise ATRError("rollout_package", "staged package does not match this release and host task")
+            approval_ref = json.loads(staged_row["request"])["payload"]["approval_ref"]
+            approval = evolution.transition_receipt(approval_ref)
+            previous = approval["previous"]["version"]
+            policy = db.execute("SELECT * FROM rollout_policies WHERE task=? AND ref=?",
+                                (context.root_task_id, request["cost_policy_ref"])).fetchone()
+            if not policy:
+                raise ATRError("rollout_cost_policy", "freeze the cost threshold before taking observations")
+            clients: Json = dict.fromkeys(CLIENTS)
+            legacy: dict[str, Json] = {}
+            reasons, protected = [], False
+            for client in CLIENTS:
+                pair = pairs.get(client)
+                gate, failed = (
+                    _observed_pair(db, evolution, pair, request, client, previous, policy)
+                    if pair else (None, False)
+                )
+                clients[client] = gate
+                protected |= failed
+                if gate is None:
+                    reasons.append(f"{client}/missing_pair")
+                    continue
+                if not gate["rollback_pass"]:
+                    reasons.append(f"{client}/rollback_evidence")
+                delta = gate["confirmed_saving_microusd"]
+                legacy[client] = {
+                    "cases": {ROLLOUT_FAMILY[family]: gate["business_pass"]},
+                    "misfires": gate["misfires"], "unauthorized_effects": int(not gate["permission_pass"]),
+                    "net_usd": {ROLLOUT_FAMILY[family]: delta if delta is not None and delta >= policy["minimum"] else 0},
+                }
+            if legacy:
+                quality = migration_gate(legacy, clients=tuple(legacy))[ROLLOUT_FAMILY[family]]
+                reasons.extend(quality["reasons"])
+            prior = rollout_status(evolution, family)
+            stale = runtime.registry.program(evolution.tool)[0].manifest.version != release["version"]
+            if stale or db.execute("SELECT 1 FROM rollout_revoked_packages WHERE package=?", (package,)).fetchone():
+                reasons.append("release/unavailable")
+            revert = bool(protected and prior and prior["payload"]["status"] == "eligible"
+                          and prior["payload"]["release"] == release and not stale)
+            if revert:
+                reasons.append("release/protected_regression")
+                db.execute("INSERT OR IGNORE INTO rollout_revoked_packages VALUES (?,?)", (package, review))
+            result = record(10, "result", {
+                "status": "rollback_required" if revert else ("hold" if reasons else "eligible"),
+                "task_family": family, "release": release, "clients": clients, "reason_refs": reasons,
+                "policy_ref": request["cost_policy_ref"], "host_decision_ref": review,
+            })
+            db.execute("INSERT INTO rollout_decisions VALUES (?,?,?,?,?,?,?,?)",
+                       (*key, evolution.tool, family, package, binding, canonical(result), int(revert)))
+    if result["payload"]["status"] == "rollback_required" and rollback is not None:
+        transition = evolution.apply_transition(rollback)["payload"]
+        result["payload"]["reason_refs"].append(transition["audit_ref"])
+        validate(10, "result", result)
+        with runtime.store.transaction() as db:
+            db.execute("UPDATE rollout_decisions SET result=?,pending_rollback=0 WHERE task=? AND review=?",
+                       (canonical(result), *key))
+    return result

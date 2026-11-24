@@ -343,22 +343,22 @@ class Registry:
         return {"tool_id": tool_id, "version": version, "state": state}
 
     def rollback(self, tool_id: str, version: str, *, expected_active: str | None = None) -> dict[str, str]:
+        with self.store.transaction() as db:
+            self.rollback_bound(db, tool_id, version, expected_active=expected_active)
+        self.store.emit("tool_rollback", self.clock(), tool_id=tool_id, version=version)
+        return {"tool_id": tool_id, "version": version}
+
+    def rollback_bound(self, db: sqlite3.Connection, tool_id: str, version: str, *,
+                       expected_active: str | None) -> None:
         program, row = self.program(tool_id, version)
         self.policy.validate_manifest(program.manifest, self.project_key, self.environment)
         self._dependencies(program.manifest)
         if not row["reviewed"] or row["state"] not in ACTIVE:
             raise ATRError("review_required", "rollback requires an active reviewed version")
-        with self.store.transaction() as db:
-            current = db.execute("SELECT reviewed,state FROM tools WHERE id=? AND version=?",
-                                 (tool_id, version)).fetchone()
-            if not current or not current["reviewed"] or current["state"] not in ACTIVE:
-                raise ATRError("review_required", "rollback target changed before selection")
-            if expected_active is not None:
-                if not db.execute("UPDATE active SET version=? WHERE id=? AND version=?",
-                                  (version, tool_id, expected_active)).rowcount:
-                    raise ATRError("stale_version", "active version no longer matches the failed version")
-            else:
-                db.execute("INSERT INTO active VALUES (?,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version",
-                           (tool_id, version))
-        self.store.emit("tool_rollback", self.clock(), tool_id=tool_id, version=version)
-        return {"tool_id": tool_id, "version": version}
+        if expected_active is not None:
+            if not db.execute("UPDATE active SET version=? WHERE id=? AND version=?",
+                              (version, tool_id, expected_active)).rowcount:
+                raise ATRError("stale_version", "active version no longer matches the failed version")
+        else:
+            db.execute("INSERT INTO active VALUES (?,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version",
+                       (tool_id, version))

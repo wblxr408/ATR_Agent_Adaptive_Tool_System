@@ -92,6 +92,27 @@ class Store:
           parent_id TEXT NOT NULL, parent_version TEXT NOT NULL,
           child_id TEXT NOT NULL, child_version TEXT NOT NULL,
           PRIMARY KEY(parent_id,parent_version,child_id,child_version));
+        CREATE TABLE IF NOT EXISTS revalidations (
+          task TEXT NOT NULL, change_id TEXT NOT NULL, request TEXT NOT NULL,
+          result TEXT, details TEXT,
+          PRIMARY KEY(task,change_id));
+        CREATE TABLE IF NOT EXISTS staged_releases (
+          task TEXT NOT NULL, staging TEXT NOT NULL, audit TEXT NOT NULL UNIQUE,
+          request TEXT NOT NULL, result TEXT NOT NULL,
+          PRIMARY KEY(task,staging));
+        CREATE TABLE IF NOT EXISTS rollout_policies (
+          task TEXT NOT NULL, ref TEXT NOT NULL, minimum INTEGER NOT NULL, frozen REAL NOT NULL,
+          PRIMARY KEY(task,ref));
+        CREATE TABLE IF NOT EXISTS rollout_decisions (
+          task TEXT NOT NULL, review TEXT NOT NULL, tool TEXT NOT NULL, family TEXT NOT NULL,
+          package TEXT NOT NULL, binding TEXT NOT NULL, result TEXT NOT NULL,
+          pending_rollback INTEGER NOT NULL,
+          PRIMARY KEY(task,review));
+        CREATE TABLE IF NOT EXISTS rollout_revoked_packages (
+          package TEXT PRIMARY KEY, decision TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS packaged_client_runs (
+          run TEXT PRIMARY KEY, package TEXT NOT NULL, client TEXT NOT NULL,
+          task TEXT NOT NULL);
         CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(
           entity UNINDEXED, id UNINDEXED, version UNINDEXED, body,
           tokenize='unicode61');
@@ -141,6 +162,11 @@ class Store:
         CREATE TABLE IF NOT EXISTS adapter_uses (
           root_run TEXT NOT NULL, grant_index INTEGER NOT NULL, uses INTEGER NOT NULL,
           PRIMARY KEY(root_run,grant_index));
+        CREATE TABLE IF NOT EXISTS effect_dispatches (
+          run_id TEXT PRIMARY KEY, root_run TEXT NOT NULL, target TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS effect_resolutions (
+          root_run TEXT PRIMARY KEY, target TEXT NOT NULL, receipt TEXT NOT NULL,
+          effects INTEGER NOT NULL CHECK(effects IN (0,1)));
         CREATE TABLE IF NOT EXISTS route_results (operation TEXT PRIMARY KEY, result TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS model_operations (
           task TEXT NOT NULL, business_key TEXT NOT NULL, request TEXT NOT NULL, result TEXT,
@@ -158,6 +184,12 @@ class Store:
           task TEXT NOT NULL, id TEXT NOT NULL, project TEXT NOT NULL, tool TEXT NOT NULL,
           revision TEXT NOT NULL, request TEXT NOT NULL, report TEXT, promoted INTEGER NOT NULL DEFAULT 0,
           PRIMARY KEY(task,id));
+        CREATE TABLE IF NOT EXISTS release_transitions (
+          task TEXT NOT NULL, authorization TEXT NOT NULL, request TEXT NOT NULL,
+          result TEXT, reason TEXT, PRIMARY KEY(task,authorization));
+        CREATE TABLE IF NOT EXISTS rollback_validations (
+          task TEXT NOT NULL, ref TEXT NOT NULL, tool TEXT NOT NULL, version TEXT NOT NULL,
+          policy TEXT NOT NULL, configuration TEXT NOT NULL, PRIMARY KEY(task,ref));
         CREATE TABLE IF NOT EXISTS evolution_issues (
           project TEXT NOT NULL, tool TEXT NOT NULL, id TEXT NOT NULL, state TEXT NOT NULL,
           occurrences INTEGER NOT NULL, history TEXT NOT NULL, PRIMARY KEY(project,tool,id));

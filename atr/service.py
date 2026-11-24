@@ -22,6 +22,7 @@ from atr.adapters import Adapter
 from atr.control.authority import BehaviorRule, ControlPlane, TaskContext
 from atr.control.lifecycle import Lifecycle
 from atr.control.registry import ACTIVE, RESTRICTED, Registry
+from atr.effects import EffectLookup, deliver
 from atr.errors import ATRError
 from atr.models import (
     Cost,
@@ -39,6 +40,7 @@ from atr.models import (
     utcnow,
 )
 from atr.policy import Policy, default_home, ensure_separate
+from atr.revalidation import revalidate
 from atr.router import RouteModel, Router
 from atr.runtime.cancellation import Cancellation
 from atr.runtime.sandbox import DockerSandbox, Sandbox, SandboxOutcome, SandboxSpec, snapshot
@@ -338,6 +340,12 @@ class Runtime:
             return ExecutionResult(run_id="", mode=request.mode, status="failed",
                                    error_code=exc.code, summary=str(exc))
         return self._run(request, run_id)
+
+    def deliver_bound(self, envelope: Json, approved: ExecuteRequest, *, context: TaskContext,
+                      lookup: EffectLookup | None = None) -> Json:
+        """Run or reconcile one authorized business effect using a host-owned lookup."""
+        with self.activity():
+            return deliver(self, envelope, approved, context, lookup)
 
     def _run(self, request: ExecuteRequest, run_id: str, *, parent: str | None = None,
              review: bool = False, replay: bool = False, supplied_program: Program | None = None,
@@ -673,6 +681,11 @@ class Runtime:
             self.control.authenticate(self.run_contexts[run_id], request.root_task_id)
             if flag.is_set():
                 raise ATRError("cancelled", "adapter cancelled before provider submission")
+            if manifest.side_effect == "external_write":
+                assert capability
+                with self.store.transaction() as db:
+                    db.execute("INSERT INTO effect_dispatches VALUES (?,?,?)",
+                               (run_id, root_run, capability))
             response = adapter.call(request.inputs, timeout=remaining,
                                     cancel=flag, now=self.clock())
             total = 0.0
@@ -842,9 +855,15 @@ class Runtime:
         with self.activity():
             return self._tool_review(tool_id, version, root_task_id=root_task_id, action=action, context=context)
 
+    def revalidate_change(self, envelope: Json, *, context: TaskContext,
+                          client_artifacts: dict[str, list[Dependency]] | None = None) -> Json:
+        with self.activity():
+            return revalidate(self, envelope, context, client_artifacts or {})
+
     def _tool_review(self, tool_id: str, version: str | None = None, *,
                      root_task_id: str | None = None, action: str = "review",
-                     context: TaskContext | None = None) -> ReviewReport | Json:
+                     context: TaskContext | None = None,
+                     diagnostic: bool = False) -> ReviewReport | Json:
         if action == "rollback":
             self.control.authenticate(context, root_task_id)
             assert context
@@ -873,6 +892,12 @@ class Runtime:
         try:
             self._refresh_environment(required=manifest.kind == "script")
             cases = self.control.acceptance(program)
+            if diagnostic and (manifest.side_effect != "pure" or manifest.permissions.network
+                               or manifest.permissions.secrets or manifest.permissions.file_read
+                               or "workspace" in manifest.permissions.file_write):
+                raise ATRError("unsafe_replay", "selective review requires a pure artifact")
+            if diagnostic and manifest.kind == "workflow":
+                self._replay_dependencies(program)
             self.control.authenticate(context, task)
             assert context
             self.control.authorize_tool(context, tool_id, action)
@@ -895,6 +920,8 @@ class Runtime:
             report.errors.append(self.redactor.text(str(exc)))
         now = self.clock()
         report.environment = self.environment
+        if diagnostic:
+            return report
         with self.store.transaction() as db:
             self.control.authenticate(context, task)
             current = db.execute("SELECT * FROM tools WHERE id=? AND version=?",

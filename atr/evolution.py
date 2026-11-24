@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from typing import Any, Literal, Self
+from uuid import uuid4
 
 from pydantic import Field, model_validator
 
@@ -645,7 +646,7 @@ class Evolution:
             "protected_regressions": protected, "unauthorized_effects": unauthorized,
             "independent_holdout": cases is not None, "pool_audit_ref": self.revision,
             "aux_metric_met": aux, "quality_improved": net > 0 if net is not None else None,
-            "report_ref": f"round/{round_id}/cap05",
+            "report_ref": f"round/{round_id}/cap05/{uuid4().hex}",
         })
         self.runtime.store.emit("evolution_independent_evaluation", self.runtime.clock(),
                                 task=self.context.root_task_id, result=result, run_refs=trace)
@@ -979,12 +980,171 @@ class Evolution:
                   for case in self.contract.cases if case.pool == "audit"]
         return {"passed": sum(t.success is True for t in trials), "total": len(trials)}
 
+    def _transition_payload(self, envelope: Json) -> Json:
+        self._check_contract()
+        payload = validate(7, "request", envelope)["payload"]
+        action = "create" if payload["action"] == "promote" else "rollback"
+        self.runtime.control.authorize_tool(self.context, self.tool, action)
+        if (payload["root_budget_ref"] != self.context.root_task_id
+                or payload["policy_ref"] != self.revision
+                or payload["expected_active"]["tool_id"] != self.tool
+                or payload["target"]["tool_id"] != self.tool
+                or payload["target"] == payload["expected_active"]):
+            raise ATRError("transition_binding", "transition must bind this task, policy and distinct versions")
+        return payload
+
+    def authorize_transition(self, envelope: Json) -> str:
+        payload = self._transition_payload(envelope)
+        key = (self.context.root_task_id, payload["authorization_ref"])
+        with self.runtime.store.transaction() as db:
+            self._transition_payload(envelope)
+            db.execute("INSERT OR IGNORE INTO release_transitions(task,authorization,request) "
+                       "VALUES (?,?,?)", (*key, canonical(envelope)))
+            row = db.execute("SELECT request FROM release_transitions WHERE task=? AND authorization=?", key).fetchone()
+            if row["request"] != canonical(envelope):
+                raise ATRError("transition_binding", "authorization already binds another transition")
+        return str(payload["authorization_ref"])
+
+    def validate_rollback(self, version: str, case_id: str) -> str:
+        self._check_contract()
+        runtime = self.runtime
+        runtime.control.authorize_tool(self.context, self.tool, "rollback")
+        case = self.cases.get(case_id)
+        if case is None or case.pool != "regression" or case.downstream or case.expected_error:
+            raise ATRError("rollback_evidence", "rollback needs a positive representative regression case")
+        program, row = runtime.registry.program(self.tool, version)
+        if not row["reviewed"] or row["state"] not in ACTIVE:
+            raise ATRError("review_required", "rollback target must be reviewed and selectable")
+        runtime._trusted_closure(program)
+        config = self._configuration(program)
+        trial = self._trial(program, case, f"rollback:{self.revision[:16]}:{version}:{case.id}",
+                            require_pure_effects=True)
+        if trial.success is not True or trial.unauthorized_effect:
+            raise ATRError("rollback_evidence", "representative rollback replay did not pass")
+        ref = f"rollback/{trial.run_id}"
+        with runtime.store.transaction() as db:
+            if self._configuration(program) != config:
+                raise ATRError("rollback_evidence", "configuration changed during rollback replay")
+            db.execute("INSERT OR IGNORE INTO rollback_validations VALUES (?,?,?,?,?,?)",
+                       (self.context.root_task_id, ref, self.tool, version, self.revision, config))
+        return ref
+
+    def _promote_independent(self, db: sqlite3.Connection, payload: Json) -> None:
+        runtime = self.runtime
+        event = db.execute(
+            """SELECT data FROM events WHERE task=? AND kind='evolution_independent_evaluation'
+               AND json_extract(data,'$.data.result.payload.report_ref')=?""",
+            (self.context.root_task_id, payload["validation_ref"]),
+        ).fetchone()
+        if not event:
+            raise ATRError("promotion_evidence", "independent evaluation is absent")
+        checked = json.loads(event["data"])["data"]
+        result = validate(5, "result", checked["result"])["payload"]
+        round_id = result["candidate_ref"]
+        row = self._row(round_id)
+        request = EvolutionRound.model_validate_json(row["request"])
+        program = request.candidate
+        if (not program or result["decision"] != "eligible" or result["pool_audit_ref"] != self.revision
+                or request.parent != payload["expected_active"]["version"]
+                or program.manifest.version != payload["target"]["version"]
+                or self._configuration(request.baseline) != request.configuration):
+            raise ATRError("promotion_evidence", "evaluation does not qualify the bound candidate")
+        impact = self.impact()
+        if impact["uncovered"]:
+            raise ATRError("missing_release_evidence", "active dependents lack protected cases")
+        represented = {item["case"] for item in checked["run_refs"]}
+        required = {(item["id"], item["version"]) for item in impact["consumers"]}
+        proven = {(case.downstream.tool_id, case.downstream.version)
+                  for case in self.cases.values() if case.downstream and case.id in represented}
+        if required - proven:
+            raise ATRError("missing_release_evidence", "downstream replays must cover active dependents")
+        host_cases = []
+        by_id = {item["case"]: item["candidate"] for item in checked["run_refs"]}
+        for case in self.cases.values():
+            if case.downstream or case.expected_error or case.pool not in {"anchor", "regression"}:
+                continue
+            run = db.execute("SELECT result FROM runs WHERE id=? AND task=? AND review_run=1",
+                             (by_id.get(case.id), self.context.root_task_id)).fetchone()
+            if not run:
+                raise ATRError("promotion_evidence", "a protected replay result is missing")
+            outcome = ExecutionResult.model_validate_json(run["result"])
+            if outcome.status != "succeeded" or not accepts(case.case.rule, runtime.output(outcome), {}):
+                raise ATRError("promotion_evidence", "a protected replay is no longer verifiable")
+            host_cases.append(case.case)
+        runtime._replay_dependencies(program)
+        runtime.control._approve_bound_program(db, program, host_cases)
+        runtime._trusted_closure(program)
+        review = ReviewReport(tool_id=self.tool, version=program.manifest.version, checked_at=runtime.clock(),
+                              passed=True, environment=runtime.environment,
+                              evidence=[{"round": round_id, "contract": self.revision,
+                                         "validation_ref": payload["validation_ref"]}])
+        runtime.registry.promote_evaluated(db, program, self.context.root_task_id, request.parent,
+                                           review.model_dump(mode="json"))
+        db.execute("UPDATE evolution_rounds SET promoted=1 WHERE task=? AND id=? AND project=? AND tool=?",
+                   self._round_key(round_id))
+        db.execute("UPDATE evolution_issues SET state='resolved' WHERE project=? AND tool=? AND id=?",
+                   (*self.owner, request.issue))
+
+    def apply_transition(self, envelope: Json) -> Json:
+        runtime = self.runtime
+        self._require_oracle()
+        with runtime.activity(), runtime.store.transaction() as db:
+            payload = self._transition_payload(envelope)
+            key = (self.context.root_task_id, payload["authorization_ref"])
+            saved = db.execute("SELECT * FROM release_transitions WHERE task=? AND authorization=?", key).fetchone()
+            if not saved or saved["request"] != canonical(envelope):
+                raise ATRError("transition_binding", "host authorization is absent or differs")
+            if saved["result"]:
+                return validate(7, "result", json.loads(saved["result"]))
+            current, row = runtime.registry.program(self.tool)
+            previous = current.manifest.version
+            expected, target = payload["expected_active"]["version"], payload["target"]["version"]
+            applied, reason = False, "stale_version"
+            if previous == expected:
+                runtime.control._consume_call(db, self.context)
+                if payload["action"] == "promote":
+                    if not runtime.store.enabled("auto_create") or not runtime.store.enabled("dynamic_execute"):
+                        raise ATRError("creation_disabled", "tool creation or execution is paused")
+                    self._promote_independent(db, payload)
+                else:
+                    program, _ = runtime.registry.program(self.tool, target)
+                    proof = db.execute("SELECT * FROM rollback_validations WHERE task=? AND ref=?",
+                                       (self.context.root_task_id, payload["validation_ref"])).fetchone()
+                    if (not proof or (proof["tool"], proof["version"], proof["policy"],
+                                      proof["configuration"]) != (
+                            self.tool, target, self.revision, self._configuration(program))):
+                        raise ATRError("rollback_evidence", "rollback needs a bound representative replay")
+                    runtime._trusted_closure(program)
+                    runtime.registry.rollback_bound(db, self.tool, target, expected_active=previous)
+                applied, reason = True, "applied"
+            receipt = record(7, "result", {
+                "status": "applied" if applied else "rejected", "action": payload["action"],
+                "current": {"tool_id": self.tool, "version": target if applied else previous},
+                "previous": {"tool_id": self.tool, "version": previous},
+                "audit_ref": f"release/{payload['authorization_ref']}", "changed_active": applied,
+            })
+            db.execute("UPDATE release_transitions SET result=?,reason=? WHERE task=? AND authorization=?",
+                       (canonical(receipt), reason, *key))
+        return receipt
+
+    def transition_receipt(self, audit_ref: str) -> Json:
+        self._check_contract()
+        row = self.runtime.store.one(
+            "SELECT result FROM release_transitions WHERE task=? AND authorization=?",
+            (self.context.root_task_id, audit_ref.removeprefix("release/")),
+        )
+        if not row or not row["result"]:
+            raise ATRError("not_found", "transition receipt is unavailable")
+        return validate(7, "result", json.loads(row["result"]))["payload"]
+
     def promote(self, round_id: str) -> str:
         runtime = self.runtime
         self._require_oracle()
         with runtime.activity(), runtime.store.transaction() as db:
             row = self._row(round_id)
             request = EvolutionRound.model_validate_json(row["request"])
+            if request.admission:
+                raise ATRError("transition_binding", "confirmed candidates need a bound host transition")
             runtime.control.authorize_tool(self.context, self.tool, "create")
             if not runtime.store.enabled("auto_create") or not runtime.store.enabled("dynamic_execute"):
                 raise ATRError("creation_disabled", "tool creation or execution is paused")
