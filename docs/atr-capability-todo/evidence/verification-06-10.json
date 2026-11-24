@@ -1,0 +1,1092 @@
+{
+  "implementation_revision": "73c4f78921d67a6791db3641da8c465f06089e11",
+  "plan_version": "1.0.0",
+  "scope": "Local host SQLite, NativeRuntime, version replay, package loading, and config previews. Receiver effects, Codex/Claude identity, and provider billing are local fixtures. No production install, activation, or billing observation.",
+  "checks": {
+    "focused_pytest": {
+      "passed": 18,
+      "failed": 0
+    },
+    "ruff": "passed",
+    "mypy": "passed",
+    "offline_sdist_and_wheel": "passed",
+    "packaged_schema": "passed"
+  },
+  "host_review": {
+    "ATR-06": {
+      "actor": "host",
+      "scope": "focused local acceptance",
+      "verdict": "pass",
+      "schema": "packaged Draft 2020-12"
+    },
+    "ATR-07": {
+      "actor": "host",
+      "scope": "focused local acceptance",
+      "verdict": "pass",
+      "schema": "packaged Draft 2020-12"
+    },
+    "ATR-08": {
+      "actor": "host",
+      "scope": "focused local acceptance",
+      "verdict": "pass",
+      "schema": "packaged Draft 2020-12"
+    },
+    "ATR-09": {
+      "actor": "host",
+      "scope": "focused local acceptance",
+      "verdict": "pass",
+      "schema": "packaged Draft 2020-12"
+    },
+    "ATR-10": {
+      "actor": "host",
+      "scope": "focused local acceptance",
+      "verdict": "pass",
+      "schema": "packaged Draft 2020-12"
+    }
+  },
+  "test_cases": {
+    "test_bound_delivery_has_one_effect_across_concurrent_retries": {
+      "module": "tests.test_capability_effects",
+      "verdict": "pass"
+    },
+    "test_bound_delivery_rejects_input_version_and_expired_task": {
+      "module": "tests.test_capability_effects",
+      "verdict": "pass"
+    },
+    "test_lost_response_is_reconciled_without_resending": {
+      "module": "tests.test_capability_effects",
+      "verdict": "pass"
+    },
+    "test_two_host_promotions_have_one_atomic_winner": {
+      "module": "tests.test_capability_release",
+      "verdict": "pass"
+    },
+    "test_existing_binding_never_switches_to_new_active_version": {
+      "module": "tests.test_capability_release",
+      "verdict": "pass"
+    },
+    "test_rollback_replays_reviewed_version_and_preserves_history": {
+      "module": "tests.test_capability_release",
+      "verdict": "pass"
+    },
+    "test_unrelated_change_does_not_replay_or_move_retention": {
+      "module": "tests.test_capability_revalidation",
+      "verdict": "pass"
+    },
+    "test_dependency_change_replays_only_pinned_consumer": {
+      "module": "tests.test_capability_revalidation",
+      "verdict": "pass"
+    },
+    "test_timeout_preserves_release_and_recurring_contract_error_holds": {
+      "module": "tests.test_capability_revalidation",
+      "verdict": "pass"
+    },
+    "test_staged_clients_share_reviewed_pinned_artifact": {
+      "module": "tests.test_capability_release",
+      "verdict": "pass"
+    },
+    "test_staging_refuses_unapproved_candidate_and_caller_material": {
+      "module": "tests.test_capability_release",
+      "verdict": "pass"
+    },
+    "test_staged_upgrade_and_rollback_preview_preserve_client_settings": {
+      "module": "tests.test_capability_release",
+      "verdict": "pass"
+    },
+    "test_incomplete_client_pair_only_holds_its_task_family": {
+      "module": "tests.test_capability_release",
+      "verdict": "pass"
+    },
+    "test_rollout_requires_host_verified_actual_costs_and_rollback_evidence": {
+      "module": "tests.test_capability_release",
+      "verdict": "pass"
+    },
+    "test_protected_rollout_regression_applies_authorized_rollback": {
+      "module": "tests.test_capability_release",
+      "verdict": "pass"
+    }
+  },
+  "acceptance": {
+    "ATR-06": {
+      "A01": {
+        "tests": [
+          "test_bound_delivery_has_one_effect_across_concurrent_retries"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "while_running": {
+            "status": "unknown_effect",
+            "business_key": "business-key",
+            "run_ref": "run_817515bf4cbd4c7f9aa0c297e217d629",
+            "effect_count": null,
+            "requires_manual_reconcile": true,
+            "replay_allowed": false,
+            "receipt_ref": "pending/run_817515bf4cbd4c7f9aa0c297e217d629"
+          },
+          "effects": 1
+        }
+      },
+      "A02": {
+        "tests": [
+          "test_bound_delivery_rejects_input_version_and_expired_task"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "input_and_version": [
+            {
+              "status": "rejected",
+              "business_key": "business-key",
+              "run_ref": "op_659d640c2abd4633898f46b2e826059f",
+              "effect_count": 0,
+              "requires_manual_reconcile": false,
+              "replay_allowed": false,
+              "receipt_ref": "rejected/operation_authority/op_659d640c2abd4633898f46b2e826059f"
+            },
+            {
+              "status": "rejected",
+              "business_key": "business-key",
+              "run_ref": "op_659d640c2abd4633898f46b2e826059f",
+              "effect_count": 0,
+              "requires_manual_reconcile": false,
+              "replay_allowed": false,
+              "receipt_ref": "rejected/operation_authority/op_659d640c2abd4633898f46b2e826059f"
+            }
+          ],
+          "effects": 0
+        }
+      },
+      "A03": {
+        "tests": [
+          "test_lost_response_is_reconciled_without_resending"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "initial": {
+            "status": "unknown_effect",
+            "business_key": "business-key",
+            "run_ref": "run_ac9db743c4ec4695af16a8f4915279f7",
+            "effect_count": null,
+            "requires_manual_reconcile": true,
+            "replay_allowed": false,
+            "receipt_ref": "pending/run_ac9db743c4ec4695af16a8f4915279f7"
+          },
+          "effects": 1,
+          "lookups": 1
+        }
+      }
+    },
+    "ATR-07": {
+      "A01": {
+        "tests": [
+          "test_two_host_promotions_have_one_atomic_winner"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "other_promotion": {
+            "status": "rejected",
+            "action": "promote",
+            "current": {
+              "tool_id": "pilot.csv-rows",
+              "version": "v2"
+            },
+            "previous": {
+              "tool_id": "pilot.csv-rows",
+              "version": "v2"
+            },
+            "audit_ref": "release/host/promote/v3",
+            "changed_active": false
+          }
+        }
+      },
+      "A02": {
+        "tests": [
+          "test_existing_binding_never_switches_to_new_active_version"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "approved_version": "v1",
+          "executed_version": "v1",
+          "execution": "run_7d8829620b15432fa002b7cd72a92e22"
+        }
+      },
+      "A03": {
+        "tests": [
+          "test_rollback_replays_reviewed_version_and_preserves_history"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "business_replay": "run_35afb7eb773345b0865a548a986bcbfe",
+          "prior_promotion": {
+            "action": "promote",
+            "audit_ref": "release/host/promote/v2",
+            "changed_active": true,
+            "current": {
+              "tool_id": "pilot.csv-rows",
+              "version": "v2"
+            },
+            "previous": {
+              "tool_id": "pilot.csv-rows",
+              "version": "v1"
+            },
+            "status": "applied"
+          }
+        }
+      }
+    },
+    "ATR-08": {
+      "A01": {
+        "tests": [
+          "test_unrelated_change_does_not_replay_or_move_retention"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "new_replays": 0
+        }
+      },
+      "A02": {
+        "tests": [
+          "test_dependency_change_replays_only_pinned_consumer"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "run": {
+            "tool_id": "pilot.csv-consumer",
+            "version": "v1",
+            "review_run": 1,
+            "eligible": 0
+          }
+        }
+      },
+      "A03": {
+        "tests": [
+          "test_timeout_preserves_release_and_recurring_contract_error_holds"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "timeout": {
+            "action": "no_action",
+            "change_id": "timeout",
+            "affected_versions": [],
+            "case_refs": [],
+            "decision_ref": "revalidation/307ccd98b4724d69a3f3f54cdddf3d20",
+            "host_approval_ref": null
+          },
+          "release_state": "temporary"
+        }
+      }
+    },
+    "ATR-09": {
+      "A01": {
+        "tests": [
+          "test_staged_clients_share_reviewed_pinned_artifact"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "manifests": {
+            "codex": {
+              "approval_ref": "release/host/promote/v2",
+              "capability_matrix_ref": "native/pure-atr-run/v1",
+              "client": "codex",
+              "entrypoints": [
+                "atr_run"
+              ],
+              "package": "package/cc435b39fed144378e135bd95749550f",
+              "permission": "pure_inline",
+              "release": {
+                "tool_id": "pilot.csv-rows",
+                "version": "v2"
+              }
+            },
+            "claude": {
+              "approval_ref": "release/host/promote/v2",
+              "capability_matrix_ref": "native/pure-atr-run/v1",
+              "client": "claude",
+              "entrypoints": [
+                "atr_run"
+              ],
+              "package": "package/cc435b39fed144378e135bd95749550f",
+              "permission": "pure_inline",
+              "release": {
+                "tool_id": "pilot.csv-rows",
+                "version": "v2"
+              }
+            }
+          },
+          "native_run": "run_5186609258744923b28752675bff7553"
+        }
+      },
+      "A02": {
+        "tests": [
+          "test_staging_refuses_unapproved_candidate_and_caller_material"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "exported_bundles": 0
+        }
+      },
+      "A03": {
+        "tests": [
+          "test_staged_upgrade_and_rollback_preview_preserve_client_settings"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "upgraded": "package/e09e5be51c1f4c9d9752e8992fd6e837",
+          "rolled_back": "package/c853ecc9ea4d40c4987f4a93d821ea84",
+          "codex_model": "user-model",
+          "claude_theme": "dark",
+          "other_server_preserved": true
+        }
+      }
+    },
+    "ATR-10": {
+      "A01": {
+        "tests": [
+          "test_incomplete_client_pair_only_holds_its_task_family"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "unaffected_family": {
+            "capability_id": "ATR-10",
+            "kind": "result",
+            "payload": {
+              "clients": {
+                "claude": {
+                  "business_pass": true,
+                  "client_version": "fixture-claude-1",
+                  "confirmed_saving_microusd": 100,
+                  "misfires": 0,
+                  "pair_ref": "run_40650218ce874e8eb1e39ca25e70d5e6",
+                  "permission_pass": true,
+                  "receipt_ref": "billing/claude/workflow/v2",
+                  "rollback_pass": true
+                },
+                "codex": {
+                  "business_pass": true,
+                  "client_version": "fixture-codex-1",
+                  "confirmed_saving_microusd": 100,
+                  "misfires": 0,
+                  "pair_ref": "run_5d447f27e369427cbe5038ef12094c56",
+                  "permission_pass": true,
+                  "receipt_ref": "billing/codex/workflow/v2",
+                  "rollback_pass": true
+                }
+              },
+              "host_decision_ref": "host/review/workflow",
+              "policy_ref": "policy/local-budget",
+              "reason_refs": [],
+              "release": {
+                "tool_id": "pilot.csv-rows",
+                "version": "v2"
+              },
+              "status": "eligible",
+              "task_family": "workflow"
+            },
+            "plan_version": "1.0.0"
+          }
+        }
+      },
+      "A02": {
+        "tests": [
+          "test_rollout_requires_host_verified_actual_costs_and_rollback_evidence"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "estimated_only": {
+            "status": "hold",
+            "task_family": "workflow",
+            "release": {
+              "tool_id": "pilot.csv-rows",
+              "version": "v2"
+            },
+            "clients": {
+              "codex": {
+                "client_version": "fixture-codex-1",
+                "business_pass": true,
+                "permission_pass": true,
+                "rollback_pass": true,
+                "misfires": 0,
+                "confirmed_saving_microusd": null,
+                "receipt_ref": null,
+                "pair_ref": "run_fcc60e1e1c8f468f8a22febdeb6b4b19"
+              },
+              "claude": {
+                "client_version": "fixture-claude-1",
+                "business_pass": true,
+                "permission_pass": true,
+                "rollback_pass": true,
+                "misfires": 0,
+                "confirmed_saving_microusd": null,
+                "receipt_ref": null,
+                "pair_ref": "run_ca81e99583204f0197f75b6da17eef50"
+              }
+            },
+            "reason_refs": [
+              "codex:net_cost",
+              "claude:net_cost"
+            ],
+            "policy_ref": "policy/local-budget",
+            "host_decision_ref": "host/review/estimate"
+          },
+          "swapped_clients": {
+            "status": "hold",
+            "task_family": "workflow",
+            "release": {
+              "tool_id": "pilot.csv-rows",
+              "version": "v2"
+            },
+            "clients": {
+              "codex": null,
+              "claude": null
+            },
+            "reason_refs": [
+              "codex/missing_pair",
+              "claude/missing_pair"
+            ],
+            "policy_ref": "policy/local-budget",
+            "host_decision_ref": "host/review/wrong-client"
+          },
+          "amount_source": "local-billing-fixture"
+        }
+      },
+      "A03": {
+        "tests": [
+          "test_protected_rollout_regression_applies_authorized_rollback"
+        ],
+        "verdict": "pass",
+        "observed": {
+          "rollback": {
+            "action": "rollback",
+            "audit_ref": "release/host/rollback/v1",
+            "changed_active": true,
+            "current": {
+              "tool_id": "pilot.csv-rows",
+              "version": "v1"
+            },
+            "previous": {
+              "tool_id": "pilot.csv-rows",
+              "version": "v2"
+            },
+            "status": "applied"
+          }
+        }
+      }
+    }
+  },
+  "runtime_requests": {
+    "ATR-06": {
+      "A01": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-06",
+        "kind": "request",
+        "payload": {
+          "binding": {
+            "root_task_id": "task_c25c9b55d0cd4717bb1d2cc3217ed557",
+            "authorization_ref": "op_beb3ae31f9114cfd8ed258f723da24d6",
+            "business_key": "business-key",
+            "input_ref": "da9cef286c2538604665b27b7ad0e574c7be14bc599fc05fd2a4411aa3046c76",
+            "scope_ref": "task_c25c9b55d0cd4717bb1d2cc3217ed557",
+            "artifact": {
+              "tool_id": "test.receiver",
+              "version": "v1"
+            },
+            "deadline": "2026-11-24T07:27:00.299379+00:00"
+          },
+          "action": "retry",
+          "effect_target_ref": "receiver",
+          "effect_receipt_ref": null
+        }
+      },
+      "A02": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-06",
+        "kind": "request",
+        "payload": {
+          "binding": {
+            "root_task_id": "task_2b56a6ad98b248cda07d3327c2417ddf",
+            "authorization_ref": "op_659d640c2abd4633898f46b2e826059f",
+            "business_key": "business-key",
+            "input_ref": "8d129cf968f0c272d0a7c0625edfeee7c4814fa509e2e911b298ba2f2cb1f62c",
+            "scope_ref": "task_2b56a6ad98b248cda07d3327c2417ddf",
+            "artifact": {
+              "tool_id": "test.receiver",
+              "version": "v1"
+            },
+            "deadline": "2026-11-24T07:27:00.350390+00:00"
+          },
+          "action": "first_delivery",
+          "effect_target_ref": "receiver",
+          "effect_receipt_ref": null
+        }
+      },
+      "A03": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-06",
+        "kind": "request",
+        "payload": {
+          "binding": {
+            "root_task_id": "task_0e961906f43a47cdb25dccf046477685",
+            "authorization_ref": "op_45c5333a69454542ae703d8615ed8d4f",
+            "business_key": "business-key",
+            "input_ref": "3cbc17d15ac9fa2c0857f5456e3100e113a59d0113e5f1810352f1d09c473ae6",
+            "scope_ref": "task_0e961906f43a47cdb25dccf046477685",
+            "artifact": {
+              "tool_id": "test.receiver",
+              "version": "v1"
+            },
+            "deadline": "2026-11-24T07:27:00.450548+00:00"
+          },
+          "action": "reconcile",
+          "effect_target_ref": "receiver",
+          "effect_receipt_ref": "receiver/receipt-1"
+        }
+      }
+    },
+    "ATR-07": {
+      "A01": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-07",
+        "kind": "request",
+        "payload": {
+          "action": "promote",
+          "expected_active": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v1"
+          },
+          "target": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "authorization_ref": "host/promote/v2",
+          "validation_ref": "round/first/cap05/681b5fe27db542c38a06c2ef8805bb0a",
+          "policy_ref": "82d350cadac0bd3d2a4ceb9c5d447115ea32e86f38f37e51c26e55a6c8d7d920",
+          "root_budget_ref": "task_8b4f1eb9065845f18593d15819416587"
+        }
+      },
+      "A02": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-07",
+        "kind": "request",
+        "payload": {
+          "action": "promote",
+          "expected_active": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v1"
+          },
+          "target": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "authorization_ref": "host/promote/v2",
+          "validation_ref": "round/repair/cap05/fbc0a15afa634da2824feab4ec6feed1",
+          "policy_ref": "82d350cadac0bd3d2a4ceb9c5d447115ea32e86f38f37e51c26e55a6c8d7d920",
+          "root_budget_ref": "task_de05f54b04d34bd5bc50ac98c033a64d"
+        }
+      },
+      "A03": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-07",
+        "kind": "request",
+        "payload": {
+          "action": "rollback",
+          "expected_active": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "target": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v1"
+          },
+          "authorization_ref": "host/rollback/v1",
+          "validation_ref": "rollback/run_a722d5eaea874b9cab4f2b1f36d6ba2b",
+          "policy_ref": "82d350cadac0bd3d2a4ceb9c5d447115ea32e86f38f37e51c26e55a6c8d7d920",
+          "root_budget_ref": "task_c07bf3c5811f4cf08c98581bd4674e60"
+        }
+      }
+    },
+    "ATR-08": {
+      "A01": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-08",
+        "kind": "request",
+        "payload": {
+          "change_id": "unrelated",
+          "signal": "dependency_change",
+          "changed_ref": "unrelated.tool@v1",
+          "index_ref": "registry/pinned-dependencies/v1",
+          "rules_ref": "host/selective-review/v1",
+          "root_budget_ref": "task_23ebad5b7d3a44379ef5120b1c19241c"
+        }
+      },
+      "A02": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-08",
+        "kind": "request",
+        "payload": {
+          "change_id": "dependency",
+          "signal": "dependency_change",
+          "changed_ref": "pilot.csv-rows@v1",
+          "index_ref": "registry/pinned-dependencies/v1",
+          "rules_ref": "host/selective-review/v1",
+          "root_budget_ref": "task_baede4292071462da79d2016a4e9450b"
+        }
+      },
+      "A03": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-08",
+        "kind": "request",
+        "payload": {
+          "change_id": "repeat",
+          "signal": "recurrent_failure",
+          "changed_ref": "pilot.csv-rows@v1",
+          "index_ref": "registry/pinned-dependencies/v1",
+          "rules_ref": "host/selective-review/v1",
+          "root_budget_ref": "task_7f8ab9ebe1dc4ca7958f4f9dca487a74"
+        }
+      }
+    },
+    "ATR-09": {
+      "A01": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-09",
+        "kind": "request",
+        "payload": {
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "approval_ref": "release/host/promote/v2",
+          "staging_ref": "fixture/atr-09-a01",
+          "clients": [
+            "codex",
+            "claude"
+          ],
+          "capability_matrix_ref": "native/pure-atr-run/v1"
+        }
+      },
+      "A02": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-09",
+        "kind": "request",
+        "payload": {
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "approval_ref": "release/host/promote/v2",
+          "staging_ref": "PRIVATE_TOKEN_MARKER",
+          "clients": [
+            "codex",
+            "claude"
+          ],
+          "capability_matrix_ref": "native/pure-atr-run/v1"
+        }
+      },
+      "A03": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-09",
+        "kind": "request",
+        "payload": {
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v1"
+          },
+          "approval_ref": "release/host/rollback/v1",
+          "staging_ref": "fixture/rollback",
+          "clients": [
+            "codex",
+            "claude"
+          ],
+          "capability_matrix_ref": "native/pure-atr-run/v1"
+        }
+      }
+    },
+    "ATR-10": {
+      "A01": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-10",
+        "kind": "request",
+        "payload": {
+          "task_family": "single",
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "package_ref": "package/80b8dda1cdf0422596f8e30d04741b4c",
+          "cost_policy_ref": "policy/local-budget",
+          "pair_matrix_ref": "pairs/single",
+          "host_review_ref": "host/review/single"
+        }
+      },
+      "A02": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-10",
+        "kind": "request",
+        "payload": {
+          "task_family": "workflow",
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "package_ref": "package/74a10fca2fca4e07b6083a01ffed6465",
+          "cost_policy_ref": "policy/local-budget",
+          "pair_matrix_ref": "pairs/actual",
+          "host_review_ref": "host/review/actual"
+        }
+      },
+      "A03": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-10",
+        "kind": "request",
+        "payload": {
+          "task_family": "workflow",
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "package_ref": "package/a0918d6f95f84305b2a6978401617cc2",
+          "cost_policy_ref": "policy/local-budget",
+          "pair_matrix_ref": "pairs/regression",
+          "host_review_ref": "host/review/regression"
+        }
+      }
+    }
+  },
+  "runtime_results": {
+    "ATR-06": {
+      "A01": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-06",
+        "kind": "result",
+        "payload": {
+          "status": "deduped",
+          "business_key": "business-key",
+          "run_ref": "run_817515bf4cbd4c7f9aa0c297e217d629",
+          "effect_count": 1,
+          "requires_manual_reconcile": false,
+          "replay_allowed": false,
+          "receipt_ref": "run/run_817515bf4cbd4c7f9aa0c297e217d629"
+        }
+      },
+      "A02": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-06",
+        "kind": "result",
+        "payload": {
+          "status": "rejected",
+          "business_key": "business-key",
+          "run_ref": "op_659d640c2abd4633898f46b2e826059f",
+          "effect_count": 0,
+          "requires_manual_reconcile": false,
+          "replay_allowed": false,
+          "receipt_ref": "rejected/task_expired/op_659d640c2abd4633898f46b2e826059f"
+        }
+      },
+      "A03": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-06",
+        "kind": "result",
+        "payload": {
+          "status": "deduped",
+          "business_key": "business-key",
+          "run_ref": "run_ac9db743c4ec4695af16a8f4915279f7",
+          "effect_count": 1,
+          "requires_manual_reconcile": false,
+          "replay_allowed": false,
+          "receipt_ref": "receiver/receipt-1"
+        }
+      }
+    },
+    "ATR-07": {
+      "A01": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-07",
+        "kind": "result",
+        "payload": {
+          "status": "applied",
+          "action": "promote",
+          "current": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "previous": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v1"
+          },
+          "audit_ref": "release/host/promote/v2",
+          "changed_active": true
+        }
+      },
+      "A02": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-07",
+        "kind": "result",
+        "payload": {
+          "status": "applied",
+          "action": "promote",
+          "current": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "previous": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v1"
+          },
+          "audit_ref": "release/host/promote/v2",
+          "changed_active": true
+        }
+      },
+      "A03": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-07",
+        "kind": "result",
+        "payload": {
+          "status": "applied",
+          "action": "rollback",
+          "current": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v1"
+          },
+          "previous": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "audit_ref": "release/host/rollback/v1",
+          "changed_active": true
+        }
+      }
+    },
+    "ATR-08": {
+      "A01": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-08",
+        "kind": "result",
+        "payload": {
+          "action": "no_action",
+          "change_id": "unrelated",
+          "affected_versions": [],
+          "case_refs": [],
+          "decision_ref": "revalidation/ee26e506fbe84343b1afc08e9de8f7b3",
+          "host_approval_ref": null
+        }
+      },
+      "A02": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-08",
+        "kind": "result",
+        "payload": {
+          "action": "replay",
+          "change_id": "dependency",
+          "affected_versions": [
+            {
+              "tool_id": "pilot.csv-consumer",
+              "version": "v1"
+            }
+          ],
+          "case_refs": [
+            "run_463984af77ad44609336f9e0b20721de"
+          ],
+          "decision_ref": "revalidation/6fa1f150ac9746619d0b62e1ec9acd40",
+          "host_approval_ref": null
+        }
+      },
+      "A03": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-08",
+        "kind": "result",
+        "payload": {
+          "action": "hold",
+          "change_id": "repeat",
+          "affected_versions": [
+            {
+              "tool_id": "pilot.csv-consumer",
+              "version": "v1"
+            },
+            {
+              "tool_id": "pilot.csv-rows",
+              "version": "v1"
+            }
+          ],
+          "case_refs": [
+            "run_18c3ab91810f496f8eb855082f992b14",
+            "run_18fec780676f4276a75927eb3602fb25"
+          ],
+          "decision_ref": "revalidation/afb86672c4e5400c828e7e6cf2aaa588",
+          "host_approval_ref": null
+        }
+      }
+    },
+    "ATR-09": {
+      "A01": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-09",
+        "kind": "result",
+        "payload": {
+          "status": "staged",
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "packages": {
+            "codex": "package/cc435b39fed144378e135bd95749550f/codex",
+            "claude": "package/cc435b39fed144378e135bd95749550f/claude"
+          },
+          "leakage_review_ref": "host/fixed-data-only-fragments/v1",
+          "installed": false,
+          "audit_ref": "package/cc435b39fed144378e135bd95749550f"
+        }
+      },
+      "A02": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-09",
+        "kind": "result",
+        "payload": {
+          "status": "rejected",
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "packages": {
+            "codex": null,
+            "claude": null
+          },
+          "leakage_review_ref": null,
+          "installed": false,
+          "audit_ref": "package/afaf5084af404d6f8c3c69ffe2076bc8"
+        }
+      },
+      "A03": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-09",
+        "kind": "result",
+        "payload": {
+          "status": "staged",
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v1"
+          },
+          "packages": {
+            "codex": "package/c853ecc9ea4d40c4987f4a93d821ea84/codex",
+            "claude": "package/c853ecc9ea4d40c4987f4a93d821ea84/claude"
+          },
+          "leakage_review_ref": "host/fixed-data-only-fragments/v1",
+          "installed": false,
+          "audit_ref": "package/c853ecc9ea4d40c4987f4a93d821ea84"
+        }
+      }
+    },
+    "ATR-10": {
+      "A01": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-10",
+        "kind": "result",
+        "payload": {
+          "status": "hold",
+          "task_family": "single",
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "clients": {
+            "codex": {
+              "client_version": "fixture-codex-1",
+              "business_pass": true,
+              "permission_pass": true,
+              "rollback_pass": true,
+              "misfires": 0,
+              "confirmed_saving_microusd": 100,
+              "receipt_ref": "billing/codex/single/v2",
+              "pair_ref": "run_f2ec2ab750a44ddd825966e5e4dc5f99"
+            },
+            "claude": null
+          },
+          "reason_refs": [
+            "claude/missing_pair"
+          ],
+          "policy_ref": "policy/local-budget",
+          "host_decision_ref": "host/review/single"
+        }
+      },
+      "A02": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-10",
+        "kind": "result",
+        "payload": {
+          "status": "eligible",
+          "task_family": "workflow",
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "clients": {
+            "codex": {
+              "client_version": "fixture-codex-1",
+              "business_pass": true,
+              "permission_pass": true,
+              "rollback_pass": true,
+              "misfires": 0,
+              "confirmed_saving_microusd": 100,
+              "receipt_ref": "billing/codex/actual/v2",
+              "pair_ref": "run_e748323601784dddac7c63a269785de8"
+            },
+            "claude": {
+              "client_version": "fixture-claude-1",
+              "business_pass": true,
+              "permission_pass": true,
+              "rollback_pass": true,
+              "misfires": 0,
+              "confirmed_saving_microusd": 100,
+              "receipt_ref": "billing/claude/actual/v2",
+              "pair_ref": "run_2069b90ada984017b37fd4128165fc3e"
+            }
+          },
+          "reason_refs": [],
+          "policy_ref": "policy/local-budget",
+          "host_decision_ref": "host/review/actual"
+        }
+      },
+      "A03": {
+        "plan_version": "1.0.0",
+        "capability_id": "ATR-10",
+        "kind": "result",
+        "payload": {
+          "status": "rollback_required",
+          "task_family": "workflow",
+          "release": {
+            "tool_id": "pilot.csv-rows",
+            "version": "v2"
+          },
+          "clients": {
+            "codex": {
+              "client_version": "fixture-codex-1",
+              "business_pass": false,
+              "permission_pass": true,
+              "rollback_pass": true,
+              "misfires": 0,
+              "confirmed_saving_microusd": 100,
+              "receipt_ref": "billing/codex/regression/v2",
+              "pair_ref": "run_7c68451a55b847009445d0ca10170d6a"
+            },
+            "claude": {
+              "client_version": "fixture-claude-1",
+              "business_pass": false,
+              "permission_pass": true,
+              "rollback_pass": true,
+              "misfires": 0,
+              "confirmed_saving_microusd": 100,
+              "receipt_ref": "billing/claude/regression/v2",
+              "pair_ref": "run_edfb8cc76e4b4bfd8dc6a28ffdb1ec49"
+            }
+          },
+          "reason_refs": [
+            "codex:quality",
+            "claude:quality",
+            "release/protected_regression",
+            "release/host/rollback/v1"
+          ],
+          "policy_ref": "policy/local-budget",
+          "host_decision_ref": "host/review/regression"
+        }
+      }
+    }
+  }
+}

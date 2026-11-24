@@ -1,4 +1,6 @@
-# ATR 技能进化待办清单
+# ATR 技能进化历史记录
+
+当前实施与验收以 [ATR 能力实施 TODO](atr-capability-todo/TODO.md) 为准。
 
 这份清单将两篇文章提炼出的 26 条待办合并为 15 项。首批交付一条本机离线改进流程，从一次可复现失败出发，回放当前工件与候选工件，检查历史行为，记录裁决，再由宿主按版本晋升。验收以 ATR 的实际运行结果为准。 [SkillAdam 解读](https://mp.weixin.qq.com/s/9YqgDjB4-NifiyP7VqrIOw) · [SkillAdam 论文](https://arxiv.org/abs/2609.08944) · [RSI 文章](https://mp.weixin.qq.com/s/wzelYtERIpzEFcNr02cKeQ)
 

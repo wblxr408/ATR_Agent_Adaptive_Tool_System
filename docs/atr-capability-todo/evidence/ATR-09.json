@@ -1,0 +1,52 @@
+{
+  "plan_version": "1.0.0",
+  "capability_id": "ATR-09",
+  "kind": "completion",
+  "payload": {
+    "status": "done",
+    "implementation_revision": "73c4f78921d67a6791db3641da8c465f06089e11",
+    "validator_actor": "host",
+    "evidence_record": "docs/atr-capability-todo/evidence/verification-06-10.json:acceptance/ATR-09",
+    "review_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:host_review/ATR-09",
+    "regression_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:acceptance/ATR-09",
+    "result_refs": [
+      "docs/atr-capability-todo/evidence/verification-06-10.json:runtime_results/ATR-09/A01",
+      "docs/atr-capability-todo/evidence/verification-06-10.json:runtime_results/ATR-09/A02",
+      "docs/atr-capability-todo/evidence/verification-06-10.json:runtime_results/ATR-09/A03"
+    ],
+    "cases": {
+      "A01": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:test_cases/test_staged_clients_share_reviewed_pinned_artifact",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:acceptance/ATR-09/A01",
+          "effect_record_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:acceptance/ATR-09/A01",
+          "metric_record_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:acceptance/ATR-09/A01"
+        }
+      },
+      "A02": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:test_cases/test_staging_refuses_unapproved_candidate_and_caller_material",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:acceptance/ATR-09/A02",
+          "effect_record_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:acceptance/ATR-09/A02",
+          "metric_record_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:acceptance/ATR-09/A02"
+        }
+      },
+      "A03": {
+        "verdict": "pass",
+        "run_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:test_cases/test_staged_upgrade_and_rollback_preview_preserve_client_settings",
+        "observed": {
+          "business_record_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:acceptance/ATR-09/A03",
+          "effect_record_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:acceptance/ATR-09/A03",
+          "metric_record_ref": "docs/atr-capability-todo/evidence/verification-06-10.json:acceptance/ATR-09/A03"
+        }
+      }
+    },
+    "open_blockers": [],
+    "dependencies": {
+      "ATR-07": "docs/atr-capability-todo/evidence/ATR-07.json",
+      "ATR-08": "docs/atr-capability-todo/evidence/ATR-08.json"
+    }
+  }
+}
