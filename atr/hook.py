@@ -5,40 +5,50 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sqlite3
 import sys
 import time
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-_EXPLICIT_TOOL = re.compile(r"\b(?:atr_run|native\.[a-z][a-z0-9_.-]*)\b")
-_CONCEPTUAL = re.compile(r"^\s*(?:请问|什么是|如何|怎么|what\s+(?:is|are)\b|how\b)")
+from atr.roi_gate import analyze_prompt_intent, evaluate_roi
+
+# Preserve the installed hook's standalone conversion shortcut, including mixed scripts.
+_SHORTCUT = re.compile(r"(?:请)?(?:把|将)?\s*csv\s*转[成换为]?\s*json[。！!]?", re.ASCII)
 _ACTIONS = {
-    "native.csv": (
-        r"\bcsv\b[^\n]{0,32}(?:\b(?:to|parse|convert)\b|转|解析|导出)"
-        r"|(?:\b(?:parse|convert|write|export)\b|解析|转换|导出)[^\n]{0,32}\bcsv\b"
-    ),
-    "native.json": (
-        r"\bjson\b[^\n]{0,32}(?:\b(?:format|select|keys)\b|格式化|键名|提取)"
-        r"|(?:\b(?:format|select)\b|格式化|提取)[^\n]{0,32}\bjson\b"
-    ),
-    "native.text": r"去重|行排序|字符统计|\b(?:unique_lines|sort_lines)\b",
+    "native.csv": r"\bcsv\b",
+    "native.json": r"\bjson\b",
+    "native.text": r"去重|行排序|字符统计|\b(?:unique_lines|sort_lines|deduplicate)\b",
 }
 
 
 def hint(event: dict[str, Any], home: Path) -> dict[str, Any]:
     prompt = event.get("prompt", "")
-    if not isinstance(prompt, str) or not prompt or len(prompt) > 65536:
+    if not isinstance(prompt, str) or not prompt or len(prompt) > 262144:
         return {}
-    query = prompt.casefold()
-    if _EXPLICIT_TOOL.search(query) or _CONCEPTUAL.search(query):
+    features = analyze_prompt_intent(prompt)
+    if features.explicit_tool or features.negated or features.conceptual:
         return {}
-    matches = [tool for tool, pattern in _ACTIONS.items() if re.search(pattern, query)]
+    query = prompt.strip().casefold()
+    if not evaluate_roi(features).allow_atr and not _SHORTCUT.fullmatch(query):
+        return {}
+    if (
+        features.operation_count > 1
+        and features.input_bytes
+        and features.input_bytes <= 1024
+        and "\n" not in query
+    ):
+        return {}
+    matches = [tool for tool, pattern in _ACTIONS.items() if re.search(pattern, query, re.ASCII)]
     if not matches:
         return {}
+    import sqlite3
+
     try:
-        with sqlite3.connect(
-            (home / "registry.sqlite3").resolve().as_uri() + "?mode=ro", timeout=0.1, uri=True
+        with closing(
+            sqlite3.connect(
+                (home / "registry.sqlite3").resolve().as_uri() + "?mode=ro", timeout=0.1, uri=True
+            )
         ) as db:
             rows = db.execute(
                 "SELECT t.id,t.version FROM tools t JOIN active a ON t.id=a.id AND t.version=a.version "
@@ -83,17 +93,22 @@ def main() -> int:
         response = hint(event if isinstance(event, dict) else {}, args.home)
     except (ValueError, OSError):
         response = {}
-    from atr.usage_probe import record
+    try:
+        enrolled = json.loads((args.home / "probe.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        enrolled = None
+    if isinstance(enrolled, dict) and enrolled.get("enabled") is True:
+        from atr.usage_probe import record
 
-    context = response.get("hookSpecificOutput", {}).get("additionalContext", "")
-    record(
-        args.home,
-        args.client,
-        "hook",
-        matched=bool(context),
-        context_chars=len(context),
-        duration_ms=(time.perf_counter() - started) * 1000,
-    )
+        context = response.get("hookSpecificOutput", {}).get("additionalContext", "")
+        record(
+            args.home,
+            args.client,
+            "hook",
+            matched=bool(context),
+            context_chars=len(context),
+            duration_ms=(time.perf_counter() - started) * 1000,
+        )
     sys.stdout.buffer.write((json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8"))
     return 0
 

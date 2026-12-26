@@ -45,7 +45,18 @@ from atr.revalidation import revalidate
 from atr.router import RouteModel, Router
 from atr.runtime.cancellation import Cancellation
 from atr.runtime.sandbox import DockerSandbox, Sandbox, SandboxOutcome, SandboxSpec, snapshot
-from atr.storage import Redactor, Store, digest
+from atr.security.audit_chain import AuditChain
+from atr.security.ifc import (
+    ActionKind,
+    ConfidentialityLevel,
+    IntegrityLevel,
+    SecurityLabel,
+    SinkPolicy,
+    join_labels,
+)
+from atr.security.policy_guard import KillSwitch, ProgressBreaker
+from atr.security.projection import EnhancedRedactor
+from atr.storage import Store, digest
 
 Shadow = tuple[Dependency, Program]
 
@@ -69,8 +80,14 @@ class Runtime:
         redacted_secrets = list(secrets or [])
         for adapter in (adapters or {}).values():
             redacted_secrets.extend(getattr(adapter, "secrets_for_redaction", []))
-        self.redactor = Redactor(redacted_secrets)
+        self.redactor = EnhancedRedactor(redacted_secrets)
         self.store = Store(self.home, self.redactor)
+        self.kill_switch = KillSwitch(self.store)
+        self.audit_chain = AuditChain(self.store)
+        self.sink_policy = SinkPolicy()
+        self.workflow_max_fanout = 32
+        self.workflow_max_nodes = 64
+        self.workflow_max_repeated_states = 4
         self.registry = Registry(self.store, self.policy, self.settings,
                                  self.project_key, self.environment, clock)
         self.lifecycle = Lifecycle(self.registry)
@@ -135,6 +152,9 @@ class Runtime:
         self.executor.shutdown(wait=True, cancel_futures=True)
         with self.state_condition:
             self.state_condition.wait_for(lambda: not self.owned_runs and self.active_calls == 0)
+        close_sandbox = getattr(self.sandbox, "close", None)
+        if callable(close_sandbox):
+            close_sandbox()
         self.store.close()
         with self.state_condition:
             self.closed = True
@@ -328,8 +348,8 @@ class Runtime:
             with self.state_condition:
                 if self.closing:
                     raise ATRError("runtime_closed", "runtime is closing")
+                self.kill_switch.assert_active(root_task_id=request.root_task_id)
                 rule = self.control.operation(context, request)  # type: ignore[arg-type]
-                self.lifecycle.tick()
                 run_id, previous = self._begin(request, context=context, rule=rule)
                 if previous:
                     return previous
@@ -338,6 +358,15 @@ class Runtime:
                     return ExecutionResult(run_id=run_id, mode=request.mode, tool_id=request.tool_id,
                                            version=request.version, status="running")
         except ATRError as exc:
+            if exc.code in ("emergency_stopped", "permission_denied", "operation_authority", "ifc_denied"):
+                self.audit_chain.append(
+                    root_task_id=request.root_task_id,
+                    actor="runtime.execute",
+                    action_digest=digest(canonical([request.mode, request.tool_id, request.version, request.operation_id])),
+                    decision="deny",
+                    reason_code=exc.code,
+                    timestamp=self.clock().timestamp(),
+                )
             return ExecutionResult(run_id="", mode=request.mode, status="failed",
                                    error_code=exc.code, summary=str(exc))
         return self._run(request, run_id)
@@ -351,18 +380,25 @@ class Runtime:
     def _run(self, request: ExecuteRequest, run_id: str, *, parent: str | None = None,
              review: bool = False, replay: bool = False, supplied_program: Program | None = None,
              depth: int = 0, workspace_override: Path | None = None,
-             deadline: float | None = None, shadow: Shadow | None = None) -> ExecutionResult:
+             deadline: float | None = None, shadow: Shadow | None = None,
+             input_label: SecurityLabel | None = None,
+             breaker: ProgressBreaker | None = None,
+             output_label_out: list[SecurityLabel] | None = None) -> ExecutionResult:
         try:
             return self._perform_run(request, run_id, parent=parent, review=review, replay=replay,
                 supplied_program=supplied_program, depth=depth, workspace_override=workspace_override,
-                deadline=deadline, shadow=shadow)
+                deadline=deadline, shadow=shadow, input_label=input_label, breaker=breaker,
+                output_label_out=output_label_out)
         finally:
             self._release_run(run_id)
 
     def _perform_run(self, request: ExecuteRequest, run_id: str, *, parent: str | None = None,
                      review: bool = False, replay: bool = False, supplied_program: Program | None = None,
                      depth: int = 0, workspace_override: Path | None = None,
-                     deadline: float | None = None, shadow: Shadow | None = None) -> ExecutionResult:
+                     deadline: float | None = None, shadow: Shadow | None = None,
+                     input_label: SecurityLabel | None = None,
+                     breaker: ProgressBreaker | None = None,
+                     output_label_out: list[SecurityLabel] | None = None) -> ExecutionResult:
         started = time.monotonic()
         result = ExecutionResult(run_id=run_id, mode=request.mode, tool_id=request.tool_id,
                                  version=request.version, status="running")
@@ -378,9 +414,22 @@ class Runtime:
         context = self.run_contexts[run_id]
         rule = self.run_rules[run_id]
         policy = self.policy
+        effective_label = input_label or SecurityLabel(
+            integrity=IntegrityLevel.TRUSTED_USER,
+            confidentiality=ConfidentialityLevel.PUBLIC,
+        )
+        release_id: str | None = None
         try:
             authority = self.control.authenticate(context, request.root_task_id)
+            scope = self.control.scope(context)
+            if input_label is None:
+                effective_label = SecurityLabel(
+                    integrity=IntegrityLevel.TRUSTED_USER,
+                    confidentiality=ConfidentialityLevel.PUBLIC,
+                    allowed_sinks=frozenset(scope.adapters),
+                )
             policy = self.control.scoped_policy(context)
+            self.kill_switch.assert_active(root_task_id=request.root_task_id)
             if not parent and not review:
                 self.control.operation(context, request)
             if flag.is_set():
@@ -398,6 +447,8 @@ class Runtime:
                 if accepted_run and accepted_run["version"]:
                     request = request.model_copy(update={"version": accepted_run["version"]})
                 assert request.tool_id
+                if not parent and not review and request.version:
+                    self.lifecycle.ensure_executable(request.tool_id, request.version)
                 preview, _ = self.registry.program(request.tool_id, request.version)
             self._refresh_environment(required=preview is None or preview.manifest.kind == "script")
             if request.execution_environment is not None and request.execution_environment != self.environment:
@@ -445,6 +496,28 @@ class Runtime:
             deadline = min(deadline, time.monotonic() + max(0, authority["expires"] - self.clock().timestamp()))
             side_effect = manifest.side_effect if manifest else request.side_effect
             if manifest:
+                release_id = f"{manifest.id}@{manifest.version}"
+                self.kill_switch.assert_active(
+                    root_task_id=request.root_task_id, release=release_id
+                )
+            if (
+                side_effect in ("workspace_write", "external_write")
+                or "workspace" in permissions.file_write
+            ) and effective_label.is_tainted:
+                action_kind: ActionKind = (
+                    "workspace_write"
+                    if side_effect == "workspace_write" or "workspace" in permissions.file_write
+                    else "privileged_tool"
+                )
+                decision = self.sink_policy.check_sink(
+                    effective_label,
+                    sink=manifest.id if manifest else "workspace",
+                    action_kind=action_kind,
+                    max_confidentiality=ConfidentialityLevel.SECRET,
+                )
+                if not decision.allowed:
+                    raise ATRError("ifc_denied", decision.reason_code)
+            if manifest:
                 assert program
                 if replay:
                     self._replay_dependencies(program)
@@ -483,11 +556,14 @@ class Runtime:
             if manifest and manifest.kind == "workflow":
                 assert program
                 output = self._workflow(program, request, run_id, flag, depth, review, execution_workspace,
-                                        deadline, shadow)
+                                        deadline, shadow, input_label=effective_label, breaker=breaker,
+                                        output_label_out=output_label_out)
                 outcome = SandboxOutcome("succeeded", 0, canonical(output).encode())
             elif manifest and manifest.kind in ("adapter", "model_pipeline"):
-                output = self._adapter(program, request, run_id, flag, deadline)
+                output = self._adapter(program, request, run_id, flag, deadline, input_label=effective_label)
                 outcome = SandboxOutcome("succeeded", 0, canonical(output).encode())
+                if output_label_out is not None:
+                    output_label_out.append(self._derive_manifest_output_label(effective_label, manifest, run_id))
             else:
                 argv = manifest.entrypoint if manifest else request.argv
                 assert argv is not None
@@ -496,6 +572,8 @@ class Runtime:
                     execution_workspace, permissions, limits, policy, self.settings.max_workspace_bytes,
                     self.environment if hasattr(self.sandbox, "fingerprint") and not self.environment_override else None,
                     self.settings.max_workspace_files), flag)
+                if output_label_out is not None and manifest is not None:
+                    output_label_out.append(self._derive_manifest_output_label(effective_label, manifest, run_id))
             if time.monotonic() > deadline:
                 outcome.status, outcome.error_code = "timed_out", "timed_out"
             if flag.is_set():
@@ -550,6 +628,9 @@ class Runtime:
                     if not review:
                         # Revocation and publication serialize on the control transaction.
                         with self.store.transaction():
+                            self.kill_switch.assert_active(
+                                root_task_id=request.root_task_id, release=release_id
+                            )
                             self.control.authenticate(context, request.root_task_id)
                             self.control.operation(context, request)
                             if program:
@@ -617,6 +698,19 @@ class Runtime:
                                (finished.timestamp(), row["id"], row["version"]))
                 if project_locked:
                     db.execute("DELETE FROM project_locks WHERE project=? AND run_id=?", (self.project_key, run_id))
+                self.audit_chain.append(
+                    root_task_id=request.root_task_id,
+                    span_id=run_id,
+                    parent_span_id=parent,
+                    actor=result.tool_id or request.mode,
+                    action_digest=digest(canonical([request.mode, result.tool_id, result.version, request.operation_id])),
+                    release_digest=release_id or "",
+                    taint_level=str(effective_label.integrity),
+                    decision="allow" if result.status == "succeeded" else "deny",
+                    reason_code=result.error_code or result.status,
+                    timestamp=finished.timestamp(),
+                    db=db,
+                )
             if acquired:
                 self.slots.release()
             if workspace_area:
@@ -635,7 +729,7 @@ class Runtime:
                             status=result.status, validation_status=result.validation_status,
                             duration_ms=result.duration_ms, eligible=eligible, parent_run_id=parent)
             if row and not review:
-                self.lifecycle.tick()
+                self.lifecycle.record_completion(row["id"], row["version"])
         return result
 
     @staticmethod
@@ -647,7 +741,8 @@ class Runtime:
                 raise ATRError("unsafe_retry", "side effects cannot be replayed as an automatic retry")
 
     def _adapter(self, program: Program | None, request: ExecuteRequest, run_id: str,
-                 flag: threading.Event, deadline: float) -> Any:
+                 flag: threading.Event, deadline: float, *,
+                 input_label: SecurityLabel | None = None) -> Any:
         assert program
         manifest = program.manifest
         capability = manifest.adapter
@@ -656,6 +751,16 @@ class Runtime:
             raise ATRError("adapter_unavailable", "tool requires an operator-configured network capability")
         if not set(adapter.required_secrets) <= set(manifest.permissions.secrets):
             raise ATRError("permission_denied", "tool must declare the adapter's secret capabilities")
+        release_id = f"{manifest.id}@{manifest.version}"
+        self.kill_switch.assert_active(root_task_id=request.root_task_id, release=release_id)
+        if input_label is not None:
+            ifc_decision = self.sink_policy.check_sink(
+                input_label,
+                sink=capability or "",
+                action_kind="external_egress",
+            )
+            if not ifc_decision.allowed:
+                raise ATRError("ifc_denied", ifc_decision.reason_code)
         root_run = run_id
         while True:
             parent = self.store.one("SELECT parent,operation,review_run FROM runs WHERE id=?", (root_run,))
@@ -680,6 +785,7 @@ class Runtime:
             if remaining <= 0:
                 raise ATRError("timed_out", "adapter time budget exhausted")
             self.control.authenticate(self.run_contexts[run_id], request.root_task_id)
+            self.kill_switch.assert_active(root_task_id=request.root_task_id, release=release_id)
             if flag.is_set():
                 raise ATRError("cancelled", "adapter cancelled before provider submission")
             if manifest.side_effect == "external_write":
@@ -732,17 +838,95 @@ class Runtime:
             return [Runtime._resolve(v, inputs, outputs) for v in value]
         return value
 
+    @staticmethod
+    def _derive_manifest_output_label(
+        base_label: SecurityLabel, manifest: Any, source_tag: str
+    ) -> SecurityLabel:
+        out_label = base_label
+        if manifest.kind in ("adapter", "model_pipeline") or manifest.permissions.network:
+            out_label = join_labels(
+                out_label,
+                SecurityLabel(
+                    integrity=IntegrityLevel.UNTRUSTED_EXTERNAL,
+                    confidentiality=out_label.confidentiality,
+                    provenance=frozenset({source_tag}),
+                    allowed_sinks=out_label.allowed_sinks,
+                ),
+            )
+        if manifest.permissions.file_read or manifest.permissions.secrets:
+            out_label = join_labels(
+                out_label,
+                SecurityLabel(
+                    integrity=out_label.integrity,
+                    confidentiality=(
+                        ConfidentialityLevel.SECRET
+                        if manifest.permissions.secrets
+                        else ConfidentialityLevel.CONFIDENTIAL
+                    ),
+                    provenance=frozenset({source_tag}),
+                    allowed_sinks=frozenset(),
+                ),
+            )
+        return out_label
+
+    @staticmethod
+    def _step_refs(value: Any) -> set[str]:
+        refs: set[str] = set()
+        if isinstance(value, dict):
+            if set(value) == {"$step"} and isinstance(value["$step"], str):
+                if value["$step"] == "":
+                    refs.add("*")
+                else:
+                    refs.add(value["$step"].split(".", 1)[0])
+            else:
+                for item in value.values():
+                    refs.update(Runtime._step_refs(item))
+        elif isinstance(value, list):
+            for item in value:
+                refs.update(Runtime._step_refs(item))
+        return refs
+
     def _workflow(self, program: Program, request: ExecuteRequest, run_id: str,
                   flag: threading.Event, depth: int, review: bool, workspace: Path,
-                  deadline: float, shadow: Shadow | None = None) -> Json:
+                  deadline: float, shadow: Shadow | None = None, *,
+                  input_label: SecurityLabel | None = None,
+                  breaker: ProgressBreaker | None = None,
+                  output_label_out: list[SecurityLabel] | None = None) -> Json:
         outputs: Json = {}
+        base_label = input_label or SecurityLabel(
+            integrity=IntegrityLevel.TRUSTED_USER,
+            confidentiality=ConfidentialityLevel.PUBLIC,
+            allowed_sinks=frozenset(self.control.scope(self.run_contexts[run_id]).adapters),
+        )
+        step_labels: dict[str, SecurityLabel] = {}
+        active_breaker = breaker or ProgressBreaker(
+            max_fanout=self.workflow_max_fanout,
+            max_nodes=self.workflow_max_nodes,
+            max_repeated_states=self.workflow_max_repeated_states,
+        )
         started = time.monotonic()
         for step in program.manifest.steps:
+            self.kill_switch.assert_active(
+                root_task_id=request.root_task_id,
+                release=f"{step.tool_id}@{step.version}",
+            )
             if flag.is_set():
                 raise ATRError("cancelled", "workflow cancelled")
             if time.monotonic() - started > program.manifest.runtime.timeout_seconds:
                 raise ATRError("timed_out", "workflow deadline exceeded")
             inputs = self._resolve(step.inputs, request.inputs, outputs)
+            active_breaker.record_expansion(run_id, f"{run_id}:{step.name}")
+            active_breaker.record_state({
+                "tool": step.tool_id,
+                "version": step.version,
+                "inputs": inputs,
+            })
+            refs = self._step_refs(step.inputs)
+            if "*" in refs:
+                upstream = list(step_labels.values())
+            else:
+                upstream = [step_labels[ref] for ref in refs if ref in step_labels]
+            step_input_label = join_labels(base_label, *upstream) if upstream else base_label
             replacement = (shadow[1] if shadow and (step.tool_id, step.version)
                            == (shadow[0].tool_id, shadow[0].version) else None)
             target = {"mode": "direct", "program": replacement} if replacement else {
@@ -754,12 +938,24 @@ class Runtime:
             })
             child_id, previous = self._begin(child, parent=run_id, review=review,
                                              context=self.run_contexts[run_id])
+            child_out_box: list[SecurityLabel] = []
             result = previous or self._run(child, child_id, parent=run_id, depth=depth + 1,
                 review=review, replay=replacement is not None, workspace_override=workspace,
-                deadline=deadline, shadow=shadow)
+                deadline=deadline, shadow=shadow, input_label=step_input_label,
+                breaker=active_breaker, output_label_out=child_out_box)
             if result.status != "succeeded" or result.validation_status != "passed":
                 raise ATRError("dependency_failed", "workflow step failed its execution contract")
+            child_program = replacement
+            if child_program is None:
+                child_program, _ = self.registry.program(step.tool_id, step.version)
+            child_base = child_out_box[-1] if child_out_box else step_input_label
+            step_labels[step.name] = self._derive_manifest_output_label(
+                child_base, child_program.manifest, f"step:{step.name}"
+            )
             outputs[step.name] = self.output(result)
+        if output_label_out is not None:
+            wf_out = join_labels(base_label, *step_labels.values()) if step_labels else base_label
+            output_label_out.append(wf_out)
         return outputs
 
     def output(self, result: ExecutionResult) -> Any:
@@ -974,6 +1170,7 @@ class Runtime:
         with self.activity():
             self.control.authenticate(context, intent.root_task_id)
             assert context
+            self.kill_switch.assert_active(root_task_id=intent.root_task_id)
             if self.router.model is not None:
                 previous = self.control.begin_route(context, intent)
                 if previous:

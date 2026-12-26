@@ -15,6 +15,13 @@ from atr.model_config import ModelConfig
 from atr.model_providers import ModelReply, Provider
 from atr.models import Cost, Json, Program, canonical
 from atr.runtime.native import NativeSandbox
+from atr.security.policy_guard import KillSwitch
+from atr.security.projection import EnhancedRedactor
+from atr.security.supply_chain import (
+    audit_bundle_files,
+    screen_metadata,
+    validate_namespace,
+)
 from atr.service import Runtime
 from atr.storage import Store, digest
 
@@ -75,6 +82,9 @@ class Cooperation:
             with self.runtime.activity():
                 if self.cancel.is_set():
                     return deferred("cancelled")
+                KillSwitch(self.runtime.store).assert_active(
+                    root_task_id=self.context.root_task_id
+                )
                 with self.runtime.store.transaction() as db:
                     self.runtime.control.authenticate(self.context)
                     previous = db.execute(
@@ -157,7 +167,8 @@ class Cooperation:
         if action == "ANSWER" and mode != "tool":
             answer = payload.get("answer")
             if isinstance(answer, str) and answer.strip() and len(answer.encode()) <= 65_536:
-                return {"status": "answered", "answer": self.runtime.redactor.text(answer)}
+                redactor = EnhancedRedactor(self.runtime.redactor.secrets)
+                return {"status": "answered", "answer": redactor.text(answer)}
         if action == "TOOL" and mode == "tool":
             return {"status": "candidate", "candidate": self._save_candidate(payload.get("program"))}
         return deferred("model_deferred" if action == "DEFER" else "invalid_model_decision", stages)
@@ -174,6 +185,7 @@ class Cooperation:
         if self.cancel.is_set():
             raise ATRError("cancelled", "cooperation is closing")
         try:
+            KillSwitch(runtime.store).assert_active(root_task_id=task)
             authority = runtime.control.authenticate(self.context)
             reservation = runtime.ledger.reserve(task, provider.config.max_cost_usd)
         except ATRError as exc:
@@ -221,9 +233,25 @@ class Cooperation:
                     or manifest.environment or manifest.dependencies
                     or manifest.steps or manifest.checks or program.binary_files):
                 raise ValueError("proposal contains untrusted admission fields")
-            NativeSandbox().approve(program)
+            validate_namespace(manifest.id, publisher_id="model_proposal")
+            desc_check = screen_metadata(manifest.description, field_name="description")
+            if not desc_check.safe:
+                raise ValueError(
+                    f"proposal description rejected: {', '.join(desc_check.findings)}"
+                )
+            for meta_field, items in (("aliases", manifest.aliases), ("tags", manifest.tags)):
+                for item in items:
+                    if not screen_metadata(item, field_name=meta_field).safe:
+                        raise ValueError(f"proposal {meta_field} rejected by metadata screening")
+            NativeSandbox(use_pool=False).approve(program)
+            ast_result = audit_bundle_files(program.files)
+            if not ast_result.allowed:
+                raise ValueError(
+                    f"proposal AST rejected: {', '.join(ast_result.findings)}"
+                )
             body = canonical(program)
-            if self.runtime.redactor.text(body) != body:
+            enhanced_redactor = EnhancedRedactor(self.runtime.redactor.secrets)
+            if self.runtime.redactor.text(body) != body or enhanced_redactor.text(body) != body:
                 raise ValueError("proposal contains restricted data")
         except (ATRError, ValueError) as exc:
             raise ATRError("candidate_policy", "model program does not meet the pure tool contract") from exc

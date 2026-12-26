@@ -17,11 +17,21 @@ from typing import Any
 from uuid import uuid4
 
 from atr.errors import ATRError
-from atr.models import Artifact, Event, canonical
+from atr.models import Artifact, Event, Program, canonical
 
 
 def digest(value: bytes | str) -> str:
     return hashlib.sha256(value.encode() if isinstance(value, str) else value).hexdigest()
+
+
+def program_signature(program_json: str) -> str:
+    """Compute the registry identity from a serialized, canonical program."""
+    data = json.loads(program_json)
+    manifest = data["manifest"]
+    for key in ("id", "version", "description", "aliases", "tags", "checks"):
+        manifest.pop(key, None)
+    return digest(canonical({"manifest": manifest, "files": data.get("files", {}),
+                             "binary_files": data.get("binary_files", {})}))
 
 
 class Redactor:
@@ -62,6 +72,7 @@ class Store:
         self.objects = self.home / "objects"
         self.objects.mkdir(exist_ok=True)
         self.redactor = redactor
+        self._skill_pin_token: str = uuid4().hex
         self.lock = threading.RLock()
         self.db = sqlite3.connect(self.home / "registry.sqlite3", timeout=30,
                                   check_same_thread=False, isolation_level=None)
@@ -69,13 +80,26 @@ class Store:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("PRAGMA busy_timeout=30000")
-        version = self.db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1, 2, 3, 4):
+        self.db.execute("PRAGMA synchronous=FULL")
+        self.db.execute("PRAGMA temp_store=MEMORY")
+        self.db.execute("PRAGMA cache_size=-16000")
+        try:
+            with self.transaction() as db:
+                self._initialize(db)
+        except BaseException:
             self.db.close()
+            raise
+
+    def _initialize(self, db: sqlite3.Connection) -> None:
+        # Read the version under the writer lock, including concurrent first opens.
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version not in (0, 1, 2, 3, 4, 5):
             raise ATRError("schema_version", "unsupported metadata schema version")
         if version == 1:
-            self.db.execute("ALTER TABLE runs ADD COLUMN dynamic INTEGER NOT NULL DEFAULT 0")
-        self.db.executescript("""
+            db.execute("ALTER TABLE runs ADD COLUMN dynamic INTEGER NOT NULL DEFAULT 0")
+        # executescript implicitly commits a pending transaction. This static DDL
+        # has no embedded semicolons or triggers, so execute each statement directly.
+        schema = """
         CREATE TABLE IF NOT EXISTS host_skill_versions (
           id TEXT NOT NULL, version TEXT NOT NULL, content TEXT NOT NULL,
           PRIMARY KEY(id,version));
@@ -83,7 +107,7 @@ class Store:
           id TEXT NOT NULL, version TEXT NOT NULL, program_ref TEXT NOT NULL,
           manifest TEXT NOT NULL, state TEXT NOT NULL, reviewed INTEGER NOT NULL DEFAULT 0,
           review TEXT, created REAL NOT NULL, window_start REAL NOT NULL, archived REAL,
-          last_used REAL, epoch INTEGER NOT NULL DEFAULT 0,
+          last_used REAL, epoch INTEGER NOT NULL DEFAULT 0, signature TEXT,
           PRIMARY KEY(id,version));
         CREATE TABLE IF NOT EXISTS active (id TEXT PRIMARY KEY, version TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS candidates (
@@ -217,11 +241,34 @@ class Store:
         CREATE TABLE IF NOT EXISTS evolution_diagnostics (
           task TEXT NOT NULL, round_id TEXT NOT NULL, repair_round TEXT NOT NULL,
           evidence TEXT NOT NULL, PRIMARY KEY(task,round_id,repair_round));
-        PRAGMA user_version=4;
-        """)
+        CREATE INDEX IF NOT EXISTS runs_task_finished ON runs(task, finished);
+        CREATE INDEX IF NOT EXISTS runs_parent ON runs(parent);
+        CREATE INDEX IF NOT EXISTS runs_finished ON runs(finished);
+        CREATE INDEX IF NOT EXISTS events_kind_task_run ON events(kind, task, run_id);
+        CREATE INDEX IF NOT EXISTS events_timestamp_id ON events(timestamp, id);
+        CREATE INDEX IF NOT EXISTS costs_task ON costs(task);
+        CREATE INDEX IF NOT EXISTS costs_timestamp ON costs(timestamp);
+        CREATE INDEX IF NOT EXISTS dependencies_child ON dependencies(child_id, child_version);
+        CREATE INDEX IF NOT EXISTS budget_charges_task_amount ON budget_charges(task, amount);
+        CREATE INDEX IF NOT EXISTS artifacts_created ON artifacts(created);
+        CREATE INDEX IF NOT EXISTS candidates_expiry ON candidates(expires) WHERE state!='deleted';
+        CREATE INDEX IF NOT EXISTS checkpoint_readers_expiry ON checkpoint_readers(expires);
+        """
+        for statement in schema.split(";"):
+            if statement.strip():
+                db.execute(statement)
+        if "signature" not in {r["name"] for r in db.execute("PRAGMA table_info(tools)")}:
+            db.execute("ALTER TABLE tools ADD COLUMN signature TEXT")
+        if version < 5:
+            for row in db.execute("SELECT rowid,program_ref FROM tools WHERE state!='deleted'"):
+                program = Program.model_validate_json(self.get(row["program_ref"]))
+                db.execute("UPDATE tools SET signature=? WHERE rowid=?",
+                           (program_signature(canonical(program)), row["rowid"]))
+        db.execute("CREATE INDEX IF NOT EXISTS tools_signature_live "
+                   "ON tools(signature) WHERE state!='deleted'")
         # Retained historical receipts initialize budget tombstones once. These
         # counters are control metadata and never expire with diagnostic logs.
-        with self.transaction() as db:
+        if version < 5:
             for row in db.execute("SELECT c.* FROM costs c LEFT JOIN budget_charges b ON c.id=b.id "
                                   "WHERE b.id IS NULL").fetchall():
                 identity = digest(canonical({"task": row["task"], "run_id": row["run_id"],
@@ -229,6 +276,22 @@ class Store:
                 amount = (row["amount"] or 0) if row["currency"] == "USD" else 0
                 db.execute("INSERT INTO budget_charges VALUES (?,?,?,?)",
                            (row["id"], row["task"], amount, identity))
+
+            db.execute("PRAGMA user_version=5")
+
+    @contextmanager
+    def read_transaction(self) -> Iterator[sqlite3.Connection]:
+        """Consistent snapshot without a writer reservation on the WAL."""
+        with self.lock:
+            if self.db.in_transaction:
+                raise sqlite3.OperationalError("cannot nest read transactions")
+            self.db.execute("PRAGMA query_only=ON")
+            try:
+                self.db.execute("BEGIN")
+                yield self.db
+            finally:
+                self.db.rollback()
+                self.db.execute("PRAGMA query_only=OFF")
 
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:
@@ -246,8 +309,9 @@ class Store:
             return [dict(r) for r in self.db.execute(sql, params)]
 
     def one(self, sql: str, params: tuple[Any, ...] = ()) -> dict[str, Any] | None:
-        rows = self.rows(sql, params)
-        return rows[0] if rows else None
+        with self.lock:
+            row = self.db.execute(sql, params).fetchone()
+            return dict(row) if row is not None else None
 
     def put(self, content: bytes) -> str:
         key = digest(content)

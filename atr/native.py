@@ -33,10 +33,17 @@ from atr.models import (
     Settings,
     canonical,
 )
+from atr.native_operators import high_roi_builtins
 from atr.native_tools import COMPACT_WORKFLOW, builtins, compact_workflow
 from atr.policy import Policy
 from atr.runtime.native import NativeSandbox
 from atr.runtime.sandbox import SandboxSpec
+from atr.security.policy_guard import KillSwitch
+from atr.security.supply_chain import (
+    audit_bundle_files,
+    screen_metadata,
+    validate_namespace,
+)
 from atr.service import Runtime
 from atr.skills import Catalog, Skill
 from atr.storage import digest
@@ -100,16 +107,7 @@ class NativeSession:
             self.model_error = exc.code
             models = None
         self.models = models
-        self.runtime = Runtime(
-            home=self.home,
-            workspace=workspace,
-            sandbox=self.sandbox,
-            settings=Settings(max_task_cost=models.max_task_cost if models else 0,
-                              max_total_cost=models.max_total_cost if models else 0),
-            environment=self.sandbox.fingerprint(),
-            project_key=self.project_key,
-        )
-        self.entries = builtins()
+        self.entries = [*builtins(), *high_roi_builtins()]
         custom = self.home / "native-tools.json"
         if custom.exists():
             for entry in json.loads(custom.read_text(encoding="utf-8")):
@@ -122,6 +120,18 @@ class NativeSession:
                 )
         workflow = compact_workflow()
         self.entries.append(workflow)
+        self.runtime = Runtime(
+            home=self.home,
+            workspace=workspace,
+            sandbox=self.sandbox,
+            settings=Settings(
+                max_task_cost=models.max_task_cost if models else 0,
+                max_total_cost=models.max_total_cost if models else 0,
+                max_creations_per_task=max(16, len(self.entries) + 2),
+            ),
+            environment=self.sandbox.fingerprint(),
+            project_key=self.project_key,
+        )
         self.rules: dict[str, tuple[str, BehaviorRule]] = {}
         self.package_cases: dict[str, BehaviorRule] | None = None
         setup = self.runtime.control.issue_task(
@@ -130,7 +140,7 @@ class NativeSession:
                               for p, _, _ in self.entries if p is not workflow[0]}
             ),
             max_calls=10000,
-            max_creations=8,
+            max_creations=max(8, len(self.entries)),
         )
         setup_tasks = [setup]
         try:
@@ -201,6 +211,7 @@ class NativeSession:
             self.cooperation = Cooperation(self.runtime, self.context, models, self.search)
         except BaseException:
             self.runtime.close()
+            self.sandbox.close()
             raise
         finally:
             if not self.runtime.closed:
@@ -223,6 +234,7 @@ class NativeSession:
                     raise
             finally:
                 self.runtime.close()
+                self.sandbox.close()
 
     def assist(self, query: str, business_key: str, mode: Mode) -> dict[str, Any]:
         if self.model_error:
@@ -270,10 +282,10 @@ class NativeSession:
 
     def _skills(self, deliverable: str, input_kinds: list[str] | None) -> tuple[Catalog, list[Skill]]:
         self.runtime.control.consume_call(self.context)
-        catalog = Catalog.read(self.home)
+        catalog, catalog_digest = Catalog.read_cached(self.home)
         if self.package:
             return catalog, []
-        catalog.pin(self.runtime.store)
+        catalog.pin(self.runtime.store, catalog_digest=catalog_digest)
         tools = {}
         for tool, (version, _) in self.rules.items():
             try:
@@ -298,6 +310,7 @@ class NativeSession:
     def route_skill(
         self, query: str, business_key: str, *, deliverable: str, input_kinds: list[str],
     ) -> Json:
+        KillSwitch(self.runtime.store).assert_active(root_task_id=self.context.root_task_id)
         catalog, eligible = self._skills(deliverable, None)
         supplied = set(input_kinds)
         matches = catalog.search(query, [skill for skill in eligible if supplied.issuperset(skill.requires)])
@@ -388,6 +401,35 @@ class NativeSession:
         selected = next((skill for skill in matches if skill.id == decision.selected), None)
         return outcome(decision, selected, question if decision.decision == "DEFER" else None)
 
+    def resolve_skill(
+        self, query: str, business_key: str, *, deliverable: str, input_kinds: list[str],
+    ) -> Json:
+        """Single-round-trip route + pinned load for managed skills."""
+        KillSwitch(self.runtime.store).assert_active(root_task_id=self.context.root_task_id)
+        route = self.route_skill(
+            query, business_key, deliverable=deliverable, input_kinds=input_kinds
+        )
+        if route["decision"] != "REUSE":
+            return route
+        loaded = self.load_skill(
+            route["selected"], route["version"],
+            deliverable=deliverable, input_kinds=input_kinds,
+        )
+        if not loaded or not loaded.get("body"):
+            return {
+                "decision": "DEFER",
+                "reason": "skill_unavailable",
+                "cost_status": route["cost_status"],
+            }
+        return {
+            "decision": "REUSE",
+            "id": loaded["id"],
+            "version": loaded["version"],
+            "body": loaded["body"],
+            "references": loaded["references"],
+            "cost_status": route["cost_status"],
+        }
+
     def load_skill(self, skill_id: str, version: str, *, deliverable: str, input_kinds: list[str],
                    reference: str | None = None) -> Json | None:
         _, eligible = self._skills(deliverable, input_kinds)
@@ -417,6 +459,7 @@ class NativeSession:
     def run(self, tool_id: str, inputs: dict[str, Any], business_key: str, *,
             version: str | None = None, receipt_budget_bytes: int | None = None) -> dict[str, Any]:
         try:
+            KillSwitch(self.runtime.store).assert_active(root_task_id=self.context.root_task_id)
             authority = self.runtime.control.authenticate(self.context)
             if tool_id not in self.rules:
                 raise ATRError(
@@ -425,6 +468,10 @@ class NativeSession:
             if len(canonical(inputs).encode("utf-8")) > 131072:
                 raise ATRError("input_limit", "native inline input exceeds 128 KiB")
             bound_version, rule = self.rules[tool_id]
+            KillSwitch(self.runtime.store).assert_active(
+                root_task_id=self.context.root_task_id,
+                release=f"{tool_id}@{bound_version}",
+            )
             if version is not None and version != bound_version:
                 raise ATRError("native_version_not_approved", "requested version is not pinned")
             if self.package_cases is not None:
@@ -501,13 +548,26 @@ class NativeSession:
         if result.status == "succeeded" and not unknown:
             output = self.runtime.output(result)
             value = {"rows": output["parse"]["value"], "selected": output["select"]["value"]}
-            data = canonical(self.runtime.redactor.data(value)).encode("utf-8")
+            redacted = self.runtime.redactor.data(value)
+            data = canonical(redacted).encode("utf-8")
             artifact_ref = self.runtime.store.artifact(
                 result.run_id, "compact-output", data, self.runtime.clock(),
             ).ref
-            preview = data if len(data) <= budget else canonical({
-                "row_count": len(value["rows"]),
-            }).encode("utf-8")
+            if len(data) <= budget:
+                preview = data
+            else:
+                answer_with_count = canonical({
+                    "selected": redacted["selected"],
+                    "row_count": len(redacted["rows"]),
+                }).encode("utf-8")
+                answer_only = canonical({"selected": redacted["selected"]}).encode("utf-8")
+                if len(answer_with_count) <= budget:
+                    preview = answer_with_count
+                elif len(answer_only) <= budget:
+                    preview = answer_only
+                else:
+                    # Selected value itself exceeds budget; keep raw payload in artifact_ref only.
+                    preview = canonical({"row_count": len(redacted["rows"])}).encode("utf-8")
             if len(preview) <= budget:
                 summary = preview.decode("utf-8")
         return record(3, "result", {
@@ -546,7 +606,24 @@ def _register(home: Path, entry: dict[str, Any]) -> None:
     program = Program.model_validate(entry["program"])
     if program.manifest.id.startswith("native.") or program.manifest.scope != "global":
         raise ATRError("native_policy", "custom tools need a non-native ID and global scope")
-    NativeSandbox().approve(program)
+    try:
+        validate_namespace(program.manifest.id, "operator")
+    except ATRError as exc:
+        raise ATRError("native_policy", str(exc)) from exc
+    meta_check = screen_metadata(program.manifest.description, field_name="description")
+    if not meta_check.safe:
+        raise ATRError("native_policy", "tool description failed metadata security screening")
+    for field_name, values in (("alias", program.manifest.aliases), ("tag", program.manifest.tags)):
+        for item in values:
+            if not screen_metadata(item, field_name=field_name).safe:
+                raise ATRError("native_policy", f"tool {field_name} failed metadata security screening")
+    NativeSandbox(use_pool=False).approve(program)
+    ast_check = audit_bundle_files(program.files)
+    if not ast_check.allowed:
+        raise ATRError(
+            "native_policy",
+            "custom native tool failed pure-Python AST admission: " + "; ".join(ast_check.findings),
+        )
     cases = [TrustedCase.model_validate(case) for case in entry["cases"]]
     if not 1 <= len(cases) <= 64:
         raise ATRError("native_acceptance", "one to 64 independent operator cases required")
@@ -558,35 +635,38 @@ def _register(home: Path, entry: dict[str, Any]) -> None:
     ):
         raise ATRError("native_policy", "native tools cannot publish files or call adapters")
     # Validate independently supplied examples before altering the active allowlist.
-    runner = NativeSandbox()
+    runner = NativeSandbox(use_pool=False)
     runner.approve(program)
-    with tempfile.TemporaryDirectory(prefix="atr-native-acceptance-") as temporary:
-        for case in cases:
-            try:
-                Draft202012Validator(program.manifest.input_schema).validate(case.inputs)
-                outcome = runner.run(
-                    SandboxSpec(
-                        program.manifest.entrypoint,
-                        canonical(case.inputs).encode(),
-                        program.sandbox_files(),
-                        Path(temporary),
-                        program.manifest.permissions,
-                        program.manifest.runtime,
-                        Policy(),
-                        65536,
-                    ),
-                    threading.Event(),
-                )
-                if outcome.status != "succeeded":
-                    raise ValueError("execution failed")
-                Draft202012Validator(program.manifest.output_schema).validate(
-                    json.loads(outcome.stdout)
-                )
-                case.rule.validate_output(outcome.stdout)
-            except Exception as exc:
-                raise ATRError(
-                    "native_acceptance", "operator acceptance failed; allowlist unchanged"
-                ) from exc
+    try:
+        with tempfile.TemporaryDirectory(prefix="atr-native-acceptance-") as temporary:
+            for case in cases:
+                try:
+                    Draft202012Validator(program.manifest.input_schema).validate(case.inputs)
+                    outcome = runner.run(
+                        SandboxSpec(
+                            program.manifest.entrypoint,
+                            canonical(case.inputs).encode(),
+                            program.sandbox_files(),
+                            Path(temporary),
+                            program.manifest.permissions,
+                            program.manifest.runtime,
+                            Policy(),
+                            65536,
+                        ),
+                        threading.Event(),
+                    )
+                    if outcome.status != "succeeded":
+                        raise ValueError("execution failed")
+                    Draft202012Validator(program.manifest.output_schema).validate(
+                        json.loads(outcome.stdout)
+                    )
+                    case.rule.validate_output(outcome.stdout)
+                except Exception as exc:
+                    raise ATRError(
+                        "native_acceptance", "operator acceptance failed; allowlist unchanged"
+                    ) from exc
+    finally:
+        runner.close()
     home.mkdir(parents=True, exist_ok=True)
     path = home / "native-tools.json"
     previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []

@@ -8,18 +8,29 @@ from __future__ import annotations
 
 import ctypes
 import os
-import signal
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+import weakref
 from pathlib import Path
-from typing import Any, Literal
+from types import TracebackType
+from typing import Any, Literal, Self
 
 from atr.errors import ATRError
 from atr.models import Program
 from atr.runtime.sandbox import SandboxOutcome, SandboxSpec
+from atr.runtime.worker_pool import WarmWorkerPool, files_digest, interpreter, terminate_process
+
+try:
+    from atr.runtime.windows_job import JobLimits, attach_windows_job
+except ImportError as exc:
+    if exc.name != "atr.runtime.windows_job":
+        raise
+    _legacy = True
+else:
+    _legacy = False
 
 
 def _job(process: subprocess.Popen[bytes]) -> tuple[Any, Any] | None:
@@ -87,8 +98,26 @@ def _job(process: subprocess.Popen[bytes]) -> tuple[Any, Any] | None:
 
 
 class NativeSandbox:
-    def __init__(self) -> None:
-        self.approved: list[tuple[list[str], dict[str, bytes]]] = []
+    def __init__(self, use_pool: bool = True, *, pool: WarmWorkerPool | None = None) -> None:
+        self.approved: dict[tuple[tuple[str, ...], str], bool] = {}
+        self.pool = (pool or WarmWorkerPool()) if use_pool else None
+        self._closed = threading.Event()
+        self._finalizer = weakref.finalize(self, self.pool.close) if self.pool else None
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, exc_type: type[BaseException] | None,
+                 exc: BaseException | None, tb: TracebackType | None) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self._closed.set()
+        if self._finalizer:
+            self._finalizer()
+
+    def pool_eligible(self, spec: SandboxSpec) -> bool:
+        return self.approved.get((tuple(spec.argv), files_digest(spec.files)), False)
 
     @staticmethod
     def fingerprint() -> str:
@@ -111,10 +140,12 @@ class NativeSandbox:
             raise ATRError(
                 "native_policy", "native tools must be pure stdlib Python main.py bundles"
             )
-        self.approved.append((manifest.entrypoint, program.sandbox_files()))
+        key = tuple(manifest.entrypoint), files_digest(program.sandbox_files())
+        self.approved[key] = self.pool is not None and self.pool.approve(program, self.fingerprint())
 
     def run(self, spec: SandboxSpec, cancel: threading.Event) -> SandboxOutcome:
-        if not any(spec.argv == argv and spec.files == files for argv, files in self.approved):
+        eligible = self.approved.get((tuple(spec.argv), files_digest(spec.files)))
+        if eligible is None:
             raise ATRError(
                 "native_not_approved", "operator has not approved this exact native bundle"
             )
@@ -130,8 +161,10 @@ class NativeSandbox:
                 "native_policy",
                 "native integration does not grant filesystem or network operations",
             )
-        if cancel.is_set():
+        if cancel.is_set() or self._closed.is_set():
             return SandboxOutcome("cancelled", error_code="cancelled")
+        if eligible and self.pool:
+            return self.pool.run(spec, cancel, self.fingerprint())
         with tempfile.TemporaryDirectory(prefix="atr-native-") as temporary:
             base = Path(temporary)
             for name, content in spec.files.items():
@@ -142,7 +175,7 @@ class NativeSandbox:
             env = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR") if key in os.environ}
             env.update(TEMP=temporary, TMP=temporary, TMPDIR=temporary)
             process = subprocess.Popen(
-                [sys.executable, "-I", "-S", "-X", "utf8", "-u", str(base / "main.py")],
+                [interpreter(), "-I", "-S", "-X", "utf8", "-u", "-B", str(base / "main.py")],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
@@ -151,7 +184,20 @@ class NativeSandbox:
                 start_new_session=os.name != "nt",
                 creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
             )
-            job = _job(process)
+            job: Any
+            if _legacy:
+                job = _job(process)
+            else:
+                memory = spec.limits.memory_mb << 20
+                job = attach_windows_job(
+                    process,
+                    JobLimits(
+                        memory_bytes=memory,
+                        job_memory_bytes=memory,
+                        active_process_limit=1,
+                        cpu_time_seconds=max(float(spec.limits.timeout_seconds), 1.0),
+                    ),
+                )
             chunks: list[bytearray] = [bytearray(), bytearray()]
             lock, exceeded = threading.Lock(), threading.Event()
 
@@ -189,7 +235,7 @@ class NativeSandbox:
                 for thread in threads:
                     thread.start()
                 while process.poll() is None:
-                    if cancel.is_set():
+                    if cancel.is_set() or self._closed.is_set():
                         status, error = "cancelled", "cancelled"
                         break
                     if exceeded.is_set():
@@ -200,16 +246,7 @@ class NativeSandbox:
                         break
                     cancel.wait(0.01)
             finally:
-                if job:
-                    kernel, handle = job
-                    kernel.TerminateJobObject(handle, 1)
-                    kernel.CloseHandle(handle)
-                else:
-                    try:
-                        os.killpg(process.pid, signal.SIGKILL)  # type: ignore[attr-defined]
-                    except ProcessLookupError:
-                        pass
-                process.wait()
+                terminate_process(process, job)
                 for thread in threads:
                     if thread.ident is not None:
                         thread.join()

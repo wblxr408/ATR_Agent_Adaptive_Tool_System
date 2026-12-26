@@ -16,6 +16,8 @@ from atr.errors import ATRError
 from atr.evals import ReplayPair, decide_replay
 from atr.evolution_policy import AdaptiveEdits, review_requirements
 from atr.models import Contract, Dependency, ExecutionResult, Json, Program, ReviewReport, canonical
+from atr.rsi.contracts import AuditGateResult
+from atr.rsi.integrity import evaluate_audit_gate
 from atr.service import Runtime, Shadow
 from atr.storage import digest
 
@@ -330,6 +332,9 @@ class Evolution:
 
     def reproduce_issue(self, issue: str, case_id: str) -> str:
         """Create host-owned evidence from a failing development case."""
+        return self._reproduce_trial(issue, case_id).run_id
+
+    def _reproduce_trial(self, issue: str, case_id: str) -> Trial:
         self._round_key(issue)
         self._check_contract()
         case = self.cases.get(case_id)
@@ -357,10 +362,11 @@ class Evolution:
             )
         if not current or current["run_id"] != trial.run_id:
             self.observe_issue(issue, impact=3, reproducible=True, evidence_run_id=trial.run_id)
-        return trial.run_id
+        return trial
 
     def propose_confirmed(
         self, round_id: str, request: Json, proposal: Proposal, *, hypothesis: str = "primary",
+        require_audit_exposure: bool = False,
     ) -> Json:
         payload = validate(4, "request", request)["payload"]
         if not hypothesis or len(hypothesis) > 80 or (
@@ -368,6 +374,8 @@ class Evolution:
         ):
             raise ATRError("branch_hypothesis", "an alternative needs its own host hypothesis")
         admission = {"request": payload, "hypothesis": hypothesis}
+        if require_audit_exposure:
+            admission["require_audit_exposure"] = True
         self.begin(round_id, payload["issue_id"], proposal, admission=admission)
         saved = EvolutionRound.model_validate_json(self._row(round_id)["request"])
         changes = sorted(
@@ -475,14 +483,27 @@ class Evolution:
         runtime = self.runtime
         result = runtime.replay_workflow(program, case.case.inputs, context=self.context,
                                          operation_id=operation, shadow=shadow)
-        rows = {row["operation"]: row for row in runtime.store.rows(
-            "SELECT operation,result FROM runs WHERE parent=?", (result.run_id,))}
+        descendants = runtime.store.rows(
+            """WITH RECURSIVE descendants(id) AS (
+                   SELECT id FROM runs WHERE parent=?
+                   UNION SELECT r.id FROM runs r JOIN descendants d ON r.parent=d.id
+               ) SELECT r.parent,r.operation,r.result FROM runs r
+                 JOIN descendants d ON r.id=d.id WHERE r.id<>?""", (result.run_id, result.run_id))
+        rows = {row["operation"]: row for row in descendants if row["parent"] == result.run_id}
         outputs: Json = {}
         trace: list[Json] = []
         error = result.error_code
         violation = require_pure_effects and any(
             artifact.name not in {"stdout", "stderr"} for artifact in result.artifacts
         )
+        for nested in descendants:
+            if nested["parent"] == result.run_id:
+                continue
+            child = ExecutionResult.model_validate_json(nested["result"])
+            violation |= child.error_code in {"permission_denied", "permission_escalation"}
+            violation |= require_pure_effects and any(
+                artifact.name not in {"stdout", "stderr"} for artifact in child.artifacts
+            )
         for step in program.manifest.steps:
             row = rows.get(f"{result.run_id}:{step.name}")
             if not row:
@@ -520,7 +541,7 @@ class Evolution:
             passed = None
         else:
             passed = result.status == "succeeded" and accepts(case.case.rule, runtime.output(result), {})
-        return Trial(run_id=result.run_id, success=passed, error=error, calls=len(rows) + 1,
+        return Trial(run_id=result.run_id, success=passed, error=error, calls=len(descendants) + 1,
                      duration_ms=result.duration_ms, trace=trace, unauthorized_effect=violation)
 
     def sample(self, round_id: str, case_id: str, arm: Arm) -> Trial:
@@ -575,19 +596,27 @@ class Evolution:
             after, case, f"evolve:{round_id}:cap05-candidate:{case.id}",
             shadow=shadow, require_pure_effects=True,
         )
-        if shadow and candidate.success is not None and not self.runtime.store.one(
-            """WITH RECURSIVE children(id) AS (
-                   SELECT id FROM runs WHERE parent=?
-                   UNION ALL SELECT r.id FROM runs r JOIN children c ON r.parent=c.id
-               ) SELECT r.id FROM runs r JOIN children c ON r.id=c.id
-                 WHERE r.tool_id=? AND r.version=? AND r.finished IS NOT NULL LIMIT 1""",
-            (candidate.run_id, self.tool, saved.candidate.manifest.version),
-        ):
+        if shadow and not self._ran_descendant(candidate.run_id, saved.candidate.manifest.version):
             candidate.success = None
         return baseline, candidate
 
-    def evaluate_independent(self, request: Json) -> Json:
-        """Return aggregate eligibility without passing independent answers to the proposer."""
+    def _ran_descendant(self, run_id: str, version: str) -> bool:
+        return bool(self.runtime.store.one(
+            """WITH RECURSIVE children(id) AS (
+                   SELECT id FROM runs WHERE parent=?
+                   UNION SELECT r.id FROM runs r JOIN children c ON r.parent=c.id
+               ) SELECT r.id FROM runs r JOIN children c ON r.id=c.id
+                 WHERE r.tool_id=? AND r.version=? AND r.finished IS NOT NULL LIMIT 1""",
+            (run_id, self.tool, version),
+        ))
+
+    def evaluate_independent(self, request: Json, *, require_audit_exposure: bool = False) -> Json:
+        """Return the unchanged ATR-05 envelope, keeping individual audit answers private."""
+        return self._evaluate_independent(request, require_audit_exposure=require_audit_exposure)[0]
+
+    def _evaluate_independent(
+        self, request: Json, *, require_audit_exposure: bool,
+    ) -> tuple[Json, AuditGateResult]:
         payload = validate(5, "request", request)["payload"]
         round_id = payload["candidate_ref"]
         saved = EvolutionRound.model_validate_json(self._row(round_id)["request"])
@@ -598,9 +627,17 @@ class Evolution:
             raise ATRError("evolution_policy", "evaluation must use the frozen host policy and root")
         cases = self._independent_cases(payload["pools"])
         comparable = self._configuration(saved.baseline) == saved.configuration
+        pairs, trace = self._paired_evidence(saved, round_id, cases if comparable else None)
+        require_audit_exposure |= bool(saved.admission and saved.admission.get("require_audit_exposure"))
+        return self._independent_decision(payload, saved, cases, comparable, pairs, trace,
+                                          require_audit_exposure)
+
+    def _paired_evidence(
+        self, saved: EvolutionRound, round_id: str, cases: list[ReplayCase] | None,
+    ) -> tuple[list[ReplayPair], list[Json]]:
         pairs: list[ReplayPair] = []
         trace: list[Json] = []
-        if cases and saved.candidate and comparable:
+        if cases and saved.candidate:
             for case in cases:
                 try:
                     baseline, candidate = self._independent_trials(saved, case, round_id)
@@ -618,7 +655,15 @@ class Evolution:
                     unauthorized_effect=baseline.unauthorized_effect or candidate.unauthorized_effect,
                 ))
                 trace.append({"case": case.id, "pool": case.pool,
-                              "baseline": baseline.run_id, "candidate": candidate.run_id})
+                              "baseline": baseline.run_id, "candidate": candidate.run_id,
+                              "candidate_ms": candidate.duration_ms})
+        return pairs, trace
+
+    def _independent_decision(
+        self, payload: Json, saved: EvolutionRound, cases: list[ReplayCase] | None,
+        comparable: bool, pairs: list[ReplayPair], trace: list[Json], require_audit_exposure: bool,
+    ) -> tuple[Json, AuditGateResult]:
+        round_id = payload["candidate_ref"]
         unscored = sum(pair.delta is None for pair in pairs) + max(
             0, sum(len(pool) for pool in payload["pools"].values()) - len(pairs),
         )
@@ -637,6 +682,17 @@ class Evolution:
             decision = "eligible"
         else:
             decision = "rejected"
+        gate = evaluate_audit_gate(
+            pairs, {case.id: case.pool for case in self.cases.values()},
+            change_kind="repair" if repaired or regressed else "cost_only",
+            min_calls_saved=self.contract.min_calls_saved,
+        )
+        if require_audit_exposure and decision == "eligible":
+            decision = gate.decision
+            if saved.admission and saved.admission.get("require_audit_exposure"):
+                targets = saved.admission["request"]["development_refs"]
+                if not any(p.case in targets and p.delta == 1 for p in pairs):
+                    decision = "hold"
         result = record(5, "result", {
             "decision": decision, "candidate_ref": round_id,
             "retained_success": sum(p.baseline is True and p.candidate is True for p in pairs),
@@ -648,9 +704,48 @@ class Evolution:
             "aux_metric_met": aux, "quality_improved": net > 0 if net is not None else None,
             "report_ref": f"round/{round_id}/cap05/{uuid4().hex}",
         })
+        self._independent_feedback(round_id, saved, result["payload"], pairs, trace, gate)
         self.runtime.store.emit("evolution_independent_evaluation", self.runtime.clock(),
-                                task=self.context.root_task_id, result=result, run_refs=trace)
-        return result
+                                task=self.context.root_task_id, result=result, run_refs=trace,
+                                audit_gate=gate.model_dump(mode="json"))
+        return result, gate
+
+    def _independent_feedback(
+        self, round_id: str, saved: EvolutionRound, summary: Json, pairs: list[ReplayPair],
+        trace: list[Json], gate: AuditGateResult,
+    ) -> None:
+        # Search sees only public pools. The release proof remains a separate ATR-07 event.
+        public = {c.id for c in self.cases.values() if c.pool in {"development", "regression"}}
+        visible = [p for p in pairs if p.case in public]
+        decision = {"eligible": "accepted", "hold": "deferred", "rejected": "rejected"}[
+            summary["decision"]]
+        reason = "paired_improvement" if decision == "accepted" else (
+            gate.reason if gate.decision != "eligible" else "no_paired_improvement")
+        changes = self._changed_steps(saved)
+        deltas = {p.case: p.delta for p in visible}
+        if summary["unscored"]:
+            deltas["$unscored"] = None
+        report = {
+            "round": round_id, "tool": self.tool, "contract": self.contract.version,
+            "parent": saved.parent, "decision": decision, "reason": reason,
+            "editing": {**saved.editing, "operations": len(changes)},
+            "classification": {p.case: p.classification for p in visible}, "deltas": deltas,
+            "independent": summary, "audit_gate": gate.model_dump(mode="json"),
+        }
+        with self.runtime.store.transaction() as db:
+            self._check_contract()
+            written = db.execute(
+                "UPDATE evolution_rounds SET report=? WHERE task=? AND id=? AND project=? "
+                "AND tool=? AND report IS NULL", (canonical(report), *self._round_key(round_id)),
+            ).rowcount
+            if written and saved.candidate:
+                failed = {p.case for p in visible if p.baseline is False}
+                self._record_issue(db, saved.issue, {
+                    "round": round_id, "version": saved.candidate.manifest.version,
+                    "task": self.context.root_task_id, "decision": decision, "reason": reason,
+                    "classification": report["classification"], "patch": changes,
+                    "run_id": next((r["baseline"] for r in trace if r["case"] in failed), None),
+                })
 
     def evaluate(self, round_id: str) -> Json:
         row = self._row(round_id)
@@ -1005,7 +1100,47 @@ class Evolution:
                 raise ATRError("transition_binding", "authorization already binds another transition")
         return str(payload["authorization_ref"])
 
-    def validate_rollback(self, version: str, case_id: str) -> str:
+    def _rollback_trials(
+        self, version: str, case_ids: list[str],
+    ) -> tuple[dict[str, Trial], list[str]]:
+        """Replay every incident and protected case, including pinned downstream workflows."""
+        self._require_oracle()
+        runtime = self.runtime
+        runtime.control.authorize_tool(self.context, self.tool, "rollback")
+        program, row = runtime.registry.program(self.tool, version)
+        if not row["reviewed"] or row["state"] not in ACTIVE:
+            raise ATRError("review_required", "rollback target must be reviewed and selectable")
+        runtime._trusted_closure(program)
+        config = self._configuration(program)
+        _, active = self._current_baseline()
+        failed = [f"{item['id']}@{item['version']}" for item in self.impact()["uncovered"]]
+        protected = [c.id for c in self.cases.values() if c.pool == "regression"]
+        trials = {}
+        for key in dict.fromkeys([*case_ids, *protected]):
+            case = self.cases.get(key)
+            if not case:
+                failed.append(key)
+                continue
+            subject, shadow = program, None
+            if case.downstream:
+                subject, _ = runtime.registry.program(case.downstream.tool_id, case.downstream.version)
+                if active and active != version:
+                    shadow = (Dependency(tool_id=self.tool, version=active), program)
+            trial = self._trial(
+                subject, case, f"rollback-check:{self.revision[:16]}:{active}:{version}:{key}",
+                shadow=shadow, require_pure_effects=True,
+            )
+            trials[key] = trial
+            if (trial.success is not True or trial.unauthorized_effect
+                    or (case.downstream and not self._ran_descendant(trial.run_id, version))):
+                failed.append(key)
+        if self._configuration(program) != config or self._current_baseline()[1] != active:
+            raise ATRError("rollback_evidence", "configuration or active version changed during replay")
+        return trials, failed
+
+    def validate_rollback(
+        self, version: str, case_id: str, *, prior_repairs: list[str] | None = None,
+    ) -> str:
         self._check_contract()
         runtime = self.runtime
         runtime.control.authorize_tool(self.context, self.tool, "rollback")
@@ -1017,10 +1152,16 @@ class Evolution:
             raise ATRError("review_required", "rollback target must be reviewed and selectable")
         runtime._trusted_closure(program)
         config = self._configuration(program)
-        trial = self._trial(program, case, f"rollback:{self.revision[:16]}:{version}:{case.id}",
-                            require_pure_effects=True)
-        if trial.success is not True or trial.unauthorized_effect:
-            raise ATRError("rollback_evidence", "representative rollback replay did not pass")
+        if prior_repairs is not None:
+            trials, failed = self._rollback_trials(version, [case_id, *prior_repairs])
+            if failed:
+                raise ATRError("rollback_regression", "rollback failed: " + ", ".join(failed))
+            trial = trials[case_id]
+        else:
+            trial = self._trial(program, case, f"rollback:{self.revision[:16]}:{version}:{case.id}",
+                                require_pure_effects=True)
+            if trial.success is not True or trial.unauthorized_effect:
+                raise ATRError("rollback_evidence", "representative rollback replay did not pass")
         ref = f"rollback/{trial.run_id}"
         with runtime.store.transaction() as db:
             if self._configuration(program) != config:
@@ -1049,6 +1190,10 @@ class Evolution:
                 or program.manifest.version != payload["target"]["version"]
                 or self._configuration(request.baseline) != request.configuration):
             raise ATRError("promotion_evidence", "evaluation does not qualify the bound candidate")
+        if request.admission and request.admission.get("require_audit_exposure"):
+            gate = AuditGateResult.model_validate(checked["audit_gate"])
+            if gate.decision != "eligible" or gate.audit_target_repairs < 1:
+                raise ATRError("promotion_evidence", "the repair lacks an independent audit")
         impact = self.impact()
         if impact["uncovered"]:
             raise ATRError("missing_release_evidence", "active dependents lack protected cases")
@@ -1143,7 +1288,7 @@ class Evolution:
         with runtime.activity(), runtime.store.transaction() as db:
             row = self._row(round_id)
             request = EvolutionRound.model_validate_json(row["request"])
-            if request.admission:
+            if request.admission or "independent" in json.loads(row["report"] or "{}"):
                 raise ATRError("transition_binding", "confirmed candidates need a bound host transition")
             runtime.control.authorize_tool(self.context, self.tool, "create")
             if not runtime.store.enabled("auto_create") or not runtime.store.enabled("dynamic_execute"):

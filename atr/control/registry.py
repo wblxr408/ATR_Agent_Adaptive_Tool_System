@@ -8,26 +8,24 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
-from jsonschema import Draft202012Validator
-
+from atr.control.cache import ValidatedCache
 from atr.errors import ATRError
 from atr.models import Manifest, Program, Settings, State, canonical
 from atr.policy import Policy
-from atr.storage import Store, digest
+from atr.storage import Store, program_signature
 
 ACTIVE = (State.TEMPORARY, State.PERSISTENT)
 RESTRICTED = (State.DELETED, State.DISABLED, State.QUARANTINED)
 
 
 def signature(program: Program) -> str:
-    manifest = program.manifest.model_dump(mode="json", exclude={
-        "id", "version", "description", "aliases", "tags", "checks"})
-    return digest(canonical({"manifest": manifest, "files": program.files, "binary_files": program.binary_files}))
+    return program_signature(canonical(program))
 
 
 class Registry:
     def __init__(self, store: Store, policy: Policy, settings: Settings,
                  project_key: str, environment: str, clock: Callable[[], datetime]) -> None:
+        self.cache = ValidatedCache()
         self.store, self.policy, self.settings = store, policy, settings
         self.project_key, self.environment, self.clock = project_key, environment, clock
 
@@ -40,7 +38,7 @@ class Registry:
         row = self.store.one("SELECT * FROM tools WHERE id=? AND version=?", (tool_id, version))
         if not row or row["state"] == State.DELETED:
             raise ATRError("not_found", "tool version is not available")
-        return Program.model_validate_json(self.store.get(row["program_ref"])), row
+        return self.cache.program(row["program_ref"], self.store.get(row["program_ref"])), row
 
     def candidate(self, candidate_id: str, *, archived: bool = False) -> tuple[Program, dict[str, Any]]:
         row = self.store.one("SELECT * FROM candidates WHERE id=?", (candidate_id,))
@@ -48,7 +46,7 @@ class Registry:
             not archived and (row["state"] != State.CANDIDATE
                               or row["expires"] <= self.clock().timestamp())):
             raise ATRError("not_found", "candidate is expired or unavailable")
-        return Program.model_validate_json(self.store.get(row["program_ref"])), row
+        return self.cache.program(row["program_ref"], self.store.get(row["program_ref"])), row
 
     def compatible(self, manifest: Manifest, inputs: dict[str, Any] | None = None,
                    side_effect: str | None = None, output_schema: dict[str, Any] | None = None) -> bool:
@@ -58,20 +56,14 @@ class Registry:
                 # Require equal declared output contracts rather than guess compatibility.
                 return False
             self.policy.validate_manifest(manifest, self.project_key, self.environment)
-            if inputs is not None:
-                Draft202012Validator(manifest.input_schema).validate(inputs)
+            if inputs is not None and not self.cache.is_valid(manifest.input_schema, inputs):
+                return False
             if side_effect is not None:
                 levels = {"pure": 0, "read_only": 1, "workspace_write": 2, "external_write": 3}
                 if levels[manifest.side_effect] > levels[side_effect]:
                     return False
         except (ATRError, ValueError):
             return False
-        except Exception as exc:
-            # jsonschema ValidationError deliberately stays inside the retrieval filter.
-            from jsonschema.exceptions import ValidationError
-            if isinstance(exc, ValidationError):
-                return False
-            raise
         return True
 
     @staticmethod
@@ -86,74 +78,79 @@ class Registry:
                include_candidates: bool = True) -> list[dict[str, Any]]:
         if not 1 <= limit <= 20 or len(query) > 4096:
             raise ATRError("invalid_query", "search limit must be 1..20 and query <=4096 characters")
-        # Exact identifiers/aliases first; search only selected tool versions.
-        records: list[dict[str, Any]] = []
-        tools = self.store.rows("""SELECT t.* FROM tools t JOIN active a
-            ON t.id=a.id AND t.version=a.version WHERE t.state != 'deleted'""")
-        if tool_versions is None:
-            candidates = (
-                self.store.rows("SELECT * FROM candidates WHERE state!='deleted'")
-                if include_candidates else []
-            )
-        else:
-            tools = [row for row in tools if tool_versions.get(row["id"]) == row["version"]]
-            candidates = []
-        for entity, rows in (("tool", tools), ("candidate", candidates)):
-            for row in rows:
-                manifest = Manifest.model_validate_json(row["manifest"])
-                exact = query == row["id"] or query == manifest.id or query in manifest.aliases
-                if exact:
-                    records.append({**row, "entity": entity, "exact": True})
-        tokens = re.findall(r"\w+", query, re.UNICODE)[:20]
-        if tokens:
-            # Quote each token; user input never becomes FTS operators or SQL.
-            match = " OR ".join('"' + token.replace('"', '""') + '"' for token in tokens)
-            hits = self.store.rows("SELECT entity,id,version FROM search WHERE search MATCH ? "
-                                   "ORDER BY bm25(search) LIMIT 100", (match,))
-            by_tool = {(r["id"], r["version"]): r for r in tools}
-            by_candidate = {r["id"]: r for r in candidates}
-            for hit in hits:
-                found = by_tool.get((hit["id"], hit["version"])) if hit["entity"] == "tool" else (
-                    by_candidate.get(hit["id"]))
-                if found:
-                    records.append({**found, "entity": hit["entity"], "exact": False})
+        now = self.clock().timestamp()
         result: list[dict[str, Any]] = []
         seen: set[tuple[str, str]] = set()
-        now = self.clock().timestamp()
-        for row in records:
-            key = (row["entity"], row["id"])
+
+        def consider(row: dict[str, Any], exact: bool) -> None:
+            key = row["entity"], row["id"]
             if key in seen:
-                continue
+                return
             seen.add(key)
-            manifest = Manifest.model_validate_json(row["manifest"])
-            state = row["state"]
-            if state in RESTRICTED:
-                continue
-            if row["entity"] == "candidate":
-                if state != State.CANDIDATE or row["expires"] <= now:
-                    continue
-            elif not include_inactive and (state not in ACTIVE or not row["reviewed"]):
-                continue
-            if not self.compatible(manifest, inputs, side_effect, output_schema):
-                continue
-            result.append({"id": row["id"], "version": manifest.version,
-                           "entity": row["entity"], "description": manifest.description[:240],
-                           "state": state, "exact": row["exact"],
-                           "reviewed": bool(row.get("reviewed", False))})
-            if len(result) == limit:
-                break
+            manifest = self.cache.matching_manifest(row["manifest"], inputs)
+            if manifest is not None and self.compatible(manifest, None, side_effect, output_schema):
+                result.append({"id": row["id"], "version": manifest.version,
+                               "entity": row["entity"], "description": manifest.description[:240],
+                               "state": row["state"], "exact": exact,
+                               "reviewed": bool(row["reviewed"])})
+
+        tools = """SELECT 'tool' AS entity,t.id,t.version,t.manifest,t.state,t.reviewed
+                   FROM tools t JOIN active a ON t.id=a.id AND t.version=a.version
+                   WHERE t.state NOT IN ('deleted','disabled','quarantined')"""
+        params: tuple[Any, ...] = ()
+        if not include_inactive:
+            tools += " AND t.state IN ('temporary','persistent') AND t.reviewed=1"
+        if tool_versions is not None:
+            tools += " AND (t.id,t.version) IN (SELECT key,value FROM json_each(?))"
+            params = (canonical(tool_versions),)
+        candidates = """SELECT 'candidate' AS entity,id,NULL AS version,manifest,state,0 AS reviewed
+                        FROM candidates WHERE state='candidate' AND expires>?"""
+        sources = [(tools, params, "t.id")]
+        if include_candidates and tool_versions is None:
+            sources.append((candidates, (now,), "id"))
+
+        # Primary-key hits need neither an FTS query nor an alias scan.
+        for sql, args, column in sources:
+            row = self.store.one(sql + f" AND {column}=?", (*args, query))
+            if row:
+                consider(row, True)
+                if len(result) == limit:
+                    return result
+
+        # Aliases may contain only punctuation. Resolve them independently of the
+        # tokenizer, including inactive records removed from the FTS index.
+        for sql, args, _ in sources:
+            aliases = """ AND (json_extract(manifest,'$.id')=? OR
+                         EXISTS (SELECT 1 FROM json_each(manifest,'$.aliases') WHERE value=?))"""
+            for row in self.store.rows(sql + aliases, (*args, query, query)):
+                consider(row, True)
+                if len(result) == limit:
+                    return result
+
+        tokens = re.findall(r"\w+", query, re.UNICODE)[:20]
+        if tokens:
+            match = " OR ".join(f'"{token}"' for token in tokens)
+            eligible = " UNION ALL ".join(sql for sql, _, _ in sources)
+            arguments = tuple(arg for _, args, _ in sources for arg in args)
+            hits = self.store.rows(f"""WITH eligible AS ({eligible})
+                SELECT e.* FROM search JOIN eligible e ON e.entity=search.entity
+                  AND e.id=search.id AND (e.version IS NULL OR e.version=search.version)
+                WHERE search MATCH ? ORDER BY rank""", (*arguments, match))
+            for row in hits:
+                consider(row, False)
+                if len(result) == limit:
+                    break
         return result
 
     def capture(self, program: Program, task: str, run_id: str) -> str | None:
         if not self.store.enabled("auto_create"):
             return None
         sig = signature(program)
-        for row in self.store.rows("SELECT program_ref FROM tools WHERE state!='deleted'"):
-            if signature(Program.model_validate_json(self.store.get(row["program_ref"]))) == sig:
-                return None
         now = self.clock()
         candidate_id = "candidate." + uuid4().hex
         with self.store.transaction() as db:
+            if db.execute("SELECT 1 FROM tools WHERE signature=? AND state!='deleted'", (sig,)).fetchone():
+                return None
             existing = db.execute("SELECT id,state,expires FROM candidates WHERE signature=?", (sig,)).fetchone()
             if existing and existing["state"] == State.CANDIDATE and existing["expires"] > now.timestamp():
                 return str(existing["id"])
@@ -204,21 +201,15 @@ class Registry:
         self._dependencies(program.manifest)
         now = self.clock()
         sig = signature(program)
-        # Include inactive/unchecked versions in deduplication; they cannot be silently re-created.
-        for row in self.store.rows("SELECT * FROM tools WHERE state!='deleted'"):
-            other = Program.model_validate_json(self.store.get(row["program_ref"]))
-            if signature(other) == sig and base_version is None:
-                return {"created": False, "tool_id": row["id"], "version": row["version"],
-                        "state": row["state"], "review_required": not bool(row["reviewed"])}
         manifest = program.manifest
         with self.store.transaction() as db:
             self._dependencies(manifest)
             if base_version is None:
-                for duplicate in db.execute("SELECT * FROM tools WHERE state!='deleted'").fetchall():
-                    saved = Program.model_validate_json(self.store.get(duplicate["program_ref"]))
-                    if signature(saved) == sig:
-                        return {"created": False, "tool_id": duplicate["id"], "version": duplicate["version"],
-                                "state": duplicate["state"], "review_required": not bool(duplicate["reviewed"])}
+                duplicate = db.execute("SELECT * FROM tools WHERE signature=? AND state!='deleted'",
+                                       (sig,)).fetchone()
+                if duplicate:
+                    return {"created": False, "tool_id": duplicate["id"], "version": duplicate["version"],
+                            "state": duplicate["state"], "review_required": not bool(duplicate["reviewed"])}
             active = db.execute("SELECT version FROM active WHERE id=?", (manifest.id,)).fetchone()
             if active and base_version is None:
                 raise ATRError("base_version_required", "updates must name the selected base_version")
@@ -262,12 +253,13 @@ class Registry:
     def _insert_version(self, db: sqlite3.Connection, program: Program, now: float,
                         review: dict[str, Any] | None = None) -> None:
         manifest = program.manifest
-        ref = self.store.put(canonical(program).encode())
+        serialized = canonical(program)
+        ref = self.store.put(serialized.encode())
         db.execute("""INSERT INTO tools
-            (id,version,program_ref,manifest,state,created,window_start,reviewed,review)
-            VALUES (?,?,?,?,?,?,?,?,?)""", (manifest.id, manifest.version, ref, canonical(manifest),
+            (id,version,program_ref,manifest,state,created,window_start,reviewed,review,signature)
+            VALUES (?,?,?,?,?,?,?,?,?,?)""", (manifest.id, manifest.version, ref, canonical(manifest),
                 State.TEMPORARY, now, now, int(review is not None),
-                canonical(review) if review is not None else None))
+                canonical(review) if review is not None else None, program_signature(serialized)))
         for dep in manifest.dependencies:
             db.execute("INSERT INTO dependencies VALUES (?,?,?,?)", (
                 manifest.id, manifest.version, dep.tool_id, dep.version))

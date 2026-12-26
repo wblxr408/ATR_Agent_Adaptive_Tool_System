@@ -22,6 +22,9 @@ FIELDS = (
     "reasoning_output_tokens",
 )
 ATR_NAMES = {
+    "atr_skills",
+    "mcp__atr__atr_skills",
+    "mcp__atr.atr_skills",
     "mcp__atr__atr_run",
     "mcp__atr__atr_search",
     "atr_run",
@@ -38,11 +41,30 @@ def _config(home: Path) -> dict[str, Any]:
     return json.loads((home / "probe.json").read_text(encoding="utf-8"))
 
 
+def is_enabled(home: Path, now: datetime | None = None) -> bool:
+    try:
+        config = _config(home)
+        instant = now or datetime.now(UTC)
+        return config["enabled"] is True and datetime.fromisoformat(
+            config["start"]
+        ) <= instant < datetime.fromisoformat(config["end"])
+    except (OSError, ValueError, TypeError, KeyError):
+        return False
+
+
+_initialized: dict[Path, int] = {}
+
+
 def _db(home: Path) -> sqlite3.Connection:
     home.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(home / "usage.sqlite3", timeout=0.3)
+    path = (home / "usage.sqlite3").resolve()
+    db = sqlite3.connect(path, timeout=0.3)
     db.row_factory = sqlite3.Row
-    db.executescript("""
+    try:
+        info = path.stat()
+        if info.st_size and _initialized.get(path) == info.st_ino:
+            return db
+        db.executescript("""
     CREATE TABLE IF NOT EXISTS samples (
       source TEXT, item TEXT, client TEXT, timestamp TEXT, model TEXT,
       input_tokens INTEGER, cached_input_tokens INTEGER, cache_write_input_tokens INTEGER,
@@ -54,7 +76,11 @@ def _db(home: Path) -> sqlite3.Connection:
       id TEXT PRIMARY KEY, timestamp TEXT, client TEXT, kind TEXT,
       tool TEXT, status TEXT, run_id TEXT, duration_ms REAL,
       input_bytes INTEGER, output_bytes INTEGER, context_chars INTEGER, matched INTEGER);
-    """)
+        """)
+        _initialized[path] = info.st_ino
+    except (OSError, sqlite3.Error):
+        db.close()
+        raise
     return db
 
 
@@ -92,11 +118,8 @@ def record(
 ) -> None:
     """Whitelist numeric fields; telemetry failure must not fail the actual tool."""
     try:
-        config = _config(home)
         instant = now or datetime.now(UTC)
-        if not config["enabled"] or not datetime.fromisoformat(
-            config["start"]
-        ) <= instant < datetime.fromisoformat(config["end"]):
+        if not is_enabled(home, instant):
             return
         if client not in ("codex", "claude", "unknown") or kind not in (
             "hook",
@@ -104,6 +127,7 @@ def record(
             "run",
             "stop",
             "assist",
+            "skills",
         ):
             return
 
@@ -415,6 +439,7 @@ def report(home: Path, *, now: datetime | None = None) -> dict[str, Any]:
                 "success_attempts": sum(e["status"] == "succeeded" for e in runs),
                 "failed_attempts": sum(e["status"] == "failed" for e in runs),
                 "searches": len(searches),
+                "skill_calls": sum(e["kind"] == "skills" for e in events),
                 "search_hits": sum(e["matched"] for e in searches),
                 "hook_deliveries": len(hooks),
                 "hint_matches": sum(e["matched"] for e in hooks),

@@ -12,6 +12,8 @@ from atr.capability_contract import record, validate
 from atr.control.authority import TaskContext
 from atr.errors import ATRError
 from atr.models import Dependency, Json, ReviewReport, canonical
+from atr.rsi.contracts import DriftAlert
+from atr.rsi.drift import detect_drift
 
 if TYPE_CHECKING:
     from atr.service import Runtime
@@ -43,6 +45,34 @@ def roots_for(runtime: Runtime, signal: str, changed: str, task: str,
                 or observations[0]["error"] not in ("output_contract", "behavior_contract")):
             return []
     return [affected]
+
+
+def evaluate_drift_revalidation(
+    runtime: Runtime, tool_id: str, version: str, *, context: TaskContext, min_samples: int = 24,
+    error_threshold: float = 0.10, latency_ratio: float = 1.25,
+) -> tuple[DriftAlert, list[Dependency]]:
+    """Plan selective review from a bounded window of this task's completed business runs."""
+    runtime.control.authorize_tool(context, tool_id, "review")
+    root = Dependency(tool_id=tool_id, version=version)
+    rows = runtime.store.rows(
+        """SELECT json_extract(result,'$.status') AS status,
+                  json_extract(result,'$.duration_ms') AS duration
+             FROM runs WHERE tool_id=? AND version=? AND task=? AND parent IS NULL
+              AND review_run=0 AND cache_hit=0 AND retry_of IS NULL AND finished IS NOT NULL
+              AND (json_extract(result,'$.status')='succeeded' OR
+                   json_extract(result,'$.error_code') IN ('behavior_contract','output_contract',
+                                                           'input_contract','dependency_failed','native_exit',
+                                                           'timed_out','output_limit'))
+            ORDER BY finished DESC,rowid DESC LIMIT ?""",
+        (tool_id, version, context.root_task_id, max(2 * min_samples, 48)),
+    )
+    rows.reverse()
+    alert = detect_drift(
+        [r["status"] == "succeeded" for r in rows], [r["duration"] for r in rows],
+        min_samples=min_samples, error_threshold=error_threshold, latency_ratio=latency_ratio,
+    )
+    targets = runtime.lifecycle.revalidation_targets([root], include_roots=True) if alert.triggered else []
+    return alert, targets
 
 
 def revalidate(runtime: Runtime, envelope: Json, context: TaskContext,

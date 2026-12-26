@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -7,10 +8,13 @@ from typing import Protocol
 
 from atr.accounting import Ledger
 from atr.capability_contract import record
+from atr.contracts import output_satisfies, validate_operation_inputs
 from atr.control.registry import ACTIVE, Registry
 from atr.errors import ATRError
 from atr.model_providers import Provider
-from atr.models import Cost, Intent, Json, Route
+from atr.models import Cost, Intent, Json, Manifest, Route
+from atr.retrieval import HybridRetriever, RetrievalDoc, select_candidate
+from atr.roi_gate import analyze_prompt_intent
 
 
 class RouteModel(Protocol):
@@ -83,17 +87,71 @@ class Router:
                     self.ledger.release(reservation, billing_complete=billed or not submitted)
         return Route(decision="DEFER", reason="skill_needs_clarification", model_calls=calls)
 
+    @staticmethod
+    def _contract(manifest: Manifest, intent: Intent) -> bool:
+        return not validate_operation_inputs(manifest.id, intent.inputs) and (
+            intent.output_schema is None
+            or output_satisfies(manifest.output_schema, intent.output_schema) == "yes"
+        )
+
+    def _hybrid(self, intent: Intent) -> Route | None:
+        # Eligibility precedes ranking. Never derive search terms from schema syntax.
+        docs = []
+        incompatible = False
+        for row in self.registry.store.rows("""
+                SELECT t.manifest FROM tools t JOIN active a ON a.id=t.id AND a.version=t.version
+                WHERE t.reviewed=1 AND t.state IN ('temporary','persistent')"""):
+            manifest = Manifest.model_validate_json(row["manifest"])
+            if not self.registry.compatible(manifest, intent.inputs, intent.side_effect):
+                continue
+            if not self._contract(manifest, intent):
+                incompatible = True
+                continue
+            docs.append(
+                RetrievalDoc(
+                    manifest.id,
+                    manifest.version,
+                    aliases=manifest.aliases,
+                    description=manifest.description,
+                    operations=manifest.tags,
+                    triggers=("CSV 转 JSON", "CSV 转成 JSON")
+                    if manifest.id == "native.csv"
+                    else (),
+                )
+            )
+        ranked = HybridRetriever(docs).rank(intent.summary)
+        if not ranked:
+            if incompatible and not docs:
+                return Route(decision="DIRECT", reason="incompatible contract")
+            return None
+        choice = select_candidate(ranked)
+        return Route(decision=choice.decision, selected=choice.selected, reason=choice.reason)
+
+    def _local(self, intent: Intent, route: Route) -> Route:
+        self.registry.store.emit(
+            "route_decided",
+            self.registry.clock(),
+            task=intent.root_task_id,
+            **route.model_dump(),
+            retrieved=[route.selected] if route.selected else [],
+        )
+        return route
+
     def route(self, intent: Intent) -> Route:
+        features = analyze_prompt_intent(intent.summary)
+        if features.negated or (features.conceptual and not intent.tool_id):
+            return self._local(intent, Route(decision="DIRECT", reason="no requested execution"))
         if intent.tool_id:
             try:
                 program, row = self.registry.program(intent.tool_id)
             except ATRError as exc:
                 if exc.code != "not_found":
                     raise
+                return self._local(intent, Route(decision="DIRECT", reason="unknown explicit tool"))
             else:
                 compatible = row["state"] in ACTIVE and row["reviewed"] and self.registry.compatible(
-                    program.manifest, intent.inputs, intent.side_effect, intent.output_schema
-                )
+                    program.manifest, intent.inputs, intent.side_effect
+                ) and self._contract(program.manifest, intent)
                 target = {"tool_id": intent.tool_id, "version": program.manifest.version}
                 route_request = record(2, "request", {
                     "task_family": "workflow" if program.manifest.kind == "workflow" else "single",
@@ -119,10 +177,30 @@ class Router:
                     capability_result=route_result,
                 )
                 return result
-        matches = self.registry.search(intent.tool_id or intent.summary,
-                                       inputs=intent.inputs, side_effect=intent.side_effect,
-                                       output_schema=intent.output_schema,
-                                       include_candidates=False)
+        hits = self.registry.search(
+            intent.summary,
+            inputs=intent.inputs,
+            side_effect=intent.side_effect,
+            limit=20,
+            include_candidates=False,
+        )
+        matches = []
+        for hit in hits:
+            if validate_operation_inputs(hit["id"], intent.inputs):
+                continue
+            if intent.output_schema is not None:
+                program, _ = self.registry.program(hit["id"], hit["version"])
+                if not self._contract(program.manifest, intent):
+                    continue
+            matches.append(hit)
+            if len(matches) == 3:
+                break
+        if not matches and re.search(r"[\u3400-\u9fff]", intent.summary):
+            fallback = self._hybrid(intent)
+            if fallback:
+                return self._local(intent, fallback)
+        if hits and not matches:
+            return self._local(intent, Route(decision="DIRECT", reason="incompatible contract"))
         exact = [m for m in matches if m["exact"]]
         if exact:
             result = Route(decision="REUSE", selected=exact[0]["id"], reason="compatible exact match")
