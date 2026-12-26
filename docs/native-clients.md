@@ -13,6 +13,8 @@ uv run --extra integration atr-native install-clients
 
 ## 实际使用
 
+受控技能发现、双层路由和 Pi Harness 工作流的试点配置及验收记录见 [ATR 技能与工作流试点](managed-workflow-pilot.md)。
+
 用自然语言提出数据处理请求即可；命中提示后 Agent 可调用 `atr_search(query)` 获取输入约定，再调用 `atr_run(tool_id, inputs, business_key)`。business_key 对同一预期操作保持固定，重试返回原 run_id；相同键更改目标或输入会拒绝。模型不提供根任务身份、凭证、宿主命令或审批。
 
 | 工具 | 操作 | 示例输入 |

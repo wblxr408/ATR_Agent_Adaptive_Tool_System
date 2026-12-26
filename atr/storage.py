@@ -76,6 +76,9 @@ class Store:
         if version == 1:
             self.db.execute("ALTER TABLE runs ADD COLUMN dynamic INTEGER NOT NULL DEFAULT 0")
         self.db.executescript("""
+        CREATE TABLE IF NOT EXISTS host_skill_versions (
+          id TEXT NOT NULL, version TEXT NOT NULL, content TEXT NOT NULL,
+          PRIMARY KEY(id,version));
         CREATE TABLE IF NOT EXISTS tools (
           id TEXT NOT NULL, version TEXT NOT NULL, program_ref TEXT NOT NULL,
           manifest TEXT NOT NULL, state TEXT NOT NULL, reviewed INTEGER NOT NULL DEFAULT 0,
@@ -167,6 +170,15 @@ class Store:
         CREATE TABLE IF NOT EXISTS effect_resolutions (
           root_run TEXT PRIMARY KEY, target TEXT NOT NULL, receipt TEXT NOT NULL,
           effects INTEGER NOT NULL CHECK(effects IN (0,1)));
+        CREATE TABLE IF NOT EXISTS checkpoint_heads (
+          task TEXT PRIMARY KEY, revision INTEGER NOT NULL, event TEXT NOT NULL, payload TEXT);
+        CREATE TABLE IF NOT EXISTS checkpoint_refs (
+          task TEXT NOT NULL REFERENCES checkpoint_heads(task) ON DELETE CASCADE,
+          ref TEXT NOT NULL, PRIMARY KEY(task, ref));
+        CREATE TABLE IF NOT EXISTS checkpoint_readers (
+          reader TEXT NOT NULL, task TEXT NOT NULL, ref TEXT NOT NULL, expires REAL NOT NULL,
+          PRIMARY KEY(reader, ref));
+        CREATE INDEX IF NOT EXISTS checkpoint_readers_by_ref ON checkpoint_readers(ref);
         CREATE TABLE IF NOT EXISTS route_results (operation TEXT PRIMARY KEY, result TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS model_operations (
           task TEXT NOT NULL, business_key TEXT NOT NULL, request TEXT NOT NULL, result TEXT,

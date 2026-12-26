@@ -318,6 +318,7 @@ class Settings(Contract):
     max_creations_per_task: int = Field(default=8, ge=0, le=100)
     max_task_cost: float = Field(default=5, ge=0, allow_inf_nan=False)
     max_total_cost: float = Field(default=50, ge=0, allow_inf_nan=False)
+    checkpoint_budget_bytes: int = Field(default=8_388_608, ge=1024, le=268_435_456)
     raw_log_days: int = Field(default=30, ge=0, le=30)
     aggregate_days: int = Field(default=180, ge=1)
     max_concurrency: int = Field(default=4, ge=1, le=32)

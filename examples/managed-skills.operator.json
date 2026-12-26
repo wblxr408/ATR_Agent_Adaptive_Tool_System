@@ -1,0 +1,106 @@
+{
+  "approved": {
+    "analysis.csv-select": "v1",
+    "research.redraw-figure": "v1",
+    "design.defense-slides": "v1"
+  },
+  "skills": [
+    {
+      "id": "analysis.csv-select",
+      "version": "v1",
+      "source": "ATR pilot catalog",
+      "source_version": "2026-11-24",
+      "category": "analysis",
+      "projects": [
+        "atr-pilot"
+      ],
+      "hosts": [
+        "codex"
+      ],
+      "deliverable": "table",
+      "triggers": [
+        "select CSV",
+        "CSV 转 JSON"
+      ],
+      "exclusions": [
+        "只排版",
+        "只解释"
+      ],
+      "requires": [
+        "csv"
+      ],
+      "bindings": {
+        "native.csv-json": "v1"
+      },
+      "public_description": "Select a named cell from a supplied CSV.",
+      "body": {
+        "path": "managed-skill-bodies/analysis.csv-select/v1/SKILL.md",
+        "sha256": "3e6a792219d03309f5421b3507525db6f7fc2b914acdb3670fe42dbf9485a107"
+      }
+    },
+    {
+      "id": "research.redraw-figure",
+      "version": "v1",
+      "source": "ATR pilot catalog",
+      "source_version": "2026-11-24",
+      "category": "research",
+      "projects": [
+        "atr-pilot"
+      ],
+      "hosts": [
+        "codex",
+        "pi"
+      ],
+      "deliverable": "figure",
+      "triggers": [
+        "重绘论文图",
+        "redraw figure"
+      ],
+      "exclusions": [
+        "只排版",
+        "只解释"
+      ],
+      "requires": [
+        "csv"
+      ],
+      "bindings": {
+        "native.csv": "v1"
+      },
+      "public_description": "Redraw a scientific figure from original tabular measurements.",
+      "body": {
+        "path": "managed-skill-bodies/research.redraw-figure/v1/SKILL.md",
+        "sha256": "9f6f17a6e46f27f697d5d51c0011dcabbdba16e9f280d2e16ddde56a93778594"
+      }
+    },
+    {
+      "id": "design.defense-slides",
+      "version": "v1",
+      "source": "ATR pilot catalog",
+      "source_version": "2026-11-24",
+      "category": "design",
+      "projects": [
+        "atr-pilot"
+      ],
+      "hosts": [
+        "codex",
+        "pi"
+      ],
+      "deliverable": "presentation",
+      "triggers": [
+        "答辩 PPT",
+        "defense slides"
+      ],
+      "exclusions": [
+        "只解释"
+      ],
+      "requires": [
+        "verified-figure"
+      ],
+      "public_description": "Build a defense presentation using a verified scientific figure.",
+      "body": {
+        "path": "managed-skill-bodies/design.defense-slides/v1/SKILL.md",
+        "sha256": "594d4ec07561feaac3e2decee4708c51fce95cda61a91c5f0924a2c6b4ad461a"
+      }
+    }
+  ]
+}

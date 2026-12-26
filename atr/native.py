@@ -11,21 +11,35 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+from urllib.parse import urlsplit
 
 from jsonschema import Draft202012Validator
 
 from atr.capability_contract import record
 from atr.control.authority import BehaviorRule, ResourceScope, TrustedCase
 from atr.errors import ATRError
-from atr.model_config import load_config
+from atr.model_config import ProviderConfig, load_config
 from atr.model_cooperation import Cooperation, Mode, deferred
-from atr.models import CreateRequest, ExecuteRequest, ExecutionResult, Program, Settings, canonical
+from atr.model_providers import Provider
+from atr.models import (
+    CreateRequest,
+    ExecuteRequest,
+    ExecutionResult,
+    Intent,
+    Json,
+    Program,
+    Route,
+    Settings,
+    canonical,
+)
 from atr.native_tools import COMPACT_WORKFLOW, builtins, compact_workflow
 from atr.policy import Policy
 from atr.runtime.native import NativeSandbox
 from atr.runtime.sandbox import SandboxSpec
 from atr.service import Runtime
+from atr.skills import Catalog, Skill
+from atr.storage import digest
 
 
 @contextmanager
@@ -66,10 +80,12 @@ def admission_lock(home: Path) -> Iterator[None]:
 
 
 class NativeSession:
-    def __init__(self, home: Path, *, package: str | None = None, client: str = "unknown") -> None:
+    def __init__(self, home: Path, *, package: str | None = None, client: str = "unknown",
+                 project_key: str | None = None) -> None:
         self.home = home.resolve()
         self.package = package
         self.client = client
+        self.project_key = project_key
         with admission_lock(self.home):
             self._initialize(package)
 
@@ -83,6 +99,7 @@ class NativeSession:
         except ATRError as exc:
             self.model_error = exc.code
             models = None
+        self.models = models
         self.runtime = Runtime(
             home=self.home,
             workspace=workspace,
@@ -90,6 +107,7 @@ class NativeSession:
             settings=Settings(max_task_cost=models.max_task_cost if models else 0,
                               max_total_cost=models.max_total_cost if models else 0),
             environment=self.sandbox.fingerprint(),
+            project_key=self.project_key,
         )
         self.entries = builtins()
         custom = self.home / "native-tools.json"
@@ -250,6 +268,152 @@ class NativeSession:
                                 task=self.context.root_task_id, result=result_record)
         return selected
 
+    def _skills(self, deliverable: str, input_kinds: list[str] | None) -> tuple[Catalog, list[Skill]]:
+        self.runtime.control.consume_call(self.context)
+        catalog = Catalog.read(self.home)
+        if self.package:
+            return catalog, []
+        catalog.pin(self.runtime.store)
+        tools = {}
+        for tool, (version, _) in self.rules.items():
+            try:
+                program, row = self.runtime.registry.program(tool, version)
+            except ATRError as exc:
+                if exc.code == "not_found":
+                    continue
+                raise
+            if row["reviewed"] and row["state"] in ("temporary", "persistent") and (
+                self.runtime.registry.compatible(program.manifest, side_effect="pure")
+            ):
+                tools[tool] = version
+        return catalog, catalog.eligible(
+            project=self.runtime.project_key, host=self.client,
+            deliverable=deliverable, input_kinds=input_kinds, tools=tools,
+        )
+
+    def discover_skills(self, query: str, *, deliverable: str, input_kinds: list[str]) -> list[Json]:
+        catalog, eligible = self._skills(deliverable, input_kinds)
+        return [skill.discovery() for skill in catalog.search(query, eligible)]
+
+    def route_skill(
+        self, query: str, business_key: str, *, deliverable: str, input_kinds: list[str],
+    ) -> Json:
+        catalog, eligible = self._skills(deliverable, None)
+        supplied = set(input_kinds)
+        matches = catalog.search(query, [skill for skill in eligible if supplied.issuperset(skill.requires)])
+
+        def outcome(decision: Route, selected: Skill | None = None, question: str | None = None) -> Json:
+            result = {**decision.model_dump(), "version": selected.version if selected else None,
+                      "cost_status": "ledger" if decision.model_calls else "no_model_call"}
+            if question:
+                result["question"] = question
+            self.runtime.store.emit("managed_skill_route", self.runtime.clock(),
+                                    task=self.context.root_task_id, **result)
+            return result
+
+        question = "Which deliverable should this task produce?"
+        if deliverable and matches:
+            names = ", ".join(skill.public_description or skill.id for skill in matches)
+            question = f"Which scope should I use for {deliverable}: {names}?"
+        if not matches:
+            pending = catalog.search(query, eligible)
+            if pending:
+                required = ", ".join(sorted(set(pending[0].requires) - supplied))
+                return outcome(Route(decision="DEFER", reason="required_input_missing"),
+                               question=f"Can you provide the required input ({required})?")
+            return outcome(Route(decision="DIRECT", reason="no_eligible_skill"))
+        if len(matches) == 1 and (deliverable or query.casefold().strip() in
+                                  (matches[0].id, f"{matches[0].id}@{matches[0].version}")):
+            return outcome(Route(decision="REUSE", selected=matches[0].id,
+                                 reason="single_eligible_skill"), matches[0])
+        if not self.models or not self.models.jev or not deliverable:
+            return outcome(Route(decision="DEFER", reason="insufficient_routing_context"), question=question)
+
+        local_judge = urlsplit(self.models.jev.endpoint).scheme == "http"
+        public = all(skill.public_description for skill in matches)
+        if not local_judge and not public:
+            return outcome(Route(decision="DEFER", reason="route_fields_not_approved"), question=question)
+        try:
+            providers = [Provider("jev", self.models.jev)]
+        except ATRError:
+            return outcome(Route(decision="DEFER", reason="decision_model_unavailable"), question=question)
+        if public and self.models.free_skill_route:
+            try:
+                free = Provider("route-free", ProviderConfig(
+                    endpoint="https://ai-gateway.kilo.ai/api/v1/chat/completions",
+                    model="kilo-auto/free", api_key_env="KILO_API_KEY", max_cost_usd=0,
+                    max_output_tokens=128,
+                ))
+            except ATRError as exc:
+                self.runtime.store.emit("free_skill_router_unavailable", self.runtime.clock(),
+                                        task=self.context.root_task_id, reason=exc.code)
+            else:
+                providers.append(free)
+        choice_rows = {f"c{i}": skill for i, skill in enumerate(matches, 1)}
+        state: Json = {"mode": "skill", "candidates": [
+            {"tool_id": key, "description": skill.public_description,
+             "category": skill.category,
+             "match_count": sum(term.casefold() in query.casefold() for term in skill.triggers)}
+            for key, skill in choice_rows.items()
+        ]}
+        local_state = {**state, "query": query[:1024], "deliverable": deliverable,
+                       "candidates": [
+                           {**row, "description": skill.public_description or
+                            f"{skill.deliverable}: {', '.join(skill.triggers)}"[:240]}
+                           for row, skill in zip(state["candidates"], matches, strict=True)
+                       ]} if local_judge else state
+        summary = canonical({"payload": state,
+                             "query_digest": digest(query),
+                             "versions": [[skill.id, skill.version] for skill in matches],
+                             "tiers": [provider.config.model for provider in providers]})
+        if len(summary) > 4096:
+            raise ATRError("invalid_query", "skill route exceeds the approved request budget")
+        intent = self.runtime.control.authorize_route(
+            self.context, Intent(root_task_id=self.context.root_task_id, summary=summary),
+            business_key=business_key,
+        )
+        decision = self.runtime.control.begin_route(self.context, intent)
+        if not decision:
+            seconds = min(8, self.runtime.control.authenticate(self.context)["expires"] - time.time())
+            decision = self.runtime.router.choose_skill(
+                self.context.root_task_id, providers, state,
+                {key: skill.id for key, skill in choice_rows.items()},
+                decision_state=local_state,
+                confidence=self.models.fast_confidence_threshold, seconds=seconds,
+                charge_call=lambda: self.runtime.control.consume_call(self.context),
+            )
+            with self.runtime.store.transaction() as db:
+                db.execute("UPDATE route_results SET result=? WHERE operation=?",
+                           (canonical(decision), intent.operation_id))
+        selected = next((skill for skill in matches if skill.id == decision.selected), None)
+        return outcome(decision, selected, question if decision.decision == "DEFER" else None)
+
+    def load_skill(self, skill_id: str, version: str, *, deliverable: str, input_kinds: list[str],
+                   reference: str | None = None) -> Json | None:
+        _, eligible = self._skills(deliverable, input_kinds)
+        for skill in eligible:
+            if (skill.id, skill.version) != (skill_id, version):
+                continue
+            content = skill.read(self.home, reference)
+            if reference is None:
+                return {**skill.discovery(), "body": content, "references": list(skill.references)}
+            if content is not None:
+                return {"id": skill.id, "version": skill.version, "reference": reference,
+                        "content": content}
+        return None
+
+    def prepare_figure_source(self, csv_text: str, business_key: str) -> Json:
+        """Use the approved pure CSV operation and preserve source literals for a figure."""
+        result = self.run("native.csv", {"operation": "parse", "text": csv_text},
+                          business_key, version="v1")
+        if result["status"] != "succeeded":
+            return result
+        rows = result["output"]["value"]
+        if not rows:
+            return {"status": "failed", "error": "empty_figure_source"}
+        return {"status": "succeeded", "rows": rows, "columns": list(rows[0]),
+                "row_count": len(rows), "run_id": result["run_id"], "version": "v1"}
+
     def run(self, tool_id: str, inputs: dict[str, Any], business_key: str, *,
             version: str | None = None, receipt_budget_bytes: int | None = None) -> dict[str, Any]:
         try:
@@ -322,6 +486,13 @@ class NativeSession:
                 "status": "failed",
                 "error": exc.code if isinstance(exc, ATRError) else "invalid_input",
             }
+
+    def workflow_skill(self, stage: Literal["figure", "presentation"], version: str) -> Json | None:
+        if stage == "figure":
+            return self.load_skill("research.redraw-figure", version,
+                                   deliverable="figure", input_kinds=["csv"])
+        return self.load_skill("design.defense-slides", version,
+                               deliverable="presentation", input_kinds=["verified-figure"])
 
     def _compact_receipt(self, result: ExecutionResult, version: str, budget: int) -> dict[str, Any]:
         artifact_ref = None

@@ -121,6 +121,7 @@ class ProviderConfig(Contract):
 
 
 class ModelConfig(Contract):
+    free_skill_route: bool = False
     jev: ProviderConfig | None = None
     agnes: ProviderConfig | None = None
     max_task_cost: float = Field(default=1, ge=0, le=100, allow_inf_nan=False)

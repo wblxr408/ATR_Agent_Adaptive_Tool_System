@@ -40,6 +40,7 @@ from atr.models import (
     utcnow,
 )
 from atr.policy import Policy, default_home, ensure_separate
+from atr.recovery import TaskRecovery
 from atr.revalidation import revalidate
 from atr.router import RouteModel, Router
 from atr.runtime.cancellation import Cancellation
@@ -962,6 +963,12 @@ class Runtime:
             assert context
             self.control.authorize_tool(context, tool_id, "purge" if purge else "archive")
             return self.registry.delete(tool_id, version, purge=purge)
+
+    def recovery(self, context: TaskContext, *, resumable: bool = False) -> TaskRecovery:
+        return TaskRecovery(
+            self.store, context.root_task_id, lambda: self.control.authenticate(context),
+            enabled=resumable, budget=self.settings.checkpoint_budget_bytes,
+        )
 
     def route(self, intent: Intent, *, context: TaskContext | None = None) -> Any:
         with self.activity():

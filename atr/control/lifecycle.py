@@ -102,12 +102,35 @@ class Lifecycle:
         raw_cutoff = now - timedelta(days=self.settings.raw_log_days).total_seconds()
         aggregate_cutoff = now - timedelta(days=self.settings.aggregate_days).total_seconds()
         with self.store.transaction() as db:
-            db.execute("DELETE FROM artifacts WHERE created<?", (raw_cutoff,))
+            db.execute("DELETE FROM checkpoint_readers WHERE expires<=?", (time.time(),))
+            db.execute("""DELETE FROM checkpoint_heads WHERE task IN (
+                       SELECT id FROM task_authority WHERE expires<?)
+                       AND NOT EXISTS (SELECT 1 FROM effect_dispatches d
+                         JOIN runs r ON r.id=d.root_run WHERE r.task=checkpoint_heads.task
+                         AND NOT EXISTS (SELECT 1 FROM effect_resolutions e
+                                         WHERE e.root_run=d.root_run))""", (raw_cutoff,))
+            db.execute("""DELETE FROM artifacts WHERE created<? AND NOT EXISTS (
+                       SELECT 1 FROM checkpoint_refs p JOIN runs r ON r.task=p.task
+                       WHERE p.ref=artifacts.ref AND r.id=artifacts.run_id)
+                       AND NOT EXISTS (SELECT 1 FROM checkpoint_readers p JOIN runs r ON r.task=p.task
+                                       WHERE p.ref=artifacts.ref AND r.id=artifacts.run_id)
+                       AND NOT EXISTS (SELECT 1 FROM effect_dispatches d
+                         WHERE (d.run_id=artifacts.run_id OR d.root_run=artifacts.run_id)
+                         AND NOT EXISTS (SELECT 1 FROM effect_resolutions e
+                                         WHERE e.root_run=d.root_run))""", (raw_cutoff,))
             db.execute("DELETE FROM model_candidates WHERE expires<=?", (now,))
             db.execute("DELETE FROM model_operations WHERE task IN "
                        "(SELECT id FROM task_authority WHERE expires<?)", (raw_cutoff,))
             # Preserve non-sensitive counters and refs but expire raw excerpts.
-            for row in db.execute("SELECT id,result FROM runs WHERE finished<?", (raw_cutoff,)).fetchall():
+            for row in db.execute("""SELECT id,result FROM runs WHERE finished<? AND NOT EXISTS (
+                                  SELECT 1 FROM checkpoint_refs p JOIN artifacts a ON a.ref=p.ref
+                                  WHERE p.task=runs.task AND a.run_id=runs.id)
+                                  AND NOT EXISTS (SELECT 1 FROM checkpoint_readers p
+                                    JOIN artifacts a ON a.ref=p.ref WHERE p.task=runs.task AND a.run_id=runs.id)
+                                  AND NOT EXISTS (SELECT 1 FROM effect_dispatches d
+                                    WHERE (d.run_id=runs.id OR d.root_run=runs.id)
+                                    AND NOT EXISTS (SELECT 1 FROM effect_resolutions e
+                                                    WHERE e.root_run=d.root_run))""", (raw_cutoff,)).fetchall():
                 result = json.loads(row["result"])
                 result["stdout_excerpt"], result["artifacts"] = "", []
                 db.execute("UPDATE runs SET result=? WHERE id=?", (json.dumps(result), row["id"]))
