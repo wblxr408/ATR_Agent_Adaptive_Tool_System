@@ -1,0 +1,50 @@
+[
+  {
+    "name": "frontier_dev",
+    "trial": 16,
+    "mode": "off",
+    "noncached": 62767,
+    "agent_noncached": 3096,
+    "children": [
+      [
+        {
+          "input": 30189,
+          "cached": 29197,
+          "output": 558,
+          "noncached": 1550
+        }
+      ],
+      [
+        {
+          "input": 38331,
+          "cached": 37306,
+          "output": 521,
+          "noncached": 1546
+        }
+      ]
+    ]
+  },
+  {
+    "name": "frontier_dev",
+    "trial": 16,
+    "mode": "auto",
+    "noncached": 45224,
+    "agent_noncached": 3044,
+    "children": [
+      [
+        {
+          "input": 27013,
+          "cached": 26053,
+          "output": 318,
+          "noncached": 1278
+        },
+        {
+          "input": 27447,
+          "cached": 26196,
+          "output": 515,
+          "noncached": 1766
+        }
+      ]
+    ]
+  }
+]

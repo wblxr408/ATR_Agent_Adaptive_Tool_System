@@ -1,0 +1,134 @@
+[
+  {
+    "name": "frontier_dev",
+    "trial": 15,
+    "mode": "off",
+    "noncached": 68016,
+    "agent_noncached": 3763,
+    "children": [
+      [
+        {
+          "input": 28840,
+          "cached": 27792,
+          "output": 986,
+          "noncached": 2034
+        }
+      ],
+      [
+        {
+          "input": 39392,
+          "cached": 38492,
+          "output": 829,
+          "noncached": 1729
+        }
+      ]
+    ]
+  },
+  {
+    "name": "stress_sci",
+    "trial": 15,
+    "mode": "off",
+    "noncached": 54431,
+    "agent_noncached": 11903,
+    "children": [
+      [
+        {
+          "input": 25259,
+          "cached": 24040,
+          "output": 369,
+          "noncached": 1588
+        },
+        {
+          "input": 27476,
+          "cached": 24233,
+          "output": 517,
+          "noncached": 3760
+        },
+        {
+          "input": 29143,
+          "cached": 27473,
+          "output": 273,
+          "noncached": 1943
+        },
+        {
+          "input": 29428,
+          "cached": 29140,
+          "output": 69,
+          "noncached": 357
+        },
+        {
+          "input": 29802,
+          "cached": 29140,
+          "output": 93,
+          "noncached": 755
+        },
+        {
+          "input": 30030,
+          "cached": 29799,
+          "output": 25,
+          "noncached": 256
+        },
+        {
+          "input": 30823,
+          "cached": 29799,
+          "output": 60,
+          "noncached": 1084
+        },
+        {
+          "input": 31518,
+          "cached": 30820,
+          "output": 81,
+          "noncached": 779
+        },
+        {
+          "input": 32688,
+          "cached": 31515,
+          "output": 208,
+          "noncached": 1381
+        }
+      ]
+    ]
+  },
+  {
+    "name": "frontier_dev",
+    "trial": 15,
+    "mode": "auto",
+    "noncached": 28232,
+    "agent_noncached": 2827,
+    "children": [
+      [
+        {
+          "input": 27618,
+          "cached": 26620,
+          "output": 339,
+          "noncached": 1337
+        }
+      ],
+      [
+        {
+          "input": 32631,
+          "cached": 31669,
+          "output": 528,
+          "noncached": 1490
+        }
+      ]
+    ]
+  },
+  {
+    "name": "stress_sci",
+    "trial": 15,
+    "mode": "auto",
+    "noncached": 35851,
+    "agent_noncached": 1266,
+    "children": [
+      [
+        {
+          "input": 24154,
+          "cached": 23164,
+          "output": 276,
+          "noncached": 1266
+        }
+      ]
+    ]
+  }
+]

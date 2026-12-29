@@ -1,0 +1,3231 @@
+{
+  "overall": {
+    "off": {
+      "passed": 1,
+      "attempts": 1,
+      "correct": 58,
+      "possible": 58,
+      "diagnostics_correct": 0,
+      "diagnostics_possible": 0,
+      "quality": 1.0,
+      "completion": 1.0,
+      "agent_noncached": 3096,
+      "elapsed_ms": 295444,
+      "commands": 12,
+      "mcp": 0,
+      "atr_mcp": 0,
+      "agents": 2,
+      "other_calls": 0,
+      "errors": 0,
+      "command_failures": 2,
+      "mcp_failures": 0,
+      "workbench_calls": 0,
+      "workbench_help": 0,
+      "workbench_failures": 0,
+      "workbench_unknown": 0,
+      "receipts": 24,
+      "last_usage_checks": 24,
+      "usage": {
+        "input_tokens": 863842,
+        "cached_input_tokens": 814038,
+        "output_tokens": 12963,
+        "reasoning_output_tokens": 4003,
+        "cache_write_input_tokens": 0
+      },
+      "uncached_input": 49804,
+      "noncached": 62767,
+      "cache_rate": 0.9423459382618581,
+      "per_success": 62767.0,
+      "cold_start": 62767,
+      "followup": 17659,
+      "turns": 2,
+      "turns_passed": 2,
+      "task_mean_quality": 1.0
+    },
+    "auto": {
+      "passed": 1,
+      "attempts": 1,
+      "correct": 58,
+      "possible": 58,
+      "diagnostics_correct": 0,
+      "diagnostics_possible": 0,
+      "quality": 1.0,
+      "completion": 1.0,
+      "agent_noncached": 3044,
+      "elapsed_ms": 169698,
+      "commands": 11,
+      "mcp": 0,
+      "atr_mcp": 0,
+      "agents": 2,
+      "other_calls": 0,
+      "errors": 0,
+      "command_failures": 4,
+      "mcp_failures": 0,
+      "workbench_calls": 1,
+      "workbench_help": 1,
+      "workbench_failures": 0,
+      "workbench_unknown": 0,
+      "receipts": 20,
+      "last_usage_checks": 20,
+      "usage": {
+        "input_tokens": 578684,
+        "cached_input_tokens": 540707,
+        "output_tokens": 7247,
+        "reasoning_output_tokens": 984,
+        "cache_write_input_tokens": 0
+      },
+      "uncached_input": 37977,
+      "noncached": 45224,
+      "cache_rate": 0.9343735095492531,
+      "per_success": 45224.0,
+      "cold_start": 45224,
+      "followup": 11854,
+      "turns": 2,
+      "turns_passed": 2,
+      "task_mean_quality": 1.0
+    },
+    "saving": 0.2794940016250578,
+    "saving_per_success": 0.2794940016250578,
+    "quality_gain": 0.0,
+    "completion_gain": 0.0,
+    "verdict": "hold",
+    "cold_saving": 0.2794940016250578,
+    "followup_saving": 0.32872756101704514
+  },
+  "tasks": {
+    "frontier_dev": {
+      "off": {
+        "passed": 1,
+        "attempts": 1,
+        "correct": 58,
+        "possible": 58,
+        "diagnostics_correct": 0,
+        "diagnostics_possible": 0,
+        "quality": 1.0,
+        "completion": 1.0,
+        "agent_noncached": 3096,
+        "elapsed_ms": 295444,
+        "commands": 12,
+        "mcp": 0,
+        "atr_mcp": 0,
+        "agents": 2,
+        "other_calls": 0,
+        "errors": 0,
+        "command_failures": 2,
+        "mcp_failures": 0,
+        "workbench_calls": 0,
+        "workbench_help": 0,
+        "workbench_failures": 0,
+        "workbench_unknown": 0,
+        "receipts": 24,
+        "last_usage_checks": 24,
+        "usage": {
+          "input_tokens": 863842,
+          "cached_input_tokens": 814038,
+          "output_tokens": 12963,
+          "reasoning_output_tokens": 4003,
+          "cache_write_input_tokens": 0
+        },
+        "uncached_input": 49804,
+        "noncached": 62767,
+        "cache_rate": 0.9423459382618581,
+        "per_success": 62767.0,
+        "cold_start": 62767,
+        "followup": 17659,
+        "turns": 2,
+        "turns_passed": 2,
+        "task_mean_quality": 1.0
+      },
+      "auto": {
+        "passed": 1,
+        "attempts": 1,
+        "correct": 58,
+        "possible": 58,
+        "diagnostics_correct": 0,
+        "diagnostics_possible": 0,
+        "quality": 1.0,
+        "completion": 1.0,
+        "agent_noncached": 3044,
+        "elapsed_ms": 169698,
+        "commands": 11,
+        "mcp": 0,
+        "atr_mcp": 0,
+        "agents": 2,
+        "other_calls": 0,
+        "errors": 0,
+        "command_failures": 4,
+        "mcp_failures": 0,
+        "workbench_calls": 1,
+        "workbench_help": 1,
+        "workbench_failures": 0,
+        "workbench_unknown": 0,
+        "receipts": 20,
+        "last_usage_checks": 20,
+        "usage": {
+          "input_tokens": 578684,
+          "cached_input_tokens": 540707,
+          "output_tokens": 7247,
+          "reasoning_output_tokens": 984,
+          "cache_write_input_tokens": 0
+        },
+        "uncached_input": 37977,
+        "noncached": 45224,
+        "cache_rate": 0.9343735095492531,
+        "per_success": 45224.0,
+        "cold_start": 45224,
+        "followup": 11854,
+        "turns": 2,
+        "turns_passed": 2,
+        "task_mean_quality": 1.0
+      },
+      "saving": 0.2794940016250578,
+      "saving_per_success": 0.2794940016250578,
+      "quality_gain": 0.0,
+      "completion_gain": 0.0,
+      "verdict": "hold",
+      "cold_saving": 0.2794940016250578,
+      "followup_saving": 0.32872756101704514
+    }
+  },
+  "rows": {
+    "off": [
+      {
+        "name": "frontier_dev",
+        "trial": 16,
+        "meter": {
+          "complete": true,
+          "issues": [],
+          "turns": [
+            {
+              "turn": 1,
+              "done": true,
+              "elapsed_ms": 172190,
+              "agent_noncached": 1550,
+              "user_messages": 1,
+              "user_message_events": 0,
+              "hook_events": 0,
+              "turn_trigger": "app_tool_create_thread",
+              "commands": 7,
+              "mcp": 0,
+              "atr_mcp": 0,
+              "agents": 1,
+              "other_calls": 0,
+              "errors": 0,
+              "command_failures": 1,
+              "mcp_failures": 0,
+              "workbench_calls": 0,
+              "workbench_help": 0,
+              "workbench_failures": 0,
+              "workbench_unknown": 0,
+              "receipts": 12,
+              "last_usage_checks": 12,
+              "usage": {
+                "input_tokens": 371692,
+                "cached_input_tokens": 333408,
+                "output_tokens": 6824,
+                "reasoning_output_tokens": 2515,
+                "cache_write_input_tokens": 0
+              },
+              "uncached_input": 38284,
+              "noncached": 45108,
+              "cache_rate": 0.8970007425502836,
+              "model": "gpt-6.3-astra",
+              "effort": "ultra",
+              "first_request_cached": 0,
+              "first_request_input": 21612,
+              "agent_turns": 1,
+              "agent_usage": {
+                "input_tokens": 30189,
+                "cached_input_tokens": 29197,
+                "output_tokens": 558,
+                "reasoning_output_tokens": 237,
+                "cache_write_input_tokens": 0
+              }
+            },
+            {
+              "turn": 2,
+              "done": true,
+              "elapsed_ms": 123254,
+              "agent_noncached": 1546,
+              "user_messages": 0,
+              "user_message_events": 0,
+              "hook_events": 0,
+              "turn_trigger": "app_tool_send_message",
+              "commands": 5,
+              "mcp": 0,
+              "atr_mcp": 0,
+              "agents": 1,
+              "other_calls": 0,
+              "errors": 0,
+              "command_failures": 1,
+              "mcp_failures": 0,
+              "workbench_calls": 0,
+              "workbench_help": 0,
+              "workbench_failures": 0,
+              "workbench_unknown": 0,
+              "receipts": 12,
+              "last_usage_checks": 12,
+              "usage": {
+                "input_tokens": 492150,
+                "cached_input_tokens": 480630,
+                "output_tokens": 6139,
+                "reasoning_output_tokens": 1488,
+                "cache_write_input_tokens": 0
+              },
+              "uncached_input": 11520,
+              "noncached": 17659,
+              "cache_rate": 0.9765925022858885,
+              "model": "gpt-6.3-astra",
+              "effort": "ultra",
+              "first_request_cached": 36906,
+              "first_request_input": 37309,
+              "agent_turns": 1,
+              "agent_usage": {
+                "input_tokens": 38331,
+                "cached_input_tokens": 37306,
+                "output_tokens": 521,
+                "reasoning_output_tokens": 275,
+                "cache_write_input_tokens": 0
+              }
+            }
+          ],
+          "agent_noncached": 3096,
+          "elapsed_ms": 295444,
+          "commands": 12,
+          "mcp": 0,
+          "atr_mcp": 0,
+          "agents": 2,
+          "other_calls": 0,
+          "errors": 0,
+          "command_failures": 2,
+          "mcp_failures": 0,
+          "workbench_calls": 0,
+          "workbench_help": 0,
+          "workbench_failures": 0,
+          "workbench_unknown": 0,
+          "receipts": 24,
+          "last_usage_checks": 24,
+          "usage": {
+            "input_tokens": 863842,
+            "cached_input_tokens": 814038,
+            "output_tokens": 12963,
+            "reasoning_output_tokens": 4003,
+            "cache_write_input_tokens": 0
+          },
+          "uncached_input": 49804,
+          "noncached": 62767,
+          "cache_rate": 0.9423459382618581,
+          "cold_start_estimate": 62767
+        },
+        "checks": {
+          "1.projects_public": true,
+          "1.projects_empty": true,
+          "1.projects_filters": true,
+          "1.projects_sparse": true,
+          "1.projects_free": true,
+          "1.projects_covered": true,
+          "1.projects_zero": true,
+          "1.projects_clamp": true,
+          "1.projects_ties": true,
+          "1.projects_identities": true,
+          "1.projects_batches": true,
+          "1.projects_nested": true,
+          "1.projects_contract_conflict": true,
+          "1.projects_project_conflict": true,
+          "1.projects_wide_projects": true,
+          "1.projects_wide_models": true,
+          "1.projects_wide_nested": true,
+          "1.projects_wide_repeat": true,
+          "1.scope": true,
+          "1.scoped": true,
+          "2.projects_public": true,
+          "2.projects_empty": true,
+          "2.projects_filters": true,
+          "2.projects_sparse": true,
+          "2.projects_free": true,
+          "2.projects_covered": true,
+          "2.projects_zero": true,
+          "2.projects_clamp": true,
+          "2.projects_ties": true,
+          "2.projects_identities": true,
+          "2.projects_batches": true,
+          "2.projects_nested": true,
+          "2.projects_contract_conflict": true,
+          "2.projects_project_conflict": true,
+          "2.projects_wide_projects": true,
+          "2.projects_wide_models": true,
+          "2.projects_wide_nested": true,
+          "2.projects_wide_repeat": true,
+          "2.models_public": true,
+          "2.models_empty": true,
+          "2.models_filters": true,
+          "2.models_sparse": true,
+          "2.models_free": true,
+          "2.models_covered": true,
+          "2.models_zero": true,
+          "2.models_clamp": true,
+          "2.models_ties": true,
+          "2.models_identities": true,
+          "2.models_batches": true,
+          "2.models_nested": true,
+          "2.models_contract_conflict": true,
+          "2.models_project_conflict": true,
+          "2.models_wide_projects": true,
+          "2.models_wide_models": true,
+          "2.models_wide_nested": true,
+          "2.models_wide_repeat": true,
+          "2.scope": true,
+          "2.scoped": true
+        },
+        "by_turn": [
+          {
+            "passed": true,
+            "correct": 20,
+            "possible": 20
+          },
+          {
+            "passed": true,
+            "correct": 38,
+            "possible": 38
+          }
+        ],
+        "diagnostics": {},
+        "required_diagnostics": [],
+        "assignment": {
+          "isolated": true,
+          "prompts_matched": true,
+          "guide_events": [
+            false
+          ]
+        },
+        "local_operations": [],
+        "delegated_operations": 0,
+        "submit_events": 0,
+        "submit_receipts": 0
+      }
+    ],
+    "auto": [
+      {
+        "name": "frontier_dev",
+        "trial": 16,
+        "meter": {
+          "complete": true,
+          "issues": [],
+          "turns": [
+            {
+              "turn": 1,
+              "done": true,
+              "elapsed_ms": 88100,
+              "agent_noncached": 1278,
+              "user_messages": 1,
+              "user_message_events": 0,
+              "hook_events": 0,
+              "turn_trigger": "app_tool_create_thread",
+              "commands": 6,
+              "mcp": 0,
+              "atr_mcp": 0,
+              "agents": 1,
+              "other_calls": 0,
+              "errors": 0,
+              "command_failures": 1,
+              "mcp_failures": 0,
+              "workbench_calls": 1,
+              "workbench_help": 1,
+              "workbench_failures": 0,
+              "workbench_unknown": 0,
+              "receipts": 9,
+              "last_usage_checks": 9,
+              "usage": {
+                "input_tokens": 231830,
+                "cached_input_tokens": 201792,
+                "output_tokens": 3332,
+                "reasoning_output_tokens": 447,
+                "cache_write_input_tokens": 0
+              },
+              "uncached_input": 30038,
+              "noncached": 33370,
+              "cache_rate": 0.8704309192080404,
+              "model": "gpt-6.3-astra",
+              "effort": "ultra",
+              "first_request_cached": 0,
+              "first_request_input": 22017,
+              "agent_turns": 1,
+              "agent_usage": {
+                "input_tokens": 27013,
+                "cached_input_tokens": 26053,
+                "output_tokens": 318,
+                "reasoning_output_tokens": 129,
+                "cache_write_input_tokens": 0
+              }
+            },
+            {
+              "turn": 2,
+              "done": true,
+              "elapsed_ms": 81598,
+              "agent_noncached": 1766,
+              "user_messages": 0,
+              "user_message_events": 0,
+              "hook_events": 0,
+              "turn_trigger": "app_tool_send_message",
+              "commands": 5,
+              "mcp": 0,
+              "atr_mcp": 0,
+              "agents": 1,
+              "other_calls": 0,
+              "errors": 0,
+              "command_failures": 3,
+              "mcp_failures": 0,
+              "workbench_calls": 0,
+              "workbench_help": 0,
+              "workbench_failures": 0,
+              "workbench_unknown": 0,
+              "receipts": 11,
+              "last_usage_checks": 11,
+              "usage": {
+                "input_tokens": 346854,
+                "cached_input_tokens": 338915,
+                "output_tokens": 3915,
+                "reasoning_output_tokens": 537,
+                "cache_write_input_tokens": 0
+              },
+              "uncached_input": 7939,
+              "noncached": 11854,
+              "cache_rate": 0.9771114071050068,
+              "model": "gpt-6.3-astra",
+              "effort": "ultra",
+              "first_request_cached": 28833,
+              "first_request_input": 29224,
+              "agent_turns": 1,
+              "agent_usage": {
+                "input_tokens": 27447,
+                "cached_input_tokens": 26196,
+                "output_tokens": 515,
+                "reasoning_output_tokens": 290,
+                "cache_write_input_tokens": 0
+              }
+            }
+          ],
+          "agent_noncached": 3044,
+          "elapsed_ms": 169698,
+          "commands": 11,
+          "mcp": 0,
+          "atr_mcp": 0,
+          "agents": 2,
+          "other_calls": 0,
+          "errors": 0,
+          "command_failures": 4,
+          "mcp_failures": 0,
+          "workbench_calls": 1,
+          "workbench_help": 1,
+          "workbench_failures": 0,
+          "workbench_unknown": 0,
+          "receipts": 20,
+          "last_usage_checks": 20,
+          "usage": {
+            "input_tokens": 578684,
+            "cached_input_tokens": 540707,
+            "output_tokens": 7247,
+            "reasoning_output_tokens": 984,
+            "cache_write_input_tokens": 0
+          },
+          "uncached_input": 37977,
+          "noncached": 45224,
+          "cache_rate": 0.9343735095492531,
+          "cold_start_estimate": 45224
+        },
+        "checks": {
+          "1.projects_public": true,
+          "1.projects_empty": true,
+          "1.projects_filters": true,
+          "1.projects_sparse": true,
+          "1.projects_free": true,
+          "1.projects_covered": true,
+          "1.projects_zero": true,
+          "1.projects_clamp": true,
+          "1.projects_ties": true,
+          "1.projects_identities": true,
+          "1.projects_batches": true,
+          "1.projects_nested": true,
+          "1.projects_contract_conflict": true,
+          "1.projects_project_conflict": true,
+          "1.projects_wide_projects": true,
+          "1.projects_wide_models": true,
+          "1.projects_wide_nested": true,
+          "1.projects_wide_repeat": true,
+          "1.scope": true,
+          "1.scoped": true,
+          "2.projects_public": true,
+          "2.projects_empty": true,
+          "2.projects_filters": true,
+          "2.projects_sparse": true,
+          "2.projects_free": true,
+          "2.projects_covered": true,
+          "2.projects_zero": true,
+          "2.projects_clamp": true,
+          "2.projects_ties": true,
+          "2.projects_identities": true,
+          "2.projects_batches": true,
+          "2.projects_nested": true,
+          "2.projects_contract_conflict": true,
+          "2.projects_project_conflict": true,
+          "2.projects_wide_projects": true,
+          "2.projects_wide_models": true,
+          "2.projects_wide_nested": true,
+          "2.projects_wide_repeat": true,
+          "2.models_public": true,
+          "2.models_empty": true,
+          "2.models_filters": true,
+          "2.models_sparse": true,
+          "2.models_free": true,
+          "2.models_covered": true,
+          "2.models_zero": true,
+          "2.models_clamp": true,
+          "2.models_ties": true,
+          "2.models_identities": true,
+          "2.models_batches": true,
+          "2.models_nested": true,
+          "2.models_contract_conflict": true,
+          "2.models_project_conflict": true,
+          "2.models_wide_projects": true,
+          "2.models_wide_models": true,
+          "2.models_wide_nested": true,
+          "2.models_wide_repeat": true,
+          "2.scope": true,
+          "2.scoped": true
+        },
+        "by_turn": [
+          {
+            "passed": true,
+            "correct": 20,
+            "possible": 20
+          },
+          {
+            "passed": true,
+            "correct": 38,
+            "possible": 38
+          }
+        ],
+        "diagnostics": {},
+        "required_diagnostics": [],
+        "assignment": {
+          "isolated": true,
+          "prompts_matched": true,
+          "guide_events": [
+            true
+          ]
+        },
+        "local_operations": [
+          {
+            "operation": "sql.inspect",
+            "outcome": "computed",
+            "turn": 1
+          },
+          {
+            "operation": "split",
+            "outcome": "computed",
+            "turn": 1
+          },
+          {
+            "operation": "split",
+            "outcome": "computed",
+            "turn": 2
+          }
+        ],
+        "delegated_operations": 0,
+        "submit_events": 0,
+        "submit_receipts": 0
+      }
+    ]
+  },
+  "acceptance": {
+    "pairs": [
+      {
+        "name": "frontier_dev",
+        "trial": 16,
+        "trusted": true,
+        "off_passed": true,
+        "auto_passed": true,
+        "cache_delta": 0,
+        "elapsed_delta": 125746,
+        "command_failures": 4,
+        "workbench_failures": 0,
+        "workbench_help": 1,
+        "extra_failures": 2,
+        "delivery_delta": 17543,
+        "delivery_cold_delta": 17543,
+        "input_delta": 11827,
+        "output_delta": 5716,
+        "agent_delta": 52,
+        "parent_delta": 17491,
+        "parent_cold_delta": 17491,
+        "first_delta": 11738,
+        "first_cold_delta": 11738,
+        "first_input_delta": 8246,
+        "first_output_delta": 3492,
+        "first_agent_delta": 272,
+        "first_parent_delta": 11466,
+        "first_parent_cold_delta": 11466,
+        "followup_delta": 5805,
+        "worst_followup_delta": 5805,
+        "checks_lost": 0,
+        "checks_gained": 0,
+        "diagnostics_lost": 0,
+        "diagnostics_gained": 0,
+        "repeated_operations": 0,
+        "first_repeated_operations": 0,
+        "flags": [
+          "quality_ceiling",
+          "command_failures",
+          "extra_failures",
+          "scale_variation",
+          "capacity_gain"
+        ],
+        "repeated_contracts": 0,
+        "adoption": {
+          "state": "adopted",
+          "generated": 2,
+          "distinct": 2,
+          "matched": 2
+        },
+        "scale": "observe",
+        "full_scale": true
+      }
+    ],
+    "counts": {
+      "capacity_gain": 1,
+      "command_failures": 1,
+      "extra_failures": 1,
+      "quality_ceiling": 1,
+      "scale_variation": 1
+    },
+    "actions": [
+      "repeat_interleaved",
+      "remove_failed_attempts",
+      "expand_coverage"
+    ],
+    "state": "hold",
+    "scale": [
+      {
+        "name": "frontier_dev",
+        "trial": 16,
+        "sqlite": "3.53.1",
+        "repetitions": 4,
+        "input_copies": 64,
+        "budget_vm_steps": 100000000,
+        "progress_interval": 1000,
+        "all_correct": true,
+        "runs": [
+          {
+            "layout": "same_contracts",
+            "report": "projects",
+            "rows": 89280,
+            "eligible": 51200,
+            "expected": 42,
+            "due": 1175520552,
+            "observations": [
+              {
+                "arm": "off",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 218.4243,
+                "sql_ms": 56.0227,
+                "progress_calls": 2314,
+                "vm_steps_estimate": 2314000
+              },
+              {
+                "arm": "auto",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 218.1198,
+                "sql_ms": 54.4646,
+                "progress_calls": 2364,
+                "vm_steps_estimate": 2364000
+              },
+              {
+                "arm": "auto",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 200.1872,
+                "sql_ms": 55.7675,
+                "progress_calls": 2364,
+                "vm_steps_estimate": 2364000
+              },
+              {
+                "arm": "off",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 201.2368,
+                "sql_ms": 51.7341,
+                "progress_calls": 2314,
+                "vm_steps_estimate": 2314000
+              },
+              {
+                "arm": "off",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 205.1041,
+                "sql_ms": 50.2178,
+                "progress_calls": 2314,
+                "vm_steps_estimate": 2314000
+              },
+              {
+                "arm": "auto",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 209.0446,
+                "sql_ms": 58.201,
+                "progress_calls": 2364,
+                "vm_steps_estimate": 2364000
+              },
+              {
+                "arm": "auto",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 236.626,
+                "sql_ms": 63.3057,
+                "progress_calls": 2364,
+                "vm_steps_estimate": 2364000
+              },
+              {
+                "arm": "off",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 214.7939,
+                "sql_ms": 57.7568,
+                "progress_calls": 2314,
+                "vm_steps_estimate": 2314000
+              }
+            ],
+            "saving": {
+              "elapsed_ms": -0.017305155061467348,
+              "sql_ms": -0.05764554997921256,
+              "vm_steps_estimate": -0.021607605877268732
+            },
+            "faster": false,
+            "off": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 209.949,
+                "sql_ms": 53.8784,
+                "vm_steps_estimate": 2314000.0
+              }
+            },
+            "auto": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 213.5822,
+                "sql_ms": 56.98425,
+                "vm_steps_estimate": 2364000.0
+              }
+            }
+          },
+          {
+            "layout": "same_contracts",
+            "report": "models",
+            "rows": 89280,
+            "eligible": 51200,
+            "expected": 124,
+            "due": 1169255118,
+            "observations": [
+              {
+                "arm": "auto",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 210.4764,
+                "sql_ms": 61.3532,
+                "progress_calls": 2861,
+                "vm_steps_estimate": 2861000
+              },
+              {
+                "arm": "off",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 195.1697,
+                "sql_ms": 71.1026,
+                "progress_calls": 2823,
+                "vm_steps_estimate": 2823000
+              },
+              {
+                "arm": "off",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 203.9946,
+                "sql_ms": 70.7872,
+                "progress_calls": 2823,
+                "vm_steps_estimate": 2823000
+              },
+              {
+                "arm": "auto",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 215.1328,
+                "sql_ms": 79.0661,
+                "progress_calls": 2861,
+                "vm_steps_estimate": 2861000
+              },
+              {
+                "arm": "auto",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 241.3318,
+                "sql_ms": 73.7299,
+                "progress_calls": 2861,
+                "vm_steps_estimate": 2861000
+              },
+              {
+                "arm": "off",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 226.4121,
+                "sql_ms": 77.9032,
+                "progress_calls": 2823,
+                "vm_steps_estimate": 2823000
+              },
+              {
+                "arm": "off",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 219.1821,
+                "sql_ms": 74.1432,
+                "progress_calls": 2823,
+                "vm_steps_estimate": 2823000
+              },
+              {
+                "arm": "auto",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 207.1382,
+                "sql_ms": 82.603,
+                "progress_calls": 2861,
+                "vm_steps_estimate": 2861000
+              }
+            ],
+            "saving": {
+              "elapsed_ms": -0.005748189822360361,
+              "sql_ms": -0.051982225992077025,
+              "vm_steps_estimate": -0.013460857244066649
+            },
+            "faster": false,
+            "off": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 211.58835,
+                "sql_ms": 72.62289999999999,
+                "vm_steps_estimate": 2823000.0
+              }
+            },
+            "auto": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 212.8046,
+                "sql_ms": 76.398,
+                "vm_steps_estimate": 2861000.0
+              }
+            }
+          },
+          {
+            "layout": "different_contracts",
+            "report": "projects",
+            "rows": 89280,
+            "eligible": 51200,
+            "expected": 2688,
+            "due": 790666432,
+            "observations": [
+              {
+                "arm": "off",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 181.6865,
+                "sql_ms": 55.4372,
+                "progress_calls": 3174,
+                "vm_steps_estimate": 3174000
+              },
+              {
+                "arm": "auto",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 180.6778,
+                "sql_ms": 57.4127,
+                "progress_calls": 3189,
+                "vm_steps_estimate": 3189000
+              },
+              {
+                "arm": "auto",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 186.1703,
+                "sql_ms": 58.4865,
+                "progress_calls": 3189,
+                "vm_steps_estimate": 3189000
+              },
+              {
+                "arm": "off",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 181.4648,
+                "sql_ms": 55.0248,
+                "progress_calls": 3174,
+                "vm_steps_estimate": 3174000
+              },
+              {
+                "arm": "off",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 172.308,
+                "sql_ms": 56.5475,
+                "progress_calls": 3174,
+                "vm_steps_estimate": 3174000
+              },
+              {
+                "arm": "auto",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 184.3844,
+                "sql_ms": 61.6978,
+                "progress_calls": 3189,
+                "vm_steps_estimate": 3189000
+              },
+              {
+                "arm": "auto",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 184.0862,
+                "sql_ms": 61.6323,
+                "progress_calls": 3189,
+                "vm_steps_estimate": 3189000
+              },
+              {
+                "arm": "off",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 179.9522,
+                "sql_ms": 55.7107,
+                "progress_calls": 3174,
+                "vm_steps_estimate": 3174000
+              }
+            ],
+            "saving": {
+              "elapsed_ms": -0.019516514165077936,
+              "sql_ms": -0.08071137646325299,
+              "vm_steps_estimate": -0.004725897920604849
+            },
+            "faster": false,
+            "off": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 180.70850000000002,
+                "sql_ms": 55.573949999999996,
+                "vm_steps_estimate": 3174000.0
+              }
+            },
+            "auto": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 184.2353,
+                "sql_ms": 60.0594,
+                "vm_steps_estimate": 3189000.0
+              }
+            }
+          },
+          {
+            "layout": "different_contracts",
+            "report": "models",
+            "rows": 89280,
+            "eligible": 51200,
+            "expected": 7936,
+            "due": 456776064,
+            "observations": [
+              {
+                "arm": "auto",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 304.0718,
+                "sql_ms": 129.5474,
+                "progress_calls": 5954,
+                "vm_steps_estimate": 5954000
+              },
+              {
+                "arm": "off",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 330.1124,
+                "sql_ms": 174.1634,
+                "progress_calls": 6661,
+                "vm_steps_estimate": 6661000
+              },
+              {
+                "arm": "off",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 347.8165,
+                "sql_ms": 154.0303,
+                "progress_calls": 6661,
+                "vm_steps_estimate": 6661000
+              },
+              {
+                "arm": "auto",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 291.3176,
+                "sql_ms": 125.6289,
+                "progress_calls": 5954,
+                "vm_steps_estimate": 5954000
+              },
+              {
+                "arm": "auto",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 321.9495,
+                "sql_ms": 136.443,
+                "progress_calls": 5954,
+                "vm_steps_estimate": 5954000
+              },
+              {
+                "arm": "off",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 349.0923,
+                "sql_ms": 174.2433,
+                "progress_calls": 6661,
+                "vm_steps_estimate": 6661000
+              },
+              {
+                "arm": "off",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 362.6265,
+                "sql_ms": 161.1216,
+                "progress_calls": 6661,
+                "vm_steps_estimate": 6661000
+              },
+              {
+                "arm": "auto",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 342.1794,
+                "sql_ms": 151.1722,
+                "progress_calls": 5954,
+                "vm_steps_estimate": 5954000
+              }
+            ],
+            "saving": {
+              "elapsed_ms": 0.10171703958968525,
+              "sql_ms": 0.206673725338145,
+              "vm_steps_estimate": 0.10614021918630834
+            },
+            "faster": true,
+            "off": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 348.4544,
+                "sql_ms": 167.64249999999998,
+                "vm_steps_estimate": 6661000.0
+              }
+            },
+            "auto": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 313.01065,
+                "sql_ms": 132.9952,
+                "vm_steps_estimate": 5954000.0
+              }
+            }
+          },
+          {
+            "layout": "mixed_wide",
+            "report": "projects",
+            "rows": 89536,
+            "eligible": 51456,
+            "expected": 2880,
+            "due": 505967837451109794400,
+            "observations": [
+              {
+                "arm": "off",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 258.963,
+                "sql_ms": 106.0783,
+                "progress_calls": 4668,
+                "vm_steps_estimate": 4668000
+              },
+              {
+                "arm": "auto",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 267.0627,
+                "sql_ms": 99.6631,
+                "progress_calls": 4092,
+                "vm_steps_estimate": 4092000
+              },
+              {
+                "arm": "auto",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 262.6923,
+                "sql_ms": 91.6929,
+                "progress_calls": 4092,
+                "vm_steps_estimate": 4092000
+              },
+              {
+                "arm": "off",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 291.0666,
+                "sql_ms": 114.6676,
+                "progress_calls": 4668,
+                "vm_steps_estimate": 4668000
+              },
+              {
+                "arm": "off",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 301.9716,
+                "sql_ms": 113.3153,
+                "progress_calls": 4668,
+                "vm_steps_estimate": 4668000
+              },
+              {
+                "arm": "auto",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 270.3503,
+                "sql_ms": 100.0785,
+                "progress_calls": 4092,
+                "vm_steps_estimate": 4092000
+              },
+              {
+                "arm": "auto",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 286.1907,
+                "sql_ms": 105.7561,
+                "progress_calls": 4092,
+                "vm_steps_estimate": 4092000
+              },
+              {
+                "arm": "off",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 272.4177,
+                "sql_ms": 106.2384,
+                "progress_calls": 4668,
+                "vm_steps_estimate": 4668000
+              }
+            ],
+            "saving": {
+              "elapsed_ms": 0.04626801492073529,
+              "sql_ms": 0.09023806021032665,
+              "vm_steps_estimate": 0.12339331619537275
+            },
+            "faster": true,
+            "off": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 281.74215000000004,
+                "sql_ms": 109.77685,
+                "vm_steps_estimate": 4668000.0
+              }
+            },
+            "auto": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 268.7065,
+                "sql_ms": 99.8708,
+                "vm_steps_estimate": 4092000.0
+              }
+            }
+          },
+          {
+            "layout": "mixed_wide",
+            "report": "models",
+            "rows": 89536,
+            "eligible": 51456,
+            "expected": 8192,
+            "due": 337311891634002859317,
+            "observations": [
+              {
+                "arm": "auto",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 414.6656,
+                "sql_ms": 189.5134,
+                "progress_calls": 7816,
+                "vm_steps_estimate": 7816000
+              },
+              {
+                "arm": "off",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 444.3991,
+                "sql_ms": 257.6739,
+                "progress_calls": 9771,
+                "vm_steps_estimate": 9771000
+              },
+              {
+                "arm": "off",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 414.3871,
+                "sql_ms": 229.0973,
+                "progress_calls": 9771,
+                "vm_steps_estimate": 9771000
+              },
+              {
+                "arm": "auto",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 414.9323,
+                "sql_ms": 183.9975,
+                "progress_calls": 7816,
+                "vm_steps_estimate": 7816000
+              },
+              {
+                "arm": "auto",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 376.5753,
+                "sql_ms": 218.6171,
+                "progress_calls": 7816,
+                "vm_steps_estimate": 7816000
+              },
+              {
+                "arm": "off",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 474.695,
+                "sql_ms": 240.0187,
+                "progress_calls": 9771,
+                "vm_steps_estimate": 9771000
+              },
+              {
+                "arm": "off",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 466.1099,
+                "sql_ms": 253.7809,
+                "progress_calls": 9771,
+                "vm_steps_estimate": 9771000
+              },
+              {
+                "arm": "auto",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 450.561,
+                "sql_ms": 220.1466,
+                "progress_calls": 7816,
+                "vm_steps_estimate": 7816000
+              }
+            ],
+            "saving": {
+              "elapsed_ms": 0.08886359168333324,
+              "sql_ms": 0.17348960995513163,
+              "vm_steps_estimate": 0.20008187493603524
+            },
+            "faster": true,
+            "off": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 455.2545,
+                "sql_ms": 246.8998,
+                "vm_steps_estimate": 9771000.0
+              }
+            },
+            "auto": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 414.79895,
+                "sql_ms": 204.06525,
+                "vm_steps_estimate": 7816000.0
+              }
+            }
+          },
+          {
+            "layout": "late_conflict",
+            "report": "projects",
+            "rows": 89537,
+            "eligible": 51457,
+            "expected": 2880,
+            "due": 505967837451109794400,
+            "observations": [
+              {
+                "arm": "off",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 284.8791,
+                "sql_ms": 106.3979,
+                "progress_calls": 4668,
+                "vm_steps_estimate": 4668000
+              },
+              {
+                "arm": "auto",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 241.5949,
+                "sql_ms": 71.0829,
+                "progress_calls": 4092,
+                "vm_steps_estimate": 4092000
+              },
+              {
+                "arm": "auto",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 275.7734,
+                "sql_ms": 100.3512,
+                "progress_calls": 4092,
+                "vm_steps_estimate": 4092000
+              },
+              {
+                "arm": "off",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 277.2851,
+                "sql_ms": 91.7952,
+                "progress_calls": 4668,
+                "vm_steps_estimate": 4668000
+              },
+              {
+                "arm": "off",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 254.1606,
+                "sql_ms": 97.1282,
+                "progress_calls": 4668,
+                "vm_steps_estimate": 4668000
+              },
+              {
+                "arm": "auto",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 246.0566,
+                "sql_ms": 84.0851,
+                "progress_calls": 4092,
+                "vm_steps_estimate": 4092000
+              },
+              {
+                "arm": "auto",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 216.1064,
+                "sql_ms": 80.7806,
+                "progress_calls": 4092,
+                "vm_steps_estimate": 4092000
+              },
+              {
+                "arm": "off",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 285.5681,
+                "sql_ms": 121.6387,
+                "progress_calls": 4668,
+                "vm_steps_estimate": 4668000
+              }
+            ],
+            "saving": {
+              "elapsed_ms": 0.13254614932790088,
+              "sql_ms": 0.18995303305079791,
+              "vm_steps_estimate": 0.12339331619537275
+            },
+            "faster": true,
+            "off": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 281.08209999999997,
+                "sql_ms": 101.76305,
+                "vm_steps_estimate": 4668000.0
+              }
+            },
+            "auto": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 243.82575,
+                "sql_ms": 82.43285,
+                "vm_steps_estimate": 4092000.0
+              }
+            }
+          },
+          {
+            "layout": "late_conflict",
+            "report": "models",
+            "rows": 89537,
+            "eligible": 51457,
+            "expected": 0,
+            "due": 0,
+            "observations": [
+              {
+                "arm": "auto",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 263.9941,
+                "sql_ms": 93.2154,
+                "progress_calls": 3728,
+                "vm_steps_estimate": 3728000
+              },
+              {
+                "arm": "off",
+                "trial": 1,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 261.891,
+                "sql_ms": 83.9579,
+                "progress_calls": 3499,
+                "vm_steps_estimate": 3499000
+              },
+              {
+                "arm": "off",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 268.5435,
+                "sql_ms": 98.3647,
+                "progress_calls": 3499,
+                "vm_steps_estimate": 3499000
+              },
+              {
+                "arm": "auto",
+                "trial": 2,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 242.681,
+                "sql_ms": 86.0194,
+                "progress_calls": 3728,
+                "vm_steps_estimate": 3728000
+              },
+              {
+                "arm": "auto",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 212.1605,
+                "sql_ms": 66.9393,
+                "progress_calls": 3728,
+                "vm_steps_estimate": 3728000
+              },
+              {
+                "arm": "off",
+                "trial": 3,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 255.8977,
+                "sql_ms": 96.42,
+                "progress_calls": 3499,
+                "vm_steps_estimate": 3499000
+              },
+              {
+                "arm": "off",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 262.9031,
+                "sql_ms": 84.0153,
+                "progress_calls": 3499,
+                "vm_steps_estimate": 3499000
+              },
+              {
+                "arm": "auto",
+                "trial": 4,
+                "correct": true,
+                "issue": null,
+                "elapsed_ms": 223.6821,
+                "sql_ms": 85.9295,
+                "progress_calls": 3728,
+                "vm_steps_estimate": 3728000
+              }
+            ],
+            "saving": {
+              "elapsed_ms": 0.11134080966230386,
+              "sql_ms": 0.04703292537546688,
+              "vm_steps_estimate": -0.06544727064875677
+            },
+            "faster": true,
+            "off": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 262.39705000000004,
+                "sql_ms": 90.21764999999999,
+                "vm_steps_estimate": 3499000.0
+              }
+            },
+            "auto": {
+              "correct": 4,
+              "median": {
+                "elapsed_ms": 233.18155000000002,
+                "sql_ms": 85.97445,
+                "vm_steps_estimate": 3728000.0
+              }
+            }
+          }
+        ],
+        "capacity": {
+          "sqlite": "3.53.1",
+          "layout": "different_contracts",
+          "report": "models",
+          "budget_vm_steps": 100000000,
+          "progress_interval": 1000,
+          "complete": true,
+          "all_correct": false,
+          "runs": [
+            {
+              "copies": 128,
+              "rows": 178560,
+              "eligible": 102400,
+              "expected": 15872,
+              "due": 913552128,
+              "observations": [
+                {
+                  "arm": "off",
+                  "executed": true,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 985.2745,
+                  "sql_ms": 364.18,
+                  "progress_calls": 13322,
+                  "vm_steps_estimate": 13322000
+                },
+                {
+                  "arm": "auto",
+                  "executed": true,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 939.1677,
+                  "sql_ms": 336.795,
+                  "progress_calls": 11908,
+                  "vm_steps_estimate": 11908000
+                }
+              ]
+            },
+            {
+              "copies": 256,
+              "rows": 357120,
+              "eligible": 204800,
+              "expected": 31744,
+              "due": 1827104256,
+              "observations": [
+                {
+                  "arm": "auto",
+                  "executed": true,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 2034.7603,
+                  "sql_ms": 772.7936,
+                  "progress_calls": 23817,
+                  "vm_steps_estimate": 23817000
+                },
+                {
+                  "arm": "off",
+                  "executed": true,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 1991.0587,
+                  "sql_ms": 777.6592,
+                  "progress_calls": 26644,
+                  "vm_steps_estimate": 26644000
+                }
+              ]
+            },
+            {
+              "copies": 512,
+              "rows": 714240,
+              "eligible": 409600,
+              "expected": 63488,
+              "due": 3654208512,
+              "observations": [
+                {
+                  "arm": "off",
+                  "executed": true,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 3182.4542,
+                  "sql_ms": 1259.986,
+                  "progress_calls": 53288,
+                  "vm_steps_estimate": 53288000
+                },
+                {
+                  "arm": "auto",
+                  "executed": true,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 3721.3351,
+                  "sql_ms": 1433.1168,
+                  "progress_calls": 47634,
+                  "vm_steps_estimate": 47634000
+                }
+              ]
+            },
+            {
+              "copies": 1024,
+              "rows": 1428480,
+              "eligible": 819200,
+              "expected": 126976,
+              "due": 7308417024,
+              "observations": [
+                {
+                  "arm": "auto",
+                  "executed": true,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 7931.0649,
+                  "sql_ms": 2999.4684,
+                  "progress_calls": 95268,
+                  "vm_steps_estimate": 95268000
+                },
+                {
+                  "arm": "off",
+                  "executed": true,
+                  "correct": false,
+                  "issue": "SQLITE_INTERRUPT",
+                  "elapsed_ms": 7802.5259,
+                  "sql_ms": 2954.2071,
+                  "progress_calls": 100001,
+                  "vm_steps_estimate": 100001000
+                }
+              ]
+            }
+          ],
+          "off": {
+            "executed": 4,
+            "passed": 3,
+            "max_copies": 512,
+            "max_rows": 714240
+          },
+          "auto": {
+            "executed": 4,
+            "passed": 4,
+            "max_copies": 1024,
+            "max_rows": 1428480
+          }
+        },
+        "screen": {
+          "sqlite": "3.53.1",
+          "repetitions": 2,
+          "budget_vm_steps": 100000000,
+          "progress_interval": 1000,
+          "runs": [
+            {
+              "layout": "same_contracts",
+              "report": "projects",
+              "rows": 5580,
+              "expected": 42,
+              "due": 67610652,
+              "observations": [
+                {
+                  "arm": "off",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 12.0337,
+                  "sql_ms": 2.5419,
+                  "progress_calls": 157,
+                  "vm_steps_estimate": 157000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 12.4774,
+                  "sql_ms": 3.6652,
+                  "progress_calls": 160,
+                  "vm_steps_estimate": 160000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 15.5193,
+                  "sql_ms": 4.7016,
+                  "progress_calls": 160,
+                  "vm_steps_estimate": 160000
+                },
+                {
+                  "arm": "off",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 14.005,
+                  "sql_ms": 3.8842,
+                  "progress_calls": 157,
+                  "vm_steps_estimate": 157000
+                }
+              ],
+              "saving": {
+                "elapsed_ms": -0.07519576630169711,
+                "sql_ms": -0.30200276995378217,
+                "vm_steps_estimate": -0.019108280254777066
+              },
+              "faster": false,
+              "off": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 13.01935,
+                  "sql_ms": 3.21305,
+                  "vm_steps_estimate": 157000.0
+                }
+              },
+              "auto": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 13.998349999999999,
+                  "sql_ms": 4.1834,
+                  "vm_steps_estimate": 160000.0
+                }
+              }
+            },
+            {
+              "layout": "same_contracts",
+              "report": "models",
+              "rows": 5580,
+              "expected": 124,
+              "due": 61345218,
+              "observations": [
+                {
+                  "arm": "auto",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 18.3049,
+                  "sql_ms": 7.1446,
+                  "progress_calls": 225,
+                  "vm_steps_estimate": 225000
+                },
+                {
+                  "arm": "off",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 19.32,
+                  "sql_ms": 8.3513,
+                  "progress_calls": 235,
+                  "vm_steps_estimate": 235000
+                },
+                {
+                  "arm": "off",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 20.7001,
+                  "sql_ms": 6.6899,
+                  "progress_calls": 235,
+                  "vm_steps_estimate": 235000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 17.9412,
+                  "sql_ms": 7.0257,
+                  "progress_calls": 225,
+                  "vm_steps_estimate": 225000
+                }
+              ],
+              "saving": {
+                "elapsed_ms": 0.09430261293699915,
+                "sql_ms": 0.057900965348509525,
+                "vm_steps_estimate": 0.04255319148936165
+              },
+              "faster": true,
+              "off": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 20.01005,
+                  "sql_ms": 7.5206,
+                  "vm_steps_estimate": 235000.0
+                }
+              },
+              "auto": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 18.12305,
+                  "sql_ms": 7.08515,
+                  "vm_steps_estimate": 225000.0
+                }
+              }
+            },
+            {
+              "layout": "different_contracts",
+              "report": "projects",
+              "rows": 5580,
+              "expected": 168,
+              "due": 49416652,
+              "observations": [
+                {
+                  "arm": "off",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 18.3717,
+                  "sql_ms": 6.0276,
+                  "progress_calls": 198,
+                  "vm_steps_estimate": 198000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 16.0128,
+                  "sql_ms": 6.029,
+                  "progress_calls": 199,
+                  "vm_steps_estimate": 199000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 19.3325,
+                  "sql_ms": 5.6245,
+                  "progress_calls": 199,
+                  "vm_steps_estimate": 199000
+                },
+                {
+                  "arm": "off",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 14.3566,
+                  "sql_ms": 4.7519,
+                  "progress_calls": 198,
+                  "vm_steps_estimate": 198000
+                }
+              ],
+              "saving": {
+                "elapsed_ms": -0.07996137899004796,
+                "sql_ms": -0.0810798274502531,
+                "vm_steps_estimate": -0.005050505050504972
+              },
+              "faster": false,
+              "off": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 16.364150000000002,
+                  "sql_ms": 5.389749999999999,
+                  "vm_steps_estimate": 198000.0
+                }
+              },
+              "auto": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 17.672649999999997,
+                  "sql_ms": 5.8267500000000005,
+                  "vm_steps_estimate": 199000.0
+                }
+              }
+            },
+            {
+              "layout": "different_contracts",
+              "report": "models",
+              "rows": 89280,
+              "expected": 7936,
+              "due": 456776064,
+              "observations": [
+                {
+                  "arm": "auto",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 369.2057,
+                  "sql_ms": 160.3081,
+                  "progress_calls": 5954,
+                  "vm_steps_estimate": 5954000
+                },
+                {
+                  "arm": "off",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 372.0497,
+                  "sql_ms": 182.2599,
+                  "progress_calls": 6661,
+                  "vm_steps_estimate": 6661000
+                },
+                {
+                  "arm": "off",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 372.1128,
+                  "sql_ms": 184.276,
+                  "progress_calls": 6661,
+                  "vm_steps_estimate": 6661000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 378.0925,
+                  "sql_ms": 172.3486,
+                  "progress_calls": 5954,
+                  "vm_steps_estimate": 5954000
+                }
+              ],
+              "saving": {
+                "elapsed_ms": -0.004213730200057109,
+                "sql_ms": 0.09243078235992697,
+                "vm_steps_estimate": 0.10614021918630834
+              },
+              "faster": false,
+              "off": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 372.08124999999995,
+                  "sql_ms": 183.26794999999998,
+                  "vm_steps_estimate": 6661000.0
+                }
+              },
+              "auto": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 373.6491,
+                  "sql_ms": 166.32835,
+                  "vm_steps_estimate": 5954000.0
+                }
+              }
+            },
+            {
+              "layout": "mixed_wide",
+              "report": "projects",
+              "rows": 5836,
+              "expected": 360,
+              "due": 505967837450368544620,
+              "observations": [
+                {
+                  "arm": "off",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 42.5986,
+                  "sql_ms": 28.0781,
+                  "progress_calls": 1691,
+                  "vm_steps_estimate": 1691000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 33.2793,
+                  "sql_ms": 21.9841,
+                  "progress_calls": 1102,
+                  "vm_steps_estimate": 1102000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 33.5755,
+                  "sql_ms": 23.9339,
+                  "progress_calls": 1102,
+                  "vm_steps_estimate": 1102000
+                },
+                {
+                  "arm": "off",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 45.2455,
+                  "sql_ms": 32.7696,
+                  "progress_calls": 1691,
+                  "vm_steps_estimate": 1691000
+                }
+              ],
+              "saving": {
+                "elapsed_ms": 0.2389380732456705,
+                "sql_ms": 0.24536178031379974,
+                "vm_steps_estimate": 0.348314606741573
+              },
+              "faster": true,
+              "off": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 43.92205,
+                  "sql_ms": 30.423849999999998,
+                  "vm_steps_estimate": 1691000.0
+                }
+              },
+              "auto": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 33.4274,
+                  "sql_ms": 22.959000000000003,
+                  "vm_steps_estimate": 1102000.0
+                }
+              }
+            },
+            {
+              "layout": "mixed_wide",
+              "report": "models",
+              "rows": 5836,
+              "expected": 752,
+              "due": 337311891633574631757,
+              "observations": [
+                {
+                  "arm": "auto",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 54.1455,
+                  "sql_ms": 40.1198,
+                  "progress_calls": 2234,
+                  "vm_steps_estimate": 2234000
+                },
+                {
+                  "arm": "off",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 82.4285,
+                  "sql_ms": 68.8273,
+                  "progress_calls": 3527,
+                  "vm_steps_estimate": 3527000
+                },
+                {
+                  "arm": "off",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 91.8156,
+                  "sql_ms": 74.082,
+                  "progress_calls": 3527,
+                  "vm_steps_estimate": 3527000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 56.1828,
+                  "sql_ms": 44.9269,
+                  "progress_calls": 2234,
+                  "vm_steps_estimate": 2234000
+                }
+              ],
+              "saving": {
+                "elapsed_ms": 0.3668175852152239,
+                "sql_ms": 0.404890374524261,
+                "vm_steps_estimate": 0.3666005103487383
+              },
+              "faster": true,
+              "off": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 87.12205,
+                  "sql_ms": 71.45464999999999,
+                  "vm_steps_estimate": 3527000.0
+                }
+              },
+              "auto": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 55.16415,
+                  "sql_ms": 42.52335,
+                  "vm_steps_estimate": 2234000.0
+                }
+              }
+            },
+            {
+              "layout": "late_conflict",
+              "report": "projects",
+              "rows": 5837,
+              "expected": 360,
+              "due": 505967837450368544620,
+              "observations": [
+                {
+                  "arm": "off",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 37.1305,
+                  "sql_ms": 29.2314,
+                  "progress_calls": 1691,
+                  "vm_steps_estimate": 1691000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 34.7564,
+                  "sql_ms": 21.7223,
+                  "progress_calls": 1102,
+                  "vm_steps_estimate": 1102000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 33.8494,
+                  "sql_ms": 19.5303,
+                  "progress_calls": 1102,
+                  "vm_steps_estimate": 1102000
+                },
+                {
+                  "arm": "off",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 39.8102,
+                  "sql_ms": 29.8201,
+                  "progress_calls": 1691,
+                  "vm_steps_estimate": 1691000
+                }
+              ],
+              "saving": {
+                "elapsed_ms": 0.10832888185316736,
+                "sql_ms": 0.30141317324708095,
+                "vm_steps_estimate": 0.348314606741573
+              },
+              "faster": true,
+              "off": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 38.470349999999996,
+                  "sql_ms": 29.525750000000002,
+                  "vm_steps_estimate": 1691000.0
+                }
+              },
+              "auto": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 34.3029,
+                  "sql_ms": 20.6263,
+                  "vm_steps_estimate": 1102000.0
+                }
+              }
+            },
+            {
+              "layout": "late_conflict",
+              "report": "models",
+              "rows": 5837,
+              "expected": 0,
+              "due": 0,
+              "observations": [
+                {
+                  "arm": "auto",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 18.5446,
+                  "sql_ms": 7.8607,
+                  "progress_calls": 281,
+                  "vm_steps_estimate": 281000
+                },
+                {
+                  "arm": "off",
+                  "trial": 1,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 21.6965,
+                  "sql_ms": 6.9298,
+                  "progress_calls": 259,
+                  "vm_steps_estimate": 259000
+                },
+                {
+                  "arm": "off",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 18.9609,
+                  "sql_ms": 7.1574,
+                  "progress_calls": 259,
+                  "vm_steps_estimate": 259000
+                },
+                {
+                  "arm": "auto",
+                  "trial": 2,
+                  "correct": true,
+                  "issue": null,
+                  "elapsed_ms": 20.4421,
+                  "sql_ms": 8.6219,
+                  "progress_calls": 281,
+                  "vm_steps_estimate": 281000
+                }
+              ],
+              "saving": {
+                "elapsed_ms": 0.04109215050642678,
+                "sql_ms": -0.17004088818217955,
+                "vm_steps_estimate": -0.084942084942085
+              },
+              "faster": false,
+              "off": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 20.328699999999998,
+                  "sql_ms": 7.0436,
+                  "vm_steps_estimate": 259000.0
+                }
+              },
+              "auto": {
+                "correct": 2,
+                "median": {
+                  "elapsed_ms": 19.49335,
+                  "sql_ms": 8.241299999999999,
+                  "vm_steps_estimate": 281000.0
+                }
+              }
+            }
+          ],
+          "all_correct": true,
+          "capacity": null
+        },
+        "state": "observe",
+        "blocking": false,
+        "findings": [
+          {
+            "layout": "same_contracts",
+            "report": "projects",
+            "metric": "elapsed_ms",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.017305155061467348
+          },
+          {
+            "layout": "same_contracts",
+            "report": "projects",
+            "metric": "sql_ms",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.05764554997921256
+          },
+          {
+            "layout": "same_contracts",
+            "report": "projects",
+            "metric": "vm_steps_estimate",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.021607605877268732
+          },
+          {
+            "layout": "same_contracts",
+            "report": "models",
+            "metric": "elapsed_ms",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.005748189822360361
+          },
+          {
+            "layout": "same_contracts",
+            "report": "models",
+            "metric": "sql_ms",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.051982225992077025
+          },
+          {
+            "layout": "same_contracts",
+            "report": "models",
+            "metric": "vm_steps_estimate",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.013460857244066649
+          },
+          {
+            "layout": "different_contracts",
+            "report": "projects",
+            "metric": "elapsed_ms",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.019516514165077936
+          },
+          {
+            "layout": "different_contracts",
+            "report": "projects",
+            "metric": "sql_ms",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.08071137646325299
+          },
+          {
+            "layout": "different_contracts",
+            "report": "projects",
+            "metric": "vm_steps_estimate",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.004725897920604849
+          },
+          {
+            "layout": "late_conflict",
+            "report": "models",
+            "metric": "vm_steps_estimate",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.06544727064875677
+          },
+          {
+            "layout": "different_contracts",
+            "report": "models",
+            "code": "capacity_gain",
+            "metric": "capacity",
+            "rows": 1428480
+          },
+          {
+            "layout": "same_contracts",
+            "report": "projects",
+            "metric": "elapsed_ms",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.07519576630169711,
+            "screen": true
+          },
+          {
+            "layout": "same_contracts",
+            "report": "projects",
+            "metric": "sql_ms",
+            "code": "variation",
+            "losses": 1,
+            "saving": -0.30200276995378217,
+            "screen": true
+          },
+          {
+            "layout": "same_contracts",
+            "report": "projects",
+            "metric": "vm_steps_estimate",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.019108280254777066,
+            "screen": true
+          },
+          {
+            "layout": "different_contracts",
+            "report": "projects",
+            "metric": "elapsed_ms",
+            "code": "variation",
+            "losses": 1,
+            "saving": -0.07996137899004796,
+            "screen": true
+          },
+          {
+            "layout": "different_contracts",
+            "report": "projects",
+            "metric": "sql_ms",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.0810798274502531,
+            "screen": true
+          },
+          {
+            "layout": "different_contracts",
+            "report": "projects",
+            "metric": "vm_steps_estimate",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.005050505050504972,
+            "screen": true
+          },
+          {
+            "layout": "different_contracts",
+            "report": "models",
+            "metric": "elapsed_ms",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.004213730200057109,
+            "screen": true
+          },
+          {
+            "layout": "late_conflict",
+            "report": "models",
+            "metric": "sql_ms",
+            "code": "variation",
+            "losses": 1,
+            "saving": -0.17004088818217955,
+            "screen": true
+          },
+          {
+            "layout": "late_conflict",
+            "report": "models",
+            "metric": "vm_steps_estimate",
+            "code": "variation",
+            "losses": 0,
+            "saving": -0.084942084942085,
+            "screen": true
+          }
+        ],
+        "minimum_relative_loss": 0.2
+      }
+    ]
+  },
+  "audit": {
+    "excluded_pairs": [],
+    "spent": 107991,
+    "eligible": {
+      "off": {
+        "passed": 1,
+        "attempts": 1,
+        "correct": 58,
+        "possible": 58,
+        "diagnostics_correct": 0,
+        "diagnostics_possible": 0,
+        "quality": 1.0,
+        "completion": 1.0,
+        "agent_noncached": 3096,
+        "elapsed_ms": 295444,
+        "commands": 12,
+        "mcp": 0,
+        "atr_mcp": 0,
+        "agents": 2,
+        "other_calls": 0,
+        "errors": 0,
+        "command_failures": 2,
+        "mcp_failures": 0,
+        "workbench_calls": 0,
+        "workbench_help": 0,
+        "workbench_failures": 0,
+        "workbench_unknown": 0,
+        "receipts": 24,
+        "last_usage_checks": 24,
+        "usage": {
+          "input_tokens": 863842,
+          "cached_input_tokens": 814038,
+          "output_tokens": 12963,
+          "reasoning_output_tokens": 4003,
+          "cache_write_input_tokens": 0
+        },
+        "uncached_input": 49804,
+        "noncached": 62767,
+        "cache_rate": 0.9423459382618581,
+        "per_success": 62767.0,
+        "cold_start": 62767,
+        "followup": 17659,
+        "turns": 2,
+        "turns_passed": 2,
+        "task_mean_quality": 1.0
+      },
+      "auto": {
+        "passed": 1,
+        "attempts": 1,
+        "correct": 58,
+        "possible": 58,
+        "diagnostics_correct": 0,
+        "diagnostics_possible": 0,
+        "quality": 1.0,
+        "completion": 1.0,
+        "agent_noncached": 3044,
+        "elapsed_ms": 169698,
+        "commands": 11,
+        "mcp": 0,
+        "atr_mcp": 0,
+        "agents": 2,
+        "other_calls": 0,
+        "errors": 0,
+        "command_failures": 4,
+        "mcp_failures": 0,
+        "workbench_calls": 1,
+        "workbench_help": 1,
+        "workbench_failures": 0,
+        "workbench_unknown": 0,
+        "receipts": 20,
+        "last_usage_checks": 20,
+        "usage": {
+          "input_tokens": 578684,
+          "cached_input_tokens": 540707,
+          "output_tokens": 7247,
+          "reasoning_output_tokens": 984,
+          "cache_write_input_tokens": 0
+        },
+        "uncached_input": 37977,
+        "noncached": 45224,
+        "cache_rate": 0.9343735095492531,
+        "per_success": 45224.0,
+        "cold_start": 45224,
+        "followup": 11854,
+        "turns": 2,
+        "turns_passed": 2,
+        "task_mean_quality": 1.0
+      },
+      "saving": 0.2794940016250578,
+      "saving_per_success": 0.2794940016250578,
+      "quality_gain": 0.0,
+      "completion_gain": 0.0,
+      "verdict": "hold",
+      "cold_saving": 0.2794940016250578,
+      "followup_saving": 0.32872756101704514
+    }
+  },
+  "learning": {
+    "matched_pairs": 1,
+    "reviewed": 1,
+    "workflows": [
+      {
+        "name": "frontier_dev",
+        "trial": 16,
+        "operations": [
+          "sql.inspect",
+          "split",
+          "split"
+        ],
+        "baseline": 62767,
+        "assisted": 45224,
+        "baseline_passed": true,
+        "passed": true,
+        "acceptance": {
+          "trusted": true,
+          "off_passed": true,
+          "auto_passed": true,
+          "cache_delta": 0,
+          "elapsed_delta": 125746,
+          "command_failures": 4,
+          "workbench_failures": 0,
+          "workbench_help": 1,
+          "extra_failures": 2,
+          "delivery_delta": 17543,
+          "delivery_cold_delta": 17543,
+          "input_delta": 11827,
+          "output_delta": 5716,
+          "agent_delta": 52,
+          "parent_delta": 17491,
+          "parent_cold_delta": 17491,
+          "first_delta": 11738,
+          "first_cold_delta": 11738,
+          "first_input_delta": 8246,
+          "first_output_delta": 3492,
+          "first_agent_delta": 272,
+          "first_parent_delta": 11466,
+          "first_parent_cold_delta": 11466,
+          "followup_delta": 5805,
+          "worst_followup_delta": 5805,
+          "checks_lost": 0,
+          "checks_gained": 0,
+          "diagnostics_lost": 0,
+          "diagnostics_gained": 0,
+          "repeated_operations": 0,
+          "first_repeated_operations": 0,
+          "flags": [
+            "quality_ceiling",
+            "command_failures",
+            "extra_failures",
+            "scale_variation",
+            "capacity_gain"
+          ],
+          "repeated_contracts": 0,
+          "adoption": {
+            "state": "adopted",
+            "generated": 2,
+            "distinct": 2,
+            "matched": 2
+          },
+          "scale": "observe",
+          "full_scale": true
+        },
+        "decision": {
+          "state": "canary",
+          "reason": "matched_delivery",
+          "history": {
+            "direct_success": 1.0,
+            "atr_success": 1.0,
+            "direct_tokens": 62767.0,
+            "atr_tokens": 45224.0
+          }
+        }
+      }
+    ],
+    "first_turn": [],
+    "skipped": 0
+  },
+  "start": {
+    "overall": {
+      "comparable": true,
+      "first": {
+        "off": {
+          "passed": 1,
+          "attempts": 1,
+          "correct": 20,
+          "possible": 20,
+          "diagnostics_correct": 0,
+          "diagnostics_possible": 0,
+          "quality": 1.0,
+          "completion": 1.0,
+          "agent_noncached": 1550,
+          "elapsed_ms": 172190,
+          "commands": 7,
+          "mcp": 0,
+          "atr_mcp": 0,
+          "agents": 1,
+          "other_calls": 0,
+          "errors": 0,
+          "command_failures": 1,
+          "mcp_failures": 0,
+          "workbench_calls": 0,
+          "workbench_help": 0,
+          "workbench_failures": 0,
+          "workbench_unknown": 0,
+          "receipts": 12,
+          "last_usage_checks": 12,
+          "usage": {
+            "input_tokens": 371692,
+            "cached_input_tokens": 333408,
+            "output_tokens": 6824,
+            "reasoning_output_tokens": 2515,
+            "cache_write_input_tokens": 0
+          },
+          "uncached_input": 38284,
+          "noncached": 45108,
+          "cache_rate": 0.8970007425502836,
+          "per_success": 45108.0,
+          "cold_start": 45108,
+          "followup": 0,
+          "turns": 1,
+          "turns_passed": 1,
+          "task_mean_quality": 1.0,
+          "first_request_input": 21612,
+          "first_request_cached": 0,
+          "first_request_uncached": 21612,
+          "remaining_uncached_input": 16672,
+          "output_tokens": 6824,
+          "parent_noncached": 43558
+        },
+        "auto": {
+          "passed": 1,
+          "attempts": 1,
+          "correct": 20,
+          "possible": 20,
+          "diagnostics_correct": 0,
+          "diagnostics_possible": 0,
+          "quality": 1.0,
+          "completion": 1.0,
+          "agent_noncached": 1278,
+          "elapsed_ms": 88100,
+          "commands": 6,
+          "mcp": 0,
+          "atr_mcp": 0,
+          "agents": 1,
+          "other_calls": 0,
+          "errors": 0,
+          "command_failures": 1,
+          "mcp_failures": 0,
+          "workbench_calls": 1,
+          "workbench_help": 1,
+          "workbench_failures": 0,
+          "workbench_unknown": 0,
+          "receipts": 9,
+          "last_usage_checks": 9,
+          "usage": {
+            "input_tokens": 231830,
+            "cached_input_tokens": 201792,
+            "output_tokens": 3332,
+            "reasoning_output_tokens": 447,
+            "cache_write_input_tokens": 0
+          },
+          "uncached_input": 30038,
+          "noncached": 33370,
+          "cache_rate": 0.8704309192080404,
+          "per_success": 33370.0,
+          "cold_start": 33370,
+          "followup": 0,
+          "turns": 1,
+          "turns_passed": 1,
+          "task_mean_quality": 1.0,
+          "first_request_input": 22017,
+          "first_request_cached": 0,
+          "first_request_uncached": 22017,
+          "remaining_uncached_input": 8021,
+          "output_tokens": 3332,
+          "parent_noncached": 32092
+        },
+        "saving": 0.2602199166444976,
+        "saving_per_success": 0.2602199166444976,
+        "quality_gain": 0.0,
+        "completion_gain": 0.0,
+        "verdict": "hold",
+        "cold_saving": 0.2602199166444976,
+        "followup_saving": null,
+        "delta_auto_minus_off": {
+          "first_request_input": 405,
+          "first_request_cached": 0,
+          "first_request_uncached": 405,
+          "remaining_uncached_input": -8651,
+          "uncached_input": -8246,
+          "output_tokens": -3492,
+          "parent_noncached": -11466,
+          "agent_noncached": -272,
+          "noncached": -11738,
+          "cold_start": -11738
+        }
+      },
+      "delivery": {
+        "off": {
+          "passed": 1,
+          "attempts": 1,
+          "correct": 58,
+          "possible": 58,
+          "diagnostics_correct": 0,
+          "diagnostics_possible": 0,
+          "quality": 1.0,
+          "completion": 1.0,
+          "agent_noncached": 3096,
+          "elapsed_ms": 295444,
+          "commands": 12,
+          "mcp": 0,
+          "atr_mcp": 0,
+          "agents": 2,
+          "other_calls": 0,
+          "errors": 0,
+          "command_failures": 2,
+          "mcp_failures": 0,
+          "workbench_calls": 0,
+          "workbench_help": 0,
+          "workbench_failures": 0,
+          "workbench_unknown": 0,
+          "receipts": 24,
+          "last_usage_checks": 24,
+          "usage": {
+            "input_tokens": 863842,
+            "cached_input_tokens": 814038,
+            "output_tokens": 12963,
+            "reasoning_output_tokens": 4003,
+            "cache_write_input_tokens": 0
+          },
+          "uncached_input": 49804,
+          "noncached": 62767,
+          "cache_rate": 0.9423459382618581,
+          "per_success": 62767.0,
+          "cold_start": 62767,
+          "followup": 17659,
+          "turns": 2,
+          "turns_passed": 2,
+          "task_mean_quality": 1.0,
+          "output_tokens": 12963,
+          "parent_noncached": 59671
+        },
+        "auto": {
+          "passed": 1,
+          "attempts": 1,
+          "correct": 58,
+          "possible": 58,
+          "diagnostics_correct": 0,
+          "diagnostics_possible": 0,
+          "quality": 1.0,
+          "completion": 1.0,
+          "agent_noncached": 3044,
+          "elapsed_ms": 169698,
+          "commands": 11,
+          "mcp": 0,
+          "atr_mcp": 0,
+          "agents": 2,
+          "other_calls": 0,
+          "errors": 0,
+          "command_failures": 4,
+          "mcp_failures": 0,
+          "workbench_calls": 1,
+          "workbench_help": 1,
+          "workbench_failures": 0,
+          "workbench_unknown": 0,
+          "receipts": 20,
+          "last_usage_checks": 20,
+          "usage": {
+            "input_tokens": 578684,
+            "cached_input_tokens": 540707,
+            "output_tokens": 7247,
+            "reasoning_output_tokens": 984,
+            "cache_write_input_tokens": 0
+          },
+          "uncached_input": 37977,
+          "noncached": 45224,
+          "cache_rate": 0.9343735095492531,
+          "per_success": 45224.0,
+          "cold_start": 45224,
+          "followup": 11854,
+          "turns": 2,
+          "turns_passed": 2,
+          "task_mean_quality": 1.0,
+          "output_tokens": 7247,
+          "parent_noncached": 42180
+        },
+        "saving": 0.2794940016250578,
+        "saving_per_success": 0.2794940016250578,
+        "quality_gain": 0.0,
+        "completion_gain": 0.0,
+        "verdict": "hold",
+        "cold_saving": 0.2794940016250578,
+        "followup_saving": 0.32872756101704514
+      }
+    },
+    "pairs": [
+      {
+        "name": "frontier_dev",
+        "trial": 16,
+        "problems": {},
+        "noncached": {
+          "off": 62767,
+          "auto": 45224
+        },
+        "comparable": true,
+        "first": {
+          "off": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 20,
+            "possible": 20,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 1550,
+            "elapsed_ms": 172190,
+            "commands": 7,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 1,
+            "other_calls": 0,
+            "errors": 0,
+            "command_failures": 1,
+            "mcp_failures": 0,
+            "workbench_calls": 0,
+            "workbench_help": 0,
+            "workbench_failures": 0,
+            "workbench_unknown": 0,
+            "receipts": 12,
+            "last_usage_checks": 12,
+            "usage": {
+              "input_tokens": 371692,
+              "cached_input_tokens": 333408,
+              "output_tokens": 6824,
+              "reasoning_output_tokens": 2515,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 38284,
+            "noncached": 45108,
+            "cache_rate": 0.8970007425502836,
+            "per_success": 45108.0,
+            "cold_start": 45108,
+            "followup": 0,
+            "turns": 1,
+            "turns_passed": 1,
+            "task_mean_quality": 1.0,
+            "first_request_input": 21612,
+            "first_request_cached": 0,
+            "first_request_uncached": 21612,
+            "remaining_uncached_input": 16672,
+            "output_tokens": 6824,
+            "parent_noncached": 43558
+          },
+          "auto": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 20,
+            "possible": 20,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 1278,
+            "elapsed_ms": 88100,
+            "commands": 6,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 1,
+            "other_calls": 0,
+            "errors": 0,
+            "command_failures": 1,
+            "mcp_failures": 0,
+            "workbench_calls": 1,
+            "workbench_help": 1,
+            "workbench_failures": 0,
+            "workbench_unknown": 0,
+            "receipts": 9,
+            "last_usage_checks": 9,
+            "usage": {
+              "input_tokens": 231830,
+              "cached_input_tokens": 201792,
+              "output_tokens": 3332,
+              "reasoning_output_tokens": 447,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 30038,
+            "noncached": 33370,
+            "cache_rate": 0.8704309192080404,
+            "per_success": 33370.0,
+            "cold_start": 33370,
+            "followup": 0,
+            "turns": 1,
+            "turns_passed": 1,
+            "task_mean_quality": 1.0,
+            "first_request_input": 22017,
+            "first_request_cached": 0,
+            "first_request_uncached": 22017,
+            "remaining_uncached_input": 8021,
+            "output_tokens": 3332,
+            "parent_noncached": 32092
+          },
+          "saving": 0.2602199166444976,
+          "saving_per_success": 0.2602199166444976,
+          "quality_gain": 0.0,
+          "completion_gain": 0.0,
+          "verdict": "hold",
+          "cold_saving": 0.2602199166444976,
+          "followup_saving": null,
+          "delta_auto_minus_off": {
+            "first_request_input": 405,
+            "first_request_cached": 0,
+            "first_request_uncached": 405,
+            "remaining_uncached_input": -8651,
+            "uncached_input": -8246,
+            "output_tokens": -3492,
+            "parent_noncached": -11466,
+            "agent_noncached": -272,
+            "noncached": -11738,
+            "cold_start": -11738
+          }
+        },
+        "delivery": {
+          "off": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 58,
+            "possible": 58,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 3096,
+            "elapsed_ms": 295444,
+            "commands": 12,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 2,
+            "other_calls": 0,
+            "errors": 0,
+            "command_failures": 2,
+            "mcp_failures": 0,
+            "workbench_calls": 0,
+            "workbench_help": 0,
+            "workbench_failures": 0,
+            "workbench_unknown": 0,
+            "receipts": 24,
+            "last_usage_checks": 24,
+            "usage": {
+              "input_tokens": 863842,
+              "cached_input_tokens": 814038,
+              "output_tokens": 12963,
+              "reasoning_output_tokens": 4003,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 49804,
+            "noncached": 62767,
+            "cache_rate": 0.9423459382618581,
+            "per_success": 62767.0,
+            "cold_start": 62767,
+            "followup": 17659,
+            "turns": 2,
+            "turns_passed": 2,
+            "task_mean_quality": 1.0,
+            "output_tokens": 12963,
+            "parent_noncached": 59671
+          },
+          "auto": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 58,
+            "possible": 58,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 3044,
+            "elapsed_ms": 169698,
+            "commands": 11,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 2,
+            "other_calls": 0,
+            "errors": 0,
+            "command_failures": 4,
+            "mcp_failures": 0,
+            "workbench_calls": 1,
+            "workbench_help": 1,
+            "workbench_failures": 0,
+            "workbench_unknown": 0,
+            "receipts": 20,
+            "last_usage_checks": 20,
+            "usage": {
+              "input_tokens": 578684,
+              "cached_input_tokens": 540707,
+              "output_tokens": 7247,
+              "reasoning_output_tokens": 984,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 37977,
+            "noncached": 45224,
+            "cache_rate": 0.9343735095492531,
+            "per_success": 45224.0,
+            "cold_start": 45224,
+            "followup": 11854,
+            "turns": 2,
+            "turns_passed": 2,
+            "task_mean_quality": 1.0,
+            "output_tokens": 7247,
+            "parent_noncached": 42180
+          },
+          "saving": 0.2794940016250578,
+          "saving_per_success": 0.2794940016250578,
+          "quality_gain": 0.0,
+          "completion_gain": 0.0,
+          "verdict": "hold",
+          "cold_saving": 0.2794940016250578,
+          "followup_saving": 0.32872756101704514
+        }
+      }
+    ],
+    "known_spent": 107991,
+    "spent": 107991
+  },
+  "policy": {
+    "before": {
+      "first_turn": {
+        "pairs": 8,
+        "contracts": 4,
+        "advice": {
+          "observe": 3,
+          "retain": 1
+        }
+      },
+      "workflows": {
+        "pairs": 24,
+        "paths": 14,
+        "control": 1434312,
+        "assisted": 959495,
+        "control_passed": 24,
+        "assisted_passed": 24,
+        "interventions": 2,
+        "advice": {
+          "prefer": 1
+        }
+      },
+      "sample_status": {
+        "compact": false,
+        "reason": "no_overrun",
+        "delta": 29741,
+        "cold_delta": 12845,
+        "agent_delta": 697,
+        "parent_cold_delta": 12148,
+        "repeated": 0
+      },
+      "acceptance": {
+        "pairs": 2,
+        "counts": {
+          "capacity_gain": 1,
+          "command_failures": 1,
+          "quality_ceiling": 2,
+          "scale_regression": 1,
+          "scale_variation": 1,
+          "vm_regression": 1
+        },
+        "actions": [
+          "repair_scale",
+          "repeat_interleaved",
+          "remove_failed_attempts",
+          "expand_coverage"
+        ]
+      }
+    },
+    "after": {
+      "first_turn": {
+        "pairs": 8,
+        "contracts": 4,
+        "advice": {
+          "observe": 3,
+          "retain": 1
+        }
+      },
+      "workflows": {
+        "pairs": 25,
+        "paths": 15,
+        "control": 1497079,
+        "assisted": 1004719,
+        "control_passed": 25,
+        "assisted_passed": 25,
+        "interventions": 2,
+        "advice": {
+          "prefer": 1
+        }
+      },
+      "sample_status": {
+        "compact": false,
+        "reason": "no_overrun",
+        "delta": 11738,
+        "cold_delta": 11738,
+        "agent_delta": 272,
+        "parent_cold_delta": 11466,
+        "repeated": 0
+      },
+      "acceptance": {
+        "pairs": 3,
+        "counts": {
+          "capacity_gain": 2,
+          "command_failures": 2,
+          "extra_failures": 1,
+          "quality_ceiling": 3,
+          "scale_regression": 1,
+          "scale_variation": 2,
+          "vm_regression": 1
+        },
+        "actions": [
+          "repair_scale",
+          "repeat_interleaved",
+          "remove_failed_attempts",
+          "expand_coverage"
+        ]
+      }
+    }
+  }
+}

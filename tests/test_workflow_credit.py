@@ -204,6 +204,36 @@ def test_host_three_arm_audit_learns_only_from_freshly_bound_trials(
             windows[ident] = [(begin, boundary), (boundary, datetime.now(UTC))]
         deliveries[ident] = observation(arm, cost, "delivery.holm", name="scale_dev")
         deliveries[ident].pop("local_operations")
+        # The three-arm summary alone has no per-turn command/child receipts.
+        # Supply the host meter fields used in the live two-arm audit too.
+        meter = deliveries[ident]["meter"]
+        for turn in meter["turns"]:
+            child = meter["agent_noncached"] if turn["turn"] == 1 else 0
+            turn.update(
+                agent_usage=dict(input_tokens=child, cached_input_tokens=0, output_tokens=0),
+                agent_turns=int(bool(child)),
+                agent_noncached=child,
+                uncached_input=turn["noncached"] - turn["usage"]["output_tokens"],
+                elapsed_ms=100,
+                commands=1,
+                command_failures=int(arm == "minus" and turn["turn"] == 2),
+                workbench_calls=int(arm != "off"),
+                workbench_failures=int(arm == "minus" and turn["turn"] == 2),
+                workbench_unknown=0,
+                workbench_help=0,
+                atr_mcp=0,
+            )
+        for field in (
+            "uncached_input",
+            "elapsed_ms",
+            "commands",
+            "command_failures",
+            "workbench_calls",
+            "workbench_failures",
+            "workbench_unknown",
+            "workbench_help",
+        ):
+            meter[field] = sum(t[field] for t in meter["turns"])
         manifest.append(rec)
 
     def replay(ident, n, binding):

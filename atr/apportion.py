@@ -16,12 +16,25 @@ def _rank(
         source = ""
         seed = "SELECT *,0,0,b,x FROM atr_budget"
         shares = "atr_parts WHERE f=0"
+        advance = f"""SELECT {cols},q+(r>=n-w),CASE WHEN r>=n-w THEN r-(n-w) ELSE r+w END,f-1,w
+  FROM {prefix}_parts WHERE f%2=1
+  UNION ALL
+  SELECT {cols},q+(f/2)*(w>=n-w),r,f/2,CASE WHEN w>=n-w THEN w-(n-w) ELSE w+w END
+  FROM {prefix}_parts WHERE f>0 AND f%2=0"""
     else:
         source = f"""{prefix}_safe AS MATERIALIZED (
   SELECT *,CASE WHEN x=0 THEN 0 WHEN b<=9223372036854775807/x THEN b*x END AS p
   FROM {prefix}_budget
 ), """
-        seed = f"SELECT {cols},0,0,b,x FROM {prefix}_safe WHERE p IS NULL"
+        # b*x = n*q + r + f*w. Each step consumes the low bit of f,
+        # then doubles w modulo n. Its carry adds floor(f/2) to q. Never
+        # form r+w or 2*w on a carry, even when the denominator is 2**63-1.
+        seed = f"SELECT {cols},0,0,MIN(x,b),MAX(x,b) FROM {prefix}_safe WHERE p IS NULL"
+        advance = f"""SELECT {cols},
+         q+CASE WHEN w>=n-w THEN f>>1 ELSE 0 END+CASE WHEN f&1 THEN r>=n-w ELSE 0 END,
+         CASE WHEN (f&1)=0 THEN r WHEN r>=n-w THEN r-(n-w) ELSE r+w END,
+         f>>1,CASE WHEN w>=n-w THEN w-(n-w) ELSE w+w END
+  FROM {prefix}_parts WHERE f>0"""
         # The denominator is no longer consumed by either ranking window.
         ranked = f"{g},k,x,b{rebate}"
         shares = f"""(
@@ -32,11 +45,7 @@ def _rank(
     return f"""{source}{prefix}_parts({cols},q,r,f,w) AS (
   {seed}
   UNION ALL
-  SELECT {cols},q+(r>=n-w),CASE WHEN r>=n-w THEN r-(n-w) ELSE r+w END,f-1,w
-  FROM {prefix}_parts WHERE f%2=1
-  UNION ALL
-  SELECT {cols},q+(f/2)*(w>=n-w),r,f/2,CASE WHEN w>=n-w THEN w-(n-w) ELSE w+w END
-  FROM {prefix}_parts WHERE f>0 AND f%2=0
+  {advance}
 ), {prefix}_order AS (
   SELECT {g},k,x{rebate},q,b-SUM(q) OVER (PARTITION BY {g}) AS extra,
          ROW_NUMBER() OVER (PARTITION BY {g} ORDER BY r DESC,k{null_order}) AS pos
@@ -192,7 +201,8 @@ def statement(
     Both the per-group sum and the deductible must fit a signed 64-bit integer.
     For target b, total n and weight x, divide b*x directly when it fits.
     Otherwise keep b*x = n*q + r + f*w.
-    Subtract one from odd f, or halve even f and double w modulo n.
+    Consume an odd low bit, then halve f and double w modulo n. The
+    legacy single-key form keeps the two operations in separate steps.
     Test carry by subtraction before any addition. This avoids even intermediate
     products outside the integer range. Zero-total groups terminate immediately.
     """

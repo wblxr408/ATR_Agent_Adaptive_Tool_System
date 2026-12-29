@@ -15,12 +15,18 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from atr.delivery_metrics import diagnostics_valid, noncached
 
+if TYPE_CHECKING:
+    from atr.acceptance import Evidence, Pair
+
 Row = dict[str, Any]
 REVISION = "native-2"
+# The exact overflow algorithm is part of a generated workflow contract.
+# Do not reuse approvals (or failures) across different implementations.
+ALLOCATION_VERSION = "combined-bit-1"
 LEASE = 8 * 3600
 WINDOW = 30 * 86400
 DB = "desktop-routing.sqlite3"
@@ -118,6 +124,11 @@ def _maintain(db: sqlite3.Connection, now: float) -> None:
     ).fetchone():
         db.execute("""DELETE FROM receipt_choices AS c WHERE NOT EXISTS
           (SELECT 1 FROM runs WHERE thread=c.thread AND turn=c.turn)""")
+    from atr import acceptance, adoption, live_cost
+
+    acceptance.prune(db)
+    adoption.prune(db)
+    live_cost.prune(db)
 
 
 def policy(db: sqlite3.Connection, route: str, now: float) -> Row:
@@ -132,27 +143,20 @@ def policy(db: sqlite3.Connection, route: str, now: float) -> Row:
     ).fetchall()
     if not rows:
         return dict(state="candidate", reason="no_verified_pair")
-    native = sum(x["usable"] for x in rows)
-    assisted = sum(x["passed"] for x in rows)
-    direct_cost = sum(x["baseline"] for x in rows)
-    auto_cost = sum(x["cost"] for x in rows)
-    history = dict(
-        direct_success=native / len(rows),
-        atr_success=assisted / len(rows),
-        direct_tokens=direct_cost / native if native else None,
-        atr_tokens=auto_cost / assisted if assisted else None,
-    )
-    if not rows[0]["passed"] or any(r["usable"] and not r["passed"] for r in rows):
-        return dict(state="direct", reason="delivery_regression", history=history)
-    if not native:
-        return dict(state="candidate", reason="no_native_success", history=history)
+    from atr import acceptance
     from atr.local_routing import _has_benefit
 
-    if not _has_benefit(history):
-        return dict(state="direct", reason="noncached_cost", history=history)
-    return dict(
+    history = acceptance.history(rows)
+    if not rows[0]["passed"] or any(r["usable"] and not r["passed"] for r in rows):
+        return dict(state="direct", reason="delivery_regression", history=history)
+    choice = dict(
         state="approved" if len(rows) >= 2 else "canary", reason="matched_delivery", history=history
     )
+    if not history["direct_success"]:
+        choice.update(state="candidate", reason="no_native_success")
+    elif not _has_benefit(history):
+        choice.update(state="direct", reason="noncached_cost")
+    return acceptance.guard(db, rows, choice)
 
 
 def _trip(db: sqlite3.Connection, route: str, now: float, reason: str) -> None:
@@ -227,25 +231,21 @@ def feedback(home: Path, event: Row) -> None:
                 "UPDATE runs SET closed=1,outcome=?,incomplete=MAX(incomplete,attempts=0 OR ?='interrupted') WHERE thread=? AND turn=?",
                 (outcome, outcome, thread, turn),
             )
-            if outcome == "adopted":
-                _cost_guard(db, row["route"], time.time())
+            from atr import live_cost
+
+            live_cost.bind(db, thread, turn)
+            if outcome == "adopted" and not row["incomplete"] and row["attempts"]:
+                _cost_guard(db, row["route"], time.time(), (thread, turn))
 
 
-def _cost_guard(db: sqlite3.Connection, route: str, now: float) -> None:
+def _cost_guard(db: sqlite3.Connection, route: str, now: float, current: tuple[str, str]) -> None:
     """A cost alarm can pause, never promote. Missing and delegated turns are ineligible."""
     choice = policy(db, route, now)
     if choice["state"] not in ("approved", "canary"):
         return
-    recent = db.execute(
-        "SELECT tokens,thread FROM runs WHERE route=? AND outcome='adopted' AND NOT incomplete "
-        "AND attempts>0 AND closed AND started>=? AND NOT EXISTS "
-        "(SELECT 1 FROM reviews WHERE candidate=runs.thread OR control=runs.thread) "
-        "ORDER BY started DESC LIMIT 2",
-        (route, now - LEASE),
-    ).fetchall()
-    if len({r["thread"] for r in recent}) == 2 and all(
-        r["tokens"] > choice["history"]["direct_tokens"] for r in recent
-    ):
+    from atr import live_cost
+
+    if live_cost.overrun(db, route, now, choice["history"]["direct_tokens"], current):
         _trip(db, route, now, "observed_overrun")
 
 
@@ -527,6 +527,8 @@ def _workbench_marker(
     # separate --check path uses its explicit labels and ignores the request.
     if args.kind == "sql" and not args.check:
         params["q"] = key(args.q)
+    if args.kind == "split" and getattr(args, "sparse_credit", False):
+        params["allocation_version"] = ALLOCATION_VERSION
     return (
         "wb3:"
         + key(os.path.normcase(str(cwd)))
@@ -703,10 +705,27 @@ def workbench_end(args: Any, ok: bool) -> None:
     home, thread, identity, scope = args._receipt
     try:
         with connect(home, create=False) as db:
-            db.execute(
+            closed = db.execute(
                 "UPDATE runs SET outcome=?,closed=1 WHERE thread=? AND turn=? AND closed=0",
                 ("computed" if ok else "failed", thread, identity),
             )
+            if closed.rowcount == 1:
+                from atr import live_cost
+
+                live_cost.bind(db, thread, identity)
+            if closed.rowcount == 1 and ok:
+                from atr import adoption
+
+                if getattr(args, "_split_query", None):
+                    adoption.record(db, thread, identity, args._split_query)
+                elif getattr(args, "kind", None) != "split":
+                    adoption.record_output(
+                        db,
+                        thread,
+                        identity,
+                        getattr(args, "o", None),
+                        getattr(args, "_output_bytes", None),
+                    )
             choice = getattr(args, "_first_choice", None)
             if ok and choice in ("retain", "prefer_compact"):
                 db.execute("""CREATE TABLE IF NOT EXISTS receipt_choices(
@@ -749,9 +768,16 @@ def _billed(row: Row) -> tuple[int, bool]:
 
 
 def review_study(
-    home: Path, root: Path, off: list[Row], auto: list[Row], manifest: list[Row]
+    home: Path,
+    root: Path,
+    off: list[Row],
+    auto: list[Row],
+    manifest: list[Row],
+    *,
+    evidence: dict[Pair, Evidence] | None = None,
 ) -> Row:
     """Host-only. Consume local matched regrades, never a model rating or an uploaded score."""
+    from atr import acceptance
 
     def ident(r: Row) -> tuple[str, int]:
         return r["name"], r["trial"]
@@ -808,6 +834,7 @@ def review_study(
         raise ValueError("require distinct paired observations")
     reviewed = 0
     workflows = []
+    findings = []
     with connect(home.resolve()) as db:
         now = time.time()
         db.execute("BEGIN IMMEDIATE")
@@ -876,15 +903,45 @@ def review_study(
                     if not trace or (not calls and not host_trace(before, after, b, cwd, now)):
                         continue
                     route = trace[0]
-                if db.execute(
-                    "SELECT 1 FROM reviews WHERE control IN (?,?) OR candidate IN (?,?)",
+                old = db.execute(
+                    "SELECT * FROM reviews WHERE control IN (?,?) OR candidate IN (?,?)",
                     (a, b, a, b),
-                ).fetchone():
+                ).fetchone()
+                if old and (
+                    old["route"],
+                    old["control"],
+                    old["candidate"],
+                    old["baseline"],
+                    old["cost"],
+                    old["usable"],
+                    old["passed"],
+                ) != (route, a, b, direct, spent, usable, passed):
                     continue
-                db.execute(
-                    "INSERT INTO reviews VALUES(?,?,?,?,?,?,?,?)",
-                    (route, a, b, now, direct, spent, usable, passed),
-                )
+                signal = None
+                if evidence is not None or "uncached_input" in after["meter"]:
+                    signal = acceptance.evaluate(
+                        db,
+                        locations[pair, "auto"],
+                        a,
+                        b,
+                        before,
+                        after,
+                        evidence.get(pair) if evidence else None,
+                        now,
+                    )
+                    if not signal["trusted"]:
+                        findings.append(dict(name=pair[0], trial=pair[1], **signal))
+                        continue
+                if not old:
+                    db.execute(
+                        "INSERT INTO reviews VALUES(?,?,?,?,?,?,?,?)",
+                        (route, a, b, now, direct, spent, usable, passed),
+                    )
+                if signal is not None:
+                    acceptance.record(db, root, route, a, b, old["at"] if old else now, signal)
+                    findings.append(dict(name=pair[0], trial=pair[1], **signal))
+                if old:
+                    continue
                 if trace:
                     workflows.append(
                         dict(
@@ -895,6 +952,7 @@ def review_study(
                             assisted=spent,
                             baseline_passed=usable,
                             passed=passed,
+                            acceptance=signal,
                             decision=_workflow_decision(db, route, now),
                             **(
                                 dict(attribution="host_trace", local_calls=len(rows))
@@ -906,7 +964,9 @@ def review_study(
                 reviewed += 1
             except (KeyError, ValueError, TypeError):
                 continue
-    return dict(reviewed=reviewed, skipped=len(control) - reviewed, workflows=workflows)
+    return dict(
+        reviewed=reviewed, skipped=len(control) - reviewed, workflows=workflows, findings=findings
+    )
 
 
 def status(home: Path) -> Row:
@@ -931,6 +991,8 @@ def status(home: Path) -> Row:
         workflows=workflows,
         first_turn=dict(pairs=0, contracts=0, advice={}),
         sample_status=dict(compact=False, reason="unreviewed"),
+        live_cost={},
+        acceptance=dict(pairs=0, counts={}, actions=[]),
     )
     if not (home / DB).is_file():
         return result
@@ -939,6 +1001,10 @@ def status(home: Path) -> Row:
         from atr import first_turn
 
         result["first_turn"] = first_turn.status(db, now)
+        from atr import acceptance, live_cost
+
+        result["acceptance"] = acceptance.summary(db, now)
+        result["live_cost"] = live_cost.summary(db, now)
         result["sample_status"] = first_turn.sample_status(db, Path.cwd(), now)
         result["outcomes"] = dict(
             db.execute(

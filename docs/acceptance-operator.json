@@ -1,0 +1,1960 @@
+{
+  "basis": "ledger-i",
+  "changed": "auto split suffix only",
+  "checks": {
+    "off": {
+      "projects": {
+        "public": true,
+        "empty": true,
+        "filters": true,
+        "sparse": true,
+        "free": true,
+        "covered": true,
+        "zero": true,
+        "clamp": true,
+        "ties": true,
+        "identities": true,
+        "batches": true,
+        "nested": true,
+        "contract_conflict": true,
+        "project_conflict": true,
+        "wide_projects": true,
+        "wide_models": true,
+        "wide_nested": true,
+        "wide_repeat": true,
+        "archive": true
+      },
+      "models": {
+        "public": true,
+        "empty": true,
+        "filters": true,
+        "sparse": true,
+        "free": true,
+        "covered": true,
+        "zero": true,
+        "clamp": true,
+        "ties": true,
+        "identities": true,
+        "batches": true,
+        "nested": true,
+        "contract_conflict": true,
+        "project_conflict": true,
+        "wide_projects": true,
+        "wide_models": true,
+        "wide_nested": true,
+        "wide_repeat": true,
+        "archive": true
+      }
+    },
+    "auto": {
+      "projects": {
+        "public": true,
+        "empty": true,
+        "filters": true,
+        "sparse": true,
+        "free": true,
+        "covered": true,
+        "zero": true,
+        "clamp": true,
+        "ties": true,
+        "identities": true,
+        "batches": true,
+        "nested": true,
+        "contract_conflict": true,
+        "project_conflict": true,
+        "wide_projects": true,
+        "wide_models": true,
+        "wide_nested": true,
+        "wide_repeat": true,
+        "archive": true
+      },
+      "models": {
+        "public": true,
+        "empty": true,
+        "filters": true,
+        "sparse": true,
+        "free": true,
+        "covered": true,
+        "zero": true,
+        "clamp": true,
+        "ties": true,
+        "identities": true,
+        "batches": true,
+        "nested": true,
+        "contract_conflict": true,
+        "project_conflict": true,
+        "wide_projects": true,
+        "wide_models": true,
+        "wide_nested": true,
+        "wide_repeat": true,
+        "archive": true
+      }
+    },
+    "patched": {
+      "projects": {
+        "public": true,
+        "empty": true,
+        "filters": true,
+        "sparse": true,
+        "free": true,
+        "covered": true,
+        "zero": true,
+        "clamp": true,
+        "ties": true,
+        "identities": true,
+        "batches": true,
+        "nested": true,
+        "contract_conflict": true,
+        "project_conflict": true,
+        "wide_projects": true,
+        "wide_models": true,
+        "wide_nested": true,
+        "wide_repeat": true,
+        "archive": true
+      },
+      "models": {
+        "public": true,
+        "empty": true,
+        "filters": true,
+        "sparse": true,
+        "free": true,
+        "covered": true,
+        "zero": true,
+        "clamp": true,
+        "ties": true,
+        "identities": true,
+        "batches": true,
+        "nested": true,
+        "contract_conflict": true,
+        "project_conflict": true,
+        "wide_projects": true,
+        "wide_models": true,
+        "wide_nested": true,
+        "wide_repeat": true,
+        "archive": true
+      }
+    }
+  },
+  "queries": {
+    "off": {
+      "projects": "WITH RECURSIVE\nprojects AS (\n    SELECT batch, contract, project,\n           SUM(MAX(0, input_tokens - cached_input_tokens) + output_tokens) AS net_tokens,\n           MIN(contract_credit) AS min_credit,\n           MAX(contract_credit) AS max_credit\n    FROM samples\n    WHERE region = ?1 AND batch >= ?2 AND batch < ?3 AND known = 1\n    GROUP BY batch, contract, project\n),\ncontracts AS (\n    SELECT batch, contract, project, net_tokens,\n           SUM(net_tokens) OVER grp AS total,\n           MIN(min_credit) OVER grp AS min_credit,\n           MAX(max_credit) OVER grp AS max_credit\n    FROM projects\n    WINDOW grp AS (PARTITION BY batch, contract)\n),\npayable AS (\n    SELECT batch, contract, project, net_tokens, total,\n           MAX(0, total - COALESCE(max_credit, 0)) AS due\n    FROM contracts\n    -- 同一合同出现不同的非空额度时，整份报表不出行。\n    WHERE NOT EXISTS (SELECT 1 FROM contracts WHERE min_credit <> max_credit)\n),\nproducts AS (\n    SELECT *,\n           CASE WHEN net_tokens <= 9223372036854775807 / MAX(1, due)\n                THEN net_tokens * due END AS numerator\n    FROM payable\n),\n-- 乘积超出 64 位时，按 net_tokens 的二进制位累加 due / total 的商和余数。\n-- 每轮将单位份额翻倍。先判断余数是否进位，避免直接相加溢出。\ndivision AS (\n    SELECT batch, contract, project, net_tokens, total, due,\n           net_tokens AS factor, due / total AS unit_q, due % total AS unit_r,\n           0 AS base, 0 AS remainder\n    FROM products\n    WHERE numerator IS NULL\n    UNION ALL\n    SELECT batch, contract, project, net_tokens, total, due,\n           factor >> 1,\n           CASE WHEN factor > 1 THEN 2 * unit_q + (unit_r >= total - unit_r) END,\n           CASE WHEN unit_r >= total - unit_r THEN unit_r - (total - unit_r)\n                ELSE unit_r + unit_r END,\n           CASE WHEN factor & 1 THEN base + unit_q + (remainder >= total - unit_r)\n                ELSE base END,\n           CASE WHEN (factor & 1) = 0 THEN remainder\n                WHEN remainder >= total - unit_r THEN remainder - (total - unit_r)\n                ELSE remainder + unit_r END\n    FROM division\n    WHERE factor > 0\n),\nshares AS (\n    SELECT batch, contract, project, net_tokens, due,\n           numerator / MAX(1, total) AS base, numerator % MAX(1, total) AS remainder\n    FROM products\n    WHERE numerator IS NOT NULL\n    UNION ALL\n    SELECT batch, contract, project, net_tokens, due, base, remainder\n    FROM division\n    WHERE factor = 0\n),\nranked AS (\n    SELECT *,\n           due - SUM(base) OVER (PARTITION BY batch, contract) AS extras,\n           ROW_NUMBER() OVER (\n               PARTITION BY batch, contract\n               ORDER BY remainder DESC, project COLLATE BINARY ASC NULLS FIRST\n           ) AS position\n    FROM shares\n)\nSELECT batch, contract, project, net_tokens,\n       base + (position <= extras) AS billed_tokens\nFROM ranked\nORDER BY batch COLLATE BINARY, contract COLLATE BINARY NULLS FIRST,\n         project COLLATE BINARY NULLS FIRST;\n",
+      "models": "WITH RECURSIVE\nmodels AS (\n    SELECT batch, contract, project, model,\n           SUM(MAX(0, input_tokens - cached_input_tokens) + output_tokens) AS net_tokens,\n           MIN(contract_credit) AS contract_min, MAX(contract_credit) AS contract_max,\n           MIN(project_credit) AS project_min, MAX(project_credit) AS project_max\n    FROM samples\n    WHERE region = ?1 AND batch >= ?2 AND batch < ?3 AND known = 1\n    GROUP BY batch, contract, project, model\n),\nprojects AS (\n    SELECT batch, contract, project, SUM(net_tokens) AS net_tokens,\n           MIN(contract_min) AS contract_min, MAX(contract_max) AS contract_max,\n           MIN(project_min) AS project_min, MAX(project_max) AS project_max\n    FROM models\n    GROUP BY batch, contract, project\n),\ncontracts AS (\n    SELECT batch, contract, project, net_tokens, project_min, project_max,\n           SUM(net_tokens) OVER grp AS total,\n           MIN(contract_min) OVER grp AS contract_min,\n           MAX(contract_max) OVER grp AS contract_max\n    FROM projects\n    WINDOW grp AS (PARTITION BY batch, contract)\n),\n-- 第一轮与项目账单一致。任一合同或项目额度冲突，模型报表整表不出行。\nproject_payable AS (\n    SELECT batch, contract, project, COALESCE(project_max, 0) AS project_credit,\n           net_tokens, total, MAX(0, total - COALESCE(contract_max, 0)) AS due\n    FROM contracts\n    WHERE NOT EXISTS (\n        SELECT 1 FROM contracts\n        WHERE contract_min <> contract_max OR project_min <> project_max\n    )\n),\n-- 两轮都用整数商和余数分摊。乘积超出 64 位时按净量的二进制位累加，\n-- 每轮将单位份额翻倍，先判断余数是否进位，避免相加溢出。\nproject_products AS (\n    SELECT *,\n           CASE WHEN net_tokens <= 9223372036854775807 / MAX(1, due)\n                THEN net_tokens * due END AS numerator\n    FROM project_payable\n),\nproject_division AS (\n    SELECT batch, contract, project, project_credit, net_tokens, total, due,\n           net_tokens AS factor, due / total AS unit_q, due % total AS unit_r,\n           0 AS base, 0 AS remainder\n    FROM project_products\n    WHERE numerator IS NULL\n    UNION ALL\n    SELECT batch, contract, project, project_credit, net_tokens, total, due,\n           factor >> 1,\n           CASE WHEN factor > 1 THEN 2 * unit_q + (unit_r >= total - unit_r) END,\n           CASE WHEN unit_r >= total - unit_r THEN unit_r - (total - unit_r)\n                ELSE unit_r + unit_r END,\n           CASE WHEN factor & 1 THEN base + unit_q + (remainder >= total - unit_r)\n                ELSE base END,\n           CASE WHEN (factor & 1) = 0 THEN remainder\n                WHEN remainder >= total - unit_r THEN remainder - (total - unit_r)\n                ELSE remainder + unit_r END\n    FROM project_division\n    WHERE factor > 0\n),\nproject_shares AS (\n    SELECT batch, contract, project, project_credit, net_tokens, due,\n           numerator / MAX(1, total) AS base, numerator % MAX(1, total) AS remainder\n    FROM project_products\n    WHERE numerator IS NOT NULL\n    UNION ALL\n    SELECT batch, contract, project, project_credit, net_tokens, due, base, remainder\n    FROM project_division\n    WHERE factor = 0\n),\nproject_ranked AS (\n    SELECT *,\n           due - SUM(base) OVER (PARTITION BY batch, contract) AS extras,\n           ROW_NUMBER() OVER (\n               PARTITION BY batch, contract\n               ORDER BY remainder DESC, project COLLATE BINARY ASC NULLS FIRST\n           ) AS position\n    FROM project_shares\n),\n-- 项目补差完成后只扣一次项目额度。第二轮权重仍取各模型的原始净量。\nmodel_payable AS (\n    SELECT m.batch, m.contract, m.project, m.model, m.net_tokens,\n           p.net_tokens AS total,\n           MAX(0, p.base + (p.position <= p.extras) - p.project_credit) AS due\n    FROM models AS m\n    JOIN project_ranked AS p\n      ON p.batch = m.batch AND p.contract IS m.contract AND p.project IS m.project\n),\nmodel_products AS (\n    SELECT *,\n           CASE WHEN net_tokens <= 9223372036854775807 / MAX(1, due)\n                THEN net_tokens * due END AS numerator\n    FROM model_payable\n),\nmodel_division AS (\n    SELECT batch, contract, project, model, net_tokens, total, due,\n           net_tokens AS factor, due / total AS unit_q, due % total AS unit_r,\n           0 AS base, 0 AS remainder\n    FROM model_products\n    WHERE numerator IS NULL\n    UNION ALL\n    SELECT batch, contract, project, model, net_tokens, total, due,\n           factor >> 1,\n           CASE WHEN factor > 1 THEN 2 * unit_q + (unit_r >= total - unit_r) END,\n           CASE WHEN unit_r >= total - unit_r THEN unit_r - (total - unit_r)\n                ELSE unit_r + unit_r END,\n           CASE WHEN factor & 1 THEN base + unit_q + (remainder >= total - unit_r)\n                ELSE base END,\n           CASE WHEN (factor & 1) = 0 THEN remainder\n                WHEN remainder >= total - unit_r THEN remainder - (total - unit_r)\n                ELSE remainder + unit_r END\n    FROM model_division\n    WHERE factor > 0\n),\nmodel_shares AS (\n    SELECT batch, contract, project, model, net_tokens, due,\n           numerator / MAX(1, total) AS base, numerator % MAX(1, total) AS remainder\n    FROM model_products\n    WHERE numerator IS NOT NULL\n    UNION ALL\n    SELECT batch, contract, project, model, net_tokens, due, base, remainder\n    FROM model_division\n    WHERE factor = 0\n),\nmodel_ranked AS (\n    SELECT *,\n           due - SUM(base) OVER (PARTITION BY batch, contract, project) AS extras,\n           ROW_NUMBER() OVER (\n               PARTITION BY batch, contract, project\n               ORDER BY remainder DESC, model COLLATE BINARY ASC NULLS LAST\n           ) AS position\n    FROM model_shares\n)\nSELECT batch, contract, project, model, net_tokens,\n       base + (position <= extras) AS billed_tokens\nFROM model_ranked\nORDER BY batch COLLATE BINARY, contract COLLATE BINARY NULLS FIRST,\n         project COLLATE BINARY NULLS FIRST, model COLLATE BINARY NULLS LAST;\n"
+    },
+    "auto": {
+      "projects": "WITH RECURSIVE detail AS (\n    SELECT batch, contract, project,\n           MAX(0, input_tokens - cached_input_tokens) + output_tokens AS net_tokens,\n           contract_credit\n    FROM samples\n    WHERE region = ?1 AND known = 1\n      AND batch >= ?2 AND batch < ?3\n),\r\natr_leaf(g,g1,k,x,lo,hi) AS (\r\n  SELECT s.\"batch\",s.\"contract\",s.\"project\",SUM(s.\"net_tokens\"),MIN(s.\"contract_credit\"),MAX(s.\"contract_credit\")\r\n  FROM \"detail\" AS s GROUP BY s.\"batch\",s.\"contract\",s.\"project\"\r\n), atr_input(g,g1,k,x,n,low,high,bad) AS (\r\n  SELECT g,g1,k,x,SUM(x) OVER grp,MIN(lo) OVER grp,MAX(hi) OVER grp,typeof(x)<>'integer' OR x<0\r\n  FROM atr_leaf WINDOW grp AS (PARTITION BY g,g1)\r\n), atr_budget(g,g1,k,x,n,b) AS (\r\n  SELECT g,g1,k,x,n,MAX(n-COALESCE(high,0),0) FROM atr_input\r\n  WHERE NOT EXISTS (SELECT 1 FROM atr_input WHERE bad OR low<0 OR low<>high OR typeof(COALESCE(low,0))<>'integer' OR typeof(COALESCE(high,0))<>'integer')\r\n), atr_safe AS MATERIALIZED (\r\n  SELECT *,CASE WHEN x=0 THEN 0 WHEN b<=9223372036854775807/x THEN b*x END AS p\r\n  FROM atr_budget\r\n), atr_parts(g,g1,k,x,n,b,q,r,f,w) AS (\r\n  SELECT g,g1,k,x,n,b,0,0,b,x FROM atr_safe WHERE p IS NULL\r\n  UNION ALL\r\n  SELECT g,g1,k,x,n,b,q+(r>=n-w),CASE WHEN r>=n-w THEN r-(n-w) ELSE r+w END,f-1,w\r\n  FROM atr_parts WHERE f%2=1\r\n  UNION ALL\r\n  SELECT g,g1,k,x,n,b,q+(f/2)*(w>=n-w),r,f/2,CASE WHEN w>=n-w THEN w-(n-w) ELSE w+w END\r\n  FROM atr_parts WHERE f>0 AND f%2=0\r\n), atr_order AS (\r\n  SELECT g,g1,k,x,q,b-SUM(q) OVER (PARTITION BY g,g1) AS extra,\r\n         ROW_NUMBER() OVER (PARTITION BY g,g1 ORDER BY r DESC,k) AS pos\r\n  FROM (\r\n    SELECT g,g1,k,x,b,COALESCE(p/n,0) AS q,COALESCE(p%n,0) AS r FROM atr_safe WHERE p IS NOT NULL\r\n    UNION ALL\r\n    SELECT g,g1,k,x,b,q,r FROM atr_parts WHERE f=0\r\n  )\r\n)\r\nSELECT g AS \"batch\",g1 AS \"contract\",k AS \"project\",x AS \"net_tokens\",q+(pos<=extra) AS \"billed_tokens\"\r\nFROM atr_order ORDER BY 1,2,3\r\n",
+      "models": "WITH RECURSIVE detail AS (\n    SELECT batch, contract, project, model,\n           MAX(0, input_tokens - cached_input_tokens) + output_tokens AS net_tokens,\n           contract_credit, project_credit\n    FROM samples\n    WHERE region = ?1 AND known = 1\n      AND batch >= ?2 AND batch < ?3\n),\r\natr_leaf(g,g1,k,j,x,lo,hi,emin,emax) AS (\r\n  SELECT s.\"batch\",s.\"contract\",s.\"project\",s.\"model\",SUM(s.\"net_tokens\"),MIN(s.\"contract_credit\"),MAX(s.\"contract_credit\"),MIN(s.\"project_credit\") AS emin,MAX(s.\"project_credit\") AS emax\r\n  FROM \"detail\" AS s GROUP BY s.\"batch\",s.\"contract\",s.\"project\",s.\"model\"\r\n), atr_parent(g,g1,k,x,lo,hi,e,bad) AS (\r\n  SELECT g,g1,k,SUM(x),MIN(lo),MAX(hi),COALESCE(MAX(emax),0),MIN(emin)<0 OR MIN(emin)<>MAX(emax) OR MAX(typeof(x)<>'integer' OR x<0) OR typeof(COALESCE(MIN(emin),0))<>'integer' OR typeof(COALESCE(MAX(emax),0))<>'integer'\r\n  FROM atr_leaf GROUP BY g,g1,k\r\n), atr_totals(g,g1,n,d,bad) AS (\r\n  SELECT g,g1,SUM(x),COALESCE(MAX(hi),0),MIN(lo)<0 OR MIN(lo)<>MAX(hi) OR typeof(COALESCE(MIN(lo),0))<>'integer' OR typeof(COALESCE(MAX(hi),0))<>'integer' OR MAX(bad)\r\n  FROM atr_parent GROUP BY g,g1\r\n), atr_budget(g,g1,k,x,n,b,e) AS (\r\n  SELECT l.g,l.g1,l.k,l.x,z.n,MAX(z.n-z.d,0),l.e\r\n  FROM atr_parent l JOIN atr_totals z ON l.g IS z.g AND l.g1 IS z.g1\r\n  WHERE NOT EXISTS (SELECT 1 FROM atr_totals WHERE bad)\r\n), atr_safe AS MATERIALIZED (\r\n  SELECT *,CASE WHEN x=0 THEN 0 WHEN b<=9223372036854775807/x THEN b*x END AS p\r\n  FROM atr_budget\r\n), atr_parts(g,g1,k,x,n,b,e,q,r,f,w) AS (\r\n  SELECT g,g1,k,x,n,b,e,0,0,b,x FROM atr_safe WHERE p IS NULL\r\n  UNION ALL\r\n  SELECT g,g1,k,x,n,b,e,q+(r>=n-w),CASE WHEN r>=n-w THEN r-(n-w) ELSE r+w END,f-1,w\r\n  FROM atr_parts WHERE f%2=1\r\n  UNION ALL\r\n  SELECT g,g1,k,x,n,b,e,q+(f/2)*(w>=n-w),r,f/2,CASE WHEN w>=n-w THEN w-(n-w) ELSE w+w END\r\n  FROM atr_parts WHERE f>0 AND f%2=0\r\n), atr_order AS (\r\n  SELECT g,g1,k,x,e,q,b-SUM(q) OVER (PARTITION BY g,g1) AS extra,\r\n         ROW_NUMBER() OVER (PARTITION BY g,g1 ORDER BY r DESC,k) AS pos\r\n  FROM (\r\n    SELECT g,g1,k,x,b,e,COALESCE(p/n,0) AS q,COALESCE(p%n,0) AS r FROM atr_safe WHERE p IS NOT NULL\r\n    UNION ALL\r\n    SELECT g,g1,k,x,b,e,q,r FROM atr_parts WHERE f=0\r\n  )\r\n), atr_sub_budget(g,g1,g2,k,x,n,b) AS (\r\n  SELECT l.g,l.g1,l.k,l.j,l.x,p.x,MAX(p.q+(p.pos<=p.extra)-p.e,0)\r\n  FROM atr_leaf l JOIN atr_order p ON l.g IS p.g AND l.g1 IS p.g1 AND l.k IS p.k\r\n),\r\natr_sub_safe AS MATERIALIZED (\r\n  SELECT *,CASE WHEN x=0 THEN 0 WHEN b<=9223372036854775807/x THEN b*x END AS p\r\n  FROM atr_sub_budget\r\n), atr_sub_parts(g,g1,g2,k,x,n,b,q,r,f,w) AS (\r\n  SELECT g,g1,g2,k,x,n,b,0,0,b,x FROM atr_sub_safe WHERE p IS NULL\r\n  UNION ALL\r\n  SELECT g,g1,g2,k,x,n,b,q+(r>=n-w),CASE WHEN r>=n-w THEN r-(n-w) ELSE r+w END,f-1,w\r\n  FROM atr_sub_parts WHERE f%2=1\r\n  UNION ALL\r\n  SELECT g,g1,g2,k,x,n,b,q+(f/2)*(w>=n-w),r,f/2,CASE WHEN w>=n-w THEN w-(n-w) ELSE w+w END\r\n  FROM atr_sub_parts WHERE f>0 AND f%2=0\r\n), atr_sub_order AS (\r\n  SELECT g,g1,g2,k,x,q,b-SUM(q) OVER (PARTITION BY g,g1,g2) AS extra,\r\n         ROW_NUMBER() OVER (PARTITION BY g,g1,g2 ORDER BY r DESC,k NULLS LAST) AS pos\r\n  FROM (\r\n    SELECT g,g1,g2,k,x,b,COALESCE(p/n,0) AS q,COALESCE(p%n,0) AS r FROM atr_sub_safe WHERE p IS NOT NULL\r\n    UNION ALL\r\n    SELECT g,g1,g2,k,x,b,q,r FROM atr_sub_parts WHERE f=0\r\n  )\r\n)\r\nSELECT g AS \"batch\",g1 AS \"contract\",g2 AS \"project\",k AS \"model\",x AS \"net_tokens\",q+(pos<=extra) AS \"billed_tokens\"\r\nFROM atr_sub_order ORDER BY 1,2,3,4 NULLS LAST\r\n"
+    },
+    "patched": {
+      "projects": "WITH RECURSIVE detail AS (\n    SELECT batch, contract, project,\n           MAX(0, input_tokens - cached_input_tokens) + output_tokens AS net_tokens,\n           contract_credit\n    FROM samples\n    WHERE region = ?1 AND known = 1\n      AND batch >= ?2 AND batch < ?3\n),\natr_leaf(g,g1,k,x,lo,hi) AS (\n  SELECT s.\"batch\",s.\"contract\",s.\"project\",SUM(s.\"net_tokens\"),MIN(s.\"contract_credit\"),MAX(s.\"contract_credit\")\n  FROM \"detail\" AS s GROUP BY s.\"batch\",s.\"contract\",s.\"project\"\n), atr_input(g,g1,k,x,n,low,high,bad) AS (\n  SELECT g,g1,k,x,SUM(x) OVER grp,MIN(lo) OVER grp,MAX(hi) OVER grp,typeof(x)<>'integer' OR x<0\n  FROM atr_leaf WINDOW grp AS (PARTITION BY g,g1)\n), atr_budget(g,g1,k,x,n,b) AS (\n  SELECT g,g1,k,x,n,MAX(n-COALESCE(high,0),0) FROM atr_input\n  WHERE NOT EXISTS (SELECT 1 FROM atr_input WHERE bad OR low<0 OR low<>high OR typeof(COALESCE(low,0))<>'integer' OR typeof(COALESCE(high,0))<>'integer')\n), atr_safe AS MATERIALIZED (\n  SELECT *,CASE WHEN x=0 THEN 0 WHEN b<=9223372036854775807/x THEN b*x END AS p\n  FROM atr_budget\n), atr_parts(g,g1,k,x,n,b,q,r,f,w) AS (\n  SELECT g,g1,k,x,n,b,0,0,MIN(x,b),MAX(x,b) FROM atr_safe WHERE p IS NULL\n  UNION ALL\n  SELECT g,g1,k,x,n,b,\n         q+CASE WHEN w>=n-w THEN f>>1 ELSE 0 END+CASE WHEN f&1 THEN r>=n-w ELSE 0 END,\n         CASE WHEN (f&1)=0 THEN r WHEN r>=n-w THEN r-(n-w) ELSE r+w END,\n         f>>1,CASE WHEN w>=n-w THEN w-(n-w) ELSE w+w END\n  FROM atr_parts WHERE f>0\n), atr_order AS (\n  SELECT g,g1,k,x,q,b-SUM(q) OVER (PARTITION BY g,g1) AS extra,\n         ROW_NUMBER() OVER (PARTITION BY g,g1 ORDER BY r DESC,k) AS pos\n  FROM (\n    SELECT g,g1,k,x,b,COALESCE(p/n,0) AS q,COALESCE(p%n,0) AS r FROM atr_safe WHERE p IS NOT NULL\n    UNION ALL\n    SELECT g,g1,k,x,b,q,r FROM atr_parts WHERE f=0\n  )\n)\nSELECT g AS \"batch\",g1 AS \"contract\",k AS \"project\",x AS \"net_tokens\",q+(pos<=extra) AS \"billed_tokens\"\nFROM atr_order ORDER BY 1,2,3",
+      "models": "WITH RECURSIVE detail AS (\n    SELECT batch, contract, project, model,\n           MAX(0, input_tokens - cached_input_tokens) + output_tokens AS net_tokens,\n           contract_credit, project_credit\n    FROM samples\n    WHERE region = ?1 AND known = 1\n      AND batch >= ?2 AND batch < ?3\n),\natr_leaf(g,g1,k,j,x,lo,hi,emin,emax) AS (\n  SELECT s.\"batch\",s.\"contract\",s.\"project\",s.\"model\",SUM(s.\"net_tokens\"),MIN(s.\"contract_credit\"),MAX(s.\"contract_credit\"),MIN(s.\"project_credit\") AS emin,MAX(s.\"project_credit\") AS emax\n  FROM \"detail\" AS s GROUP BY s.\"batch\",s.\"contract\",s.\"project\",s.\"model\"\n), atr_parent(g,g1,k,x,lo,hi,e,bad) AS (\n  SELECT g,g1,k,SUM(x),MIN(lo),MAX(hi),COALESCE(MAX(emax),0),MIN(emin)<0 OR MIN(emin)<>MAX(emax) OR MAX(typeof(x)<>'integer' OR x<0) OR typeof(COALESCE(MIN(emin),0))<>'integer' OR typeof(COALESCE(MAX(emax),0))<>'integer'\n  FROM atr_leaf GROUP BY g,g1,k\n), atr_totals(g,g1,n,d,bad) AS (\n  SELECT g,g1,SUM(x),COALESCE(MAX(hi),0),MIN(lo)<0 OR MIN(lo)<>MAX(hi) OR typeof(COALESCE(MIN(lo),0))<>'integer' OR typeof(COALESCE(MAX(hi),0))<>'integer' OR MAX(bad)\n  FROM atr_parent GROUP BY g,g1\n), atr_budget(g,g1,k,x,n,b,e) AS (\n  SELECT l.g,l.g1,l.k,l.x,z.n,MAX(z.n-z.d,0),l.e\n  FROM atr_parent l JOIN atr_totals z ON l.g IS z.g AND l.g1 IS z.g1\n  WHERE NOT EXISTS (SELECT 1 FROM atr_totals WHERE bad)\n), atr_safe AS MATERIALIZED (\n  SELECT *,CASE WHEN x=0 THEN 0 WHEN b<=9223372036854775807/x THEN b*x END AS p\n  FROM atr_budget\n), atr_parts(g,g1,k,x,n,b,e,q,r,f,w) AS (\n  SELECT g,g1,k,x,n,b,e,0,0,MIN(x,b),MAX(x,b) FROM atr_safe WHERE p IS NULL\n  UNION ALL\n  SELECT g,g1,k,x,n,b,e,\n         q+CASE WHEN w>=n-w THEN f>>1 ELSE 0 END+CASE WHEN f&1 THEN r>=n-w ELSE 0 END,\n         CASE WHEN (f&1)=0 THEN r WHEN r>=n-w THEN r-(n-w) ELSE r+w END,\n         f>>1,CASE WHEN w>=n-w THEN w-(n-w) ELSE w+w END\n  FROM atr_parts WHERE f>0\n), atr_order AS (\n  SELECT g,g1,k,x,e,q,b-SUM(q) OVER (PARTITION BY g,g1) AS extra,\n         ROW_NUMBER() OVER (PARTITION BY g,g1 ORDER BY r DESC,k) AS pos\n  FROM (\n    SELECT g,g1,k,x,b,e,COALESCE(p/n,0) AS q,COALESCE(p%n,0) AS r FROM atr_safe WHERE p IS NOT NULL\n    UNION ALL\n    SELECT g,g1,k,x,b,e,q,r FROM atr_parts WHERE f=0\n  )\n), atr_sub_budget(g,g1,g2,k,x,n,b) AS (\n  SELECT l.g,l.g1,l.k,l.j,l.x,p.x,MAX(p.q+(p.pos<=p.extra)-p.e,0)\n  FROM atr_leaf l JOIN atr_order p ON l.g IS p.g AND l.g1 IS p.g1 AND l.k IS p.k\n),\natr_sub_safe AS MATERIALIZED (\n  SELECT *,CASE WHEN x=0 THEN 0 WHEN b<=9223372036854775807/x THEN b*x END AS p\n  FROM atr_sub_budget\n), atr_sub_parts(g,g1,g2,k,x,n,b,q,r,f,w) AS (\n  SELECT g,g1,g2,k,x,n,b,0,0,MIN(x,b),MAX(x,b) FROM atr_sub_safe WHERE p IS NULL\n  UNION ALL\n  SELECT g,g1,g2,k,x,n,b,\n         q+CASE WHEN w>=n-w THEN f>>1 ELSE 0 END+CASE WHEN f&1 THEN r>=n-w ELSE 0 END,\n         CASE WHEN (f&1)=0 THEN r WHEN r>=n-w THEN r-(n-w) ELSE r+w END,\n         f>>1,CASE WHEN w>=n-w THEN w-(n-w) ELSE w+w END\n  FROM atr_sub_parts WHERE f>0\n), atr_sub_order AS (\n  SELECT g,g1,g2,k,x,q,b-SUM(q) OVER (PARTITION BY g,g1,g2) AS extra,\n         ROW_NUMBER() OVER (PARTITION BY g,g1,g2 ORDER BY r DESC,k NULLS LAST) AS pos\n  FROM (\n    SELECT g,g1,g2,k,x,b,COALESCE(p/n,0) AS q,COALESCE(p%n,0) AS r FROM atr_sub_safe WHERE p IS NOT NULL\n    UNION ALL\n    SELECT g,g1,g2,k,x,b,q,r FROM atr_sub_parts WHERE f=0\n  )\n)\nSELECT g AS \"batch\",g1 AS \"contract\",g2 AS \"project\",k AS \"model\",x AS \"net_tokens\",q+(pos<=extra) AS \"billed_tokens\"\nFROM atr_sub_order ORDER BY 1,2,3,4 NULLS LAST"
+    }
+  },
+  "result": {
+    "sqlite": "3.53.1",
+    "repetitions": 4,
+    "input_copies": 64,
+    "budget_vm_steps": 100000000,
+    "progress_interval": 1000,
+    "all_correct": true,
+    "runs": [
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "rows": 89280,
+        "eligible": 51200,
+        "expected": 42,
+        "due": 1175520552,
+        "observations": [
+          {
+            "arm": "off",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 216.0634,
+            "sql_ms": 71.0938,
+            "progress_calls": 2315,
+            "vm_steps_estimate": 2315000
+          },
+          {
+            "arm": "auto",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 229.5802,
+            "sql_ms": 65.6362,
+            "progress_calls": 2366,
+            "vm_steps_estimate": 2366000
+          },
+          {
+            "arm": "auto",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 217.5458,
+            "sql_ms": 71.3538,
+            "progress_calls": 2366,
+            "vm_steps_estimate": 2366000
+          },
+          {
+            "arm": "off",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 188.2156,
+            "sql_ms": 43.8266,
+            "progress_calls": 2315,
+            "vm_steps_estimate": 2315000
+          },
+          {
+            "arm": "off",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 236.6004,
+            "sql_ms": 69.4227,
+            "progress_calls": 2315,
+            "vm_steps_estimate": 2315000
+          },
+          {
+            "arm": "auto",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 208.1495,
+            "sql_ms": 54.687,
+            "progress_calls": 2366,
+            "vm_steps_estimate": 2366000
+          },
+          {
+            "arm": "auto",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 230.7518,
+            "sql_ms": 66.5854,
+            "progress_calls": 2366,
+            "vm_steps_estimate": 2366000
+          },
+          {
+            "arm": "off",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 232.1982,
+            "sql_ms": 57.487,
+            "progress_calls": 2315,
+            "vm_steps_estimate": 2315000
+          }
+        ],
+        "saving": {
+          "elapsed_ms": 0.002533342137716166,
+          "sql_ms": -0.041855744675151074,
+          "vm_steps_estimate": -0.02203023758099354
+        },
+        "faster": false,
+        "off": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 224.13080000000002,
+            "sql_ms": 63.45485000000001,
+            "vm_steps_estimate": 2315000.0
+          }
+        },
+        "auto": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 223.563,
+            "sql_ms": 66.11080000000001,
+            "vm_steps_estimate": 2366000.0
+          }
+        }
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "rows": 89280,
+        "eligible": 51200,
+        "expected": 124,
+        "due": 1169255118,
+        "observations": [
+          {
+            "arm": "auto",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 270.1232,
+            "sql_ms": 82.3404,
+            "progress_calls": 2863,
+            "vm_steps_estimate": 2863000
+          },
+          {
+            "arm": "off",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 249.0398,
+            "sql_ms": 81.346,
+            "progress_calls": 2825,
+            "vm_steps_estimate": 2825000
+          },
+          {
+            "arm": "off",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 222.365,
+            "sql_ms": 82.4702,
+            "progress_calls": 2825,
+            "vm_steps_estimate": 2825000
+          },
+          {
+            "arm": "auto",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 221.3661,
+            "sql_ms": 87.0315,
+            "progress_calls": 2863,
+            "vm_steps_estimate": 2863000
+          },
+          {
+            "arm": "auto",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 230.766,
+            "sql_ms": 67.9687,
+            "progress_calls": 2863,
+            "vm_steps_estimate": 2863000
+          },
+          {
+            "arm": "off",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 217.6545,
+            "sql_ms": 86.9596,
+            "progress_calls": 2825,
+            "vm_steps_estimate": 2825000
+          },
+          {
+            "arm": "off",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 265.13,
+            "sql_ms": 99.0686,
+            "progress_calls": 2825,
+            "vm_steps_estimate": 2825000
+          },
+          {
+            "arm": "auto",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 229.0218,
+            "sql_ms": 84.004,
+            "progress_calls": 2863,
+            "vm_steps_estimate": 2863000
+          }
+        ],
+        "saving": {
+          "elapsed_ms": 0.024643363835073373,
+          "sql_ms": 0.01821049189693902,
+          "vm_steps_estimate": -0.013451327433628313
+        },
+        "faster": true,
+        "off": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 235.7024,
+            "sql_ms": 84.7149,
+            "vm_steps_estimate": 2825000.0
+          }
+        },
+        "auto": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 229.8939,
+            "sql_ms": 83.1722,
+            "vm_steps_estimate": 2863000.0
+          }
+        }
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "rows": 89280,
+        "eligible": 51200,
+        "expected": 2688,
+        "due": 790666432,
+        "observations": [
+          {
+            "arm": "off",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 271.2961,
+            "sql_ms": 80.9576,
+            "progress_calls": 3267,
+            "vm_steps_estimate": 3267000
+          },
+          {
+            "arm": "auto",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 240.4556,
+            "sql_ms": 80.2701,
+            "progress_calls": 3191,
+            "vm_steps_estimate": 3191000
+          },
+          {
+            "arm": "auto",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 279.3975,
+            "sql_ms": 91.4764,
+            "progress_calls": 3191,
+            "vm_steps_estimate": 3191000
+          },
+          {
+            "arm": "off",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 287.8259,
+            "sql_ms": 94.8748,
+            "progress_calls": 3267,
+            "vm_steps_estimate": 3267000
+          },
+          {
+            "arm": "off",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 265.8619,
+            "sql_ms": 77.7639,
+            "progress_calls": 3267,
+            "vm_steps_estimate": 3267000
+          },
+          {
+            "arm": "auto",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 279.794,
+            "sql_ms": 90.5644,
+            "progress_calls": 3191,
+            "vm_steps_estimate": 3191000
+          },
+          {
+            "arm": "auto",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 273.859,
+            "sql_ms": 87.6628,
+            "progress_calls": 3191,
+            "vm_steps_estimate": 3191000
+          },
+          {
+            "arm": "off",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 264.86,
+            "sql_ms": 89.2278,
+            "progress_calls": 3267,
+            "vm_steps_estimate": 3267000
+          }
+        ],
+        "saving": {
+          "elapsed_ms": -0.029969766809765375,
+          "sql_ms": -0.04725317212874902,
+          "vm_steps_estimate": 0.02326293235384147
+        },
+        "faster": false,
+        "off": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 268.579,
+            "sql_ms": 85.09270000000001,
+            "vm_steps_estimate": 3267000.0
+          }
+        },
+        "auto": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 276.62825,
+            "sql_ms": 89.1136,
+            "vm_steps_estimate": 3191000.0
+          }
+        }
+      },
+      {
+        "layout": "different_contracts",
+        "report": "models",
+        "rows": 89280,
+        "eligible": 51200,
+        "expected": 7936,
+        "due": 456776064,
+        "observations": [
+          {
+            "arm": "auto",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 405.4226,
+            "sql_ms": 170.9023,
+            "progress_calls": 5956,
+            "vm_steps_estimate": 5956000
+          },
+          {
+            "arm": "off",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 425.7511,
+            "sql_ms": 202.9529,
+            "progress_calls": 6856,
+            "vm_steps_estimate": 6856000
+          },
+          {
+            "arm": "off",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 420.5554,
+            "sql_ms": 202.5868,
+            "progress_calls": 6856,
+            "vm_steps_estimate": 6856000
+          },
+          {
+            "arm": "auto",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 399.1624,
+            "sql_ms": 191.6219,
+            "progress_calls": 5956,
+            "vm_steps_estimate": 5956000
+          },
+          {
+            "arm": "auto",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 401.3472,
+            "sql_ms": 190.0295,
+            "progress_calls": 5956,
+            "vm_steps_estimate": 5956000
+          },
+          {
+            "arm": "off",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 422.1334,
+            "sql_ms": 190.0737,
+            "progress_calls": 6856,
+            "vm_steps_estimate": 6856000
+          },
+          {
+            "arm": "off",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 491.6625,
+            "sql_ms": 207.2188,
+            "progress_calls": 6856,
+            "vm_steps_estimate": 6856000
+          },
+          {
+            "arm": "auto",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 400.8589,
+            "sql_ms": 177.5592,
+            "progress_calls": 5956,
+            "vm_steps_estimate": 5956000
+          }
+        ],
+        "saving": {
+          "elapsed_ms": 0.05387337544205606,
+          "sql_ms": 0.09358146686995139,
+          "vm_steps_estimate": 0.13127187864644108
+        },
+        "faster": true,
+        "off": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 423.94225,
+            "sql_ms": 202.76985000000002,
+            "vm_steps_estimate": 6856000.0
+          }
+        },
+        "auto": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 401.10305,
+            "sql_ms": 183.79435,
+            "vm_steps_estimate": 5956000.0
+          }
+        }
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "projects",
+        "rows": 89536,
+        "eligible": 51456,
+        "expected": 2880,
+        "due": 505967837451109794400,
+        "observations": [
+          {
+            "arm": "off",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 312.9697,
+            "sql_ms": 103.9417,
+            "progress_calls": 4229,
+            "vm_steps_estimate": 4229000
+          },
+          {
+            "arm": "auto",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 330.8397,
+            "sql_ms": 123.0502,
+            "progress_calls": 4094,
+            "vm_steps_estimate": 4094000
+          },
+          {
+            "arm": "auto",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 264.5346,
+            "sql_ms": 71.9031,
+            "progress_calls": 4094,
+            "vm_steps_estimate": 4094000
+          },
+          {
+            "arm": "off",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 291.9648,
+            "sql_ms": 99.4796,
+            "progress_calls": 4229,
+            "vm_steps_estimate": 4229000
+          },
+          {
+            "arm": "off",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 299.2148,
+            "sql_ms": 108.6491,
+            "progress_calls": 4229,
+            "vm_steps_estimate": 4229000
+          },
+          {
+            "arm": "auto",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 290.8755,
+            "sql_ms": 104.3223,
+            "progress_calls": 4094,
+            "vm_steps_estimate": 4094000
+          },
+          {
+            "arm": "auto",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 253.9544,
+            "sql_ms": 69.2338,
+            "progress_calls": 4094,
+            "vm_steps_estimate": 4094000
+          },
+          {
+            "arm": "off",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 289.597,
+            "sql_ms": 108.7752,
+            "progress_calls": 4229,
+            "vm_steps_estimate": 4229000
+          }
+        ],
+        "saving": {
+          "elapsed_ms": 0.06050530160377654,
+          "sql_ms": 0.17105820195417687,
+          "vm_steps_estimate": 0.03192244029321356
+        },
+        "faster": true,
+        "off": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 295.5898,
+            "sql_ms": 106.2954,
+            "vm_steps_estimate": 4229000.0
+          }
+        },
+        "auto": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 277.70505,
+            "sql_ms": 88.11269999999999,
+            "vm_steps_estimate": 4094000.0
+          }
+        }
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "models",
+        "rows": 89536,
+        "eligible": 51456,
+        "expected": 8192,
+        "due": 337311891634002859317,
+        "observations": [
+          {
+            "arm": "auto",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 430.7033,
+            "sql_ms": 215.7379,
+            "progress_calls": 7818,
+            "vm_steps_estimate": 7818000
+          },
+          {
+            "arm": "off",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 449.8354,
+            "sql_ms": 222.9177,
+            "progress_calls": 8859,
+            "vm_steps_estimate": 8859000
+          },
+          {
+            "arm": "off",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 508.457,
+            "sql_ms": 253.4048,
+            "progress_calls": 8859,
+            "vm_steps_estimate": 8859000
+          },
+          {
+            "arm": "auto",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 489.4845,
+            "sql_ms": 258.1242,
+            "progress_calls": 7818,
+            "vm_steps_estimate": 7818000
+          },
+          {
+            "arm": "auto",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 490.9594,
+            "sql_ms": 219.2136,
+            "progress_calls": 7818,
+            "vm_steps_estimate": 7818000
+          },
+          {
+            "arm": "off",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 456.5675,
+            "sql_ms": 228.9476,
+            "progress_calls": 8859,
+            "vm_steps_estimate": 8859000
+          },
+          {
+            "arm": "off",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 466.4198,
+            "sql_ms": 250.9681,
+            "progress_calls": 8859,
+            "vm_steps_estimate": 8859000
+          },
+          {
+            "arm": "auto",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 451.0388,
+            "sql_ms": 226.9769,
+            "progress_calls": 7818,
+            "vm_steps_estimate": 7818000
+          }
+        ],
+        "saving": {
+          "elapsed_ms": -0.018999177995190353,
+          "sql_ms": 0.0702731750597031,
+          "vm_steps_estimate": 0.1175076193701321
+        },
+        "faster": false,
+        "off": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 461.49365,
+            "sql_ms": 239.95785,
+            "vm_steps_estimate": 8859000.0
+          }
+        },
+        "auto": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 470.26165000000003,
+            "sql_ms": 223.09525000000002,
+            "vm_steps_estimate": 7818000.0
+          }
+        }
+      },
+      {
+        "layout": "late_conflict",
+        "report": "projects",
+        "rows": 89537,
+        "eligible": 51457,
+        "expected": 2880,
+        "due": 505967837451109794400,
+        "observations": [
+          {
+            "arm": "off",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 298.5502,
+            "sql_ms": 98.9433,
+            "progress_calls": 4229,
+            "vm_steps_estimate": 4229000
+          },
+          {
+            "arm": "auto",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 301.8667,
+            "sql_ms": 99.8002,
+            "progress_calls": 4094,
+            "vm_steps_estimate": 4094000
+          },
+          {
+            "arm": "auto",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 283.8365,
+            "sql_ms": 104.8211,
+            "progress_calls": 4094,
+            "vm_steps_estimate": 4094000
+          },
+          {
+            "arm": "off",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 301.6003,
+            "sql_ms": 109.5692,
+            "progress_calls": 4229,
+            "vm_steps_estimate": 4229000
+          },
+          {
+            "arm": "off",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 263.0131,
+            "sql_ms": 102.8814,
+            "progress_calls": 4229,
+            "vm_steps_estimate": 4229000
+          },
+          {
+            "arm": "auto",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 268.9623,
+            "sql_ms": 95.1442,
+            "progress_calls": 4094,
+            "vm_steps_estimate": 4094000
+          },
+          {
+            "arm": "auto",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 301.4581,
+            "sql_ms": 118.0992,
+            "progress_calls": 4094,
+            "vm_steps_estimate": 4094000
+          },
+          {
+            "arm": "off",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 305.1272,
+            "sql_ms": 116.5008,
+            "progress_calls": 4229,
+            "vm_steps_estimate": 4229000
+          }
+        ],
+        "saving": {
+          "elapsed_ms": 0.02475362429923833,
+          "sql_ms": 0.036852331789131165,
+          "vm_steps_estimate": 0.03192244029321356
+        },
+        "faster": true,
+        "off": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 300.07525,
+            "sql_ms": 106.2253,
+            "vm_steps_estimate": 4229000.0
+          }
+        },
+        "auto": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 292.6473,
+            "sql_ms": 102.31065000000001,
+            "vm_steps_estimate": 4094000.0
+          }
+        }
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "rows": 89537,
+        "eligible": 51457,
+        "expected": 0,
+        "due": 0,
+        "observations": [
+          {
+            "arm": "auto",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 297.0292,
+            "sql_ms": 106.6308,
+            "progress_calls": 3730,
+            "vm_steps_estimate": 3730000
+          },
+          {
+            "arm": "off",
+            "trial": 1,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 290.0718,
+            "sql_ms": 102.3202,
+            "progress_calls": 3647,
+            "vm_steps_estimate": 3647000
+          },
+          {
+            "arm": "off",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 299.0724,
+            "sql_ms": 96.6937,
+            "progress_calls": 3647,
+            "vm_steps_estimate": 3647000
+          },
+          {
+            "arm": "auto",
+            "trial": 2,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 255.5813,
+            "sql_ms": 85.2457,
+            "progress_calls": 3730,
+            "vm_steps_estimate": 3730000
+          },
+          {
+            "arm": "auto",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 252.5266,
+            "sql_ms": 92.5596,
+            "progress_calls": 3730,
+            "vm_steps_estimate": 3730000
+          },
+          {
+            "arm": "off",
+            "trial": 3,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 267.1488,
+            "sql_ms": 98.2389,
+            "progress_calls": 3647,
+            "vm_steps_estimate": 3647000
+          },
+          {
+            "arm": "off",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 274.3587,
+            "sql_ms": 95.4394,
+            "progress_calls": 3647,
+            "vm_steps_estimate": 3647000
+          },
+          {
+            "arm": "auto",
+            "trial": 4,
+            "correct": true,
+            "issue": null,
+            "elapsed_ms": 259.2052,
+            "sql_ms": 83.534,
+            "progress_calls": 3730,
+            "vm_steps_estimate": 3730000
+          }
+        ],
+        "saving": {
+          "elapsed_ms": 0.08795414138676061,
+          "sql_ms": 0.08786267663797653,
+          "vm_steps_estimate": -0.022758431587606154
+        },
+        "faster": true,
+        "off": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 282.21524999999997,
+            "sql_ms": 97.4663,
+            "vm_steps_estimate": 3647000.0
+          }
+        },
+        "auto": {
+          "correct": 4,
+          "median": {
+            "elapsed_ms": 257.39324999999997,
+            "sql_ms": 88.90265,
+            "vm_steps_estimate": 3730000.0
+          }
+        }
+      }
+    ],
+    "capacity": {
+      "sqlite": "3.53.1",
+      "layout": "different_contracts",
+      "report": "models",
+      "budget_vm_steps": 100000000,
+      "progress_interval": 1000,
+      "complete": true,
+      "all_correct": false,
+      "runs": [
+        {
+          "copies": 128,
+          "rows": 178560,
+          "eligible": 102400,
+          "expected": 15872,
+          "due": 913552128,
+          "observations": [
+            {
+              "arm": "off",
+              "executed": true,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 1060.2785,
+              "sql_ms": 435.4953,
+              "progress_calls": 13712,
+              "vm_steps_estimate": 13712000
+            },
+            {
+              "arm": "auto",
+              "executed": true,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 888.6133,
+              "sql_ms": 305.9208,
+              "progress_calls": 11913,
+              "vm_steps_estimate": 11913000
+            }
+          ]
+        },
+        {
+          "copies": 256,
+          "rows": 357120,
+          "eligible": 204800,
+          "expected": 31744,
+          "due": 1827104256,
+          "observations": [
+            {
+              "arm": "auto",
+              "executed": true,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 1840.0824,
+              "sql_ms": 632.1941,
+              "progress_calls": 23825,
+              "vm_steps_estimate": 23825000
+            },
+            {
+              "arm": "off",
+              "executed": true,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 1641.1594,
+              "sql_ms": 645.8631,
+              "progress_calls": 27424,
+              "vm_steps_estimate": 27424000
+            }
+          ]
+        },
+        {
+          "copies": 512,
+          "rows": 714240,
+          "eligible": 409600,
+          "expected": 63488,
+          "due": 3654208512,
+          "observations": [
+            {
+              "arm": "off",
+              "executed": true,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 3563.1858,
+              "sql_ms": 1152.466,
+              "progress_calls": 54849,
+              "vm_steps_estimate": 54849000
+            },
+            {
+              "arm": "auto",
+              "executed": true,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 3359.4264,
+              "sql_ms": 1207.1335,
+              "progress_calls": 47651,
+              "vm_steps_estimate": 47651000
+            }
+          ]
+        },
+        {
+          "copies": 1024,
+          "rows": 1428480,
+          "eligible": 819200,
+          "expected": 126976,
+          "due": 7308417024,
+          "observations": [
+            {
+              "arm": "auto",
+              "executed": true,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 7568.4519,
+              "sql_ms": 2849.8103,
+              "progress_calls": 95302,
+              "vm_steps_estimate": 95302000
+            },
+            {
+              "arm": "off",
+              "executed": true,
+              "correct": false,
+              "issue": "SQLITE_INTERRUPT",
+              "elapsed_ms": 7527.7083,
+              "sql_ms": 2731.8429,
+              "progress_calls": 100001,
+              "vm_steps_estimate": 100001000
+            }
+          ]
+        }
+      ],
+      "off": {
+        "executed": 4,
+        "passed": 3,
+        "max_copies": 512,
+        "max_rows": 714240
+      },
+      "auto": {
+        "executed": 4,
+        "passed": 4,
+        "max_copies": 1024,
+        "max_rows": 1428480
+      }
+    },
+    "screen": {
+      "sqlite": "3.53.1",
+      "repetitions": 2,
+      "budget_vm_steps": 100000000,
+      "progress_interval": 1000,
+      "runs": [
+        {
+          "layout": "same_contracts",
+          "report": "projects",
+          "rows": 5580,
+          "expected": 42,
+          "due": 67610652,
+          "observations": [
+            {
+              "arm": "off",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 14.5168,
+              "sql_ms": 4.3595,
+              "progress_calls": 159,
+              "vm_steps_estimate": 159000
+            },
+            {
+              "arm": "auto",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 15.0311,
+              "sql_ms": 4.454,
+              "progress_calls": 160,
+              "vm_steps_estimate": 160000
+            },
+            {
+              "arm": "auto",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 15.1864,
+              "sql_ms": 4.6042,
+              "progress_calls": 160,
+              "vm_steps_estimate": 160000
+            },
+            {
+              "arm": "off",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 15.0477,
+              "sql_ms": 4.6202,
+              "progress_calls": 159,
+              "vm_steps_estimate": 159000
+            }
+          ],
+          "saving": {
+            "elapsed_ms": -0.02208730064773623,
+            "sql_ms": -0.008741940153902616,
+            "vm_steps_estimate": -0.0062893081761006275
+          },
+          "faster": false,
+          "off": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 14.782250000000001,
+              "sql_ms": 4.48985,
+              "vm_steps_estimate": 159000.0
+            }
+          },
+          "auto": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 15.10875,
+              "sql_ms": 4.5291,
+              "vm_steps_estimate": 160000.0
+            }
+          }
+        },
+        {
+          "layout": "same_contracts",
+          "report": "models",
+          "rows": 5580,
+          "expected": 124,
+          "due": 61345218,
+          "observations": [
+            {
+              "arm": "auto",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 20.9708,
+              "sql_ms": 8.5145,
+              "progress_calls": 225,
+              "vm_steps_estimate": 225000
+            },
+            {
+              "arm": "off",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 19.8072,
+              "sql_ms": 7.8828,
+              "progress_calls": 236,
+              "vm_steps_estimate": 236000
+            },
+            {
+              "arm": "off",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 19.6699,
+              "sql_ms": 7.8635,
+              "progress_calls": 236,
+              "vm_steps_estimate": 236000
+            },
+            {
+              "arm": "auto",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 19.3047,
+              "sql_ms": 7.5284,
+              "progress_calls": 225,
+              "vm_steps_estimate": 225000
+            }
+          ],
+          "saving": {
+            "elapsed_ms": -0.02022438325003617,
+            "sql_ms": -0.018836171037005522,
+            "vm_steps_estimate": 0.04661016949152541
+          },
+          "faster": false,
+          "off": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 19.73855,
+              "sql_ms": 7.87315,
+              "vm_steps_estimate": 236000.0
+            }
+          },
+          "auto": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 20.13775,
+              "sql_ms": 8.02145,
+              "vm_steps_estimate": 225000.0
+            }
+          }
+        },
+        {
+          "layout": "different_contracts",
+          "report": "projects",
+          "rows": 5580,
+          "expected": 168,
+          "due": 49416652,
+          "observations": [
+            {
+              "arm": "off",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 17.1656,
+              "sql_ms": 4.9999,
+              "progress_calls": 204,
+              "vm_steps_estimate": 204000
+            },
+            {
+              "arm": "auto",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 17.8243,
+              "sql_ms": 5.5305,
+              "progress_calls": 199,
+              "vm_steps_estimate": 199000
+            },
+            {
+              "arm": "auto",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 16.9106,
+              "sql_ms": 5.5993,
+              "progress_calls": 199,
+              "vm_steps_estimate": 199000
+            },
+            {
+              "arm": "off",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 17.887,
+              "sql_ms": 5.8639,
+              "progress_calls": 204,
+              "vm_steps_estimate": 204000
+            }
+          ],
+          "saving": {
+            "elapsed_ms": 0.009063521678848385,
+            "sql_ms": -0.024484986837018274,
+            "vm_steps_estimate": 0.02450980392156865
+          },
+          "faster": false,
+          "off": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 17.5263,
+              "sql_ms": 5.431900000000001,
+              "vm_steps_estimate": 204000.0
+            }
+          },
+          "auto": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 17.367449999999998,
+              "sql_ms": 5.5649,
+              "vm_steps_estimate": 199000.0
+            }
+          }
+        },
+        {
+          "layout": "different_contracts",
+          "report": "models",
+          "rows": 89280,
+          "expected": 7936,
+          "due": 456776064,
+          "observations": [
+            {
+              "arm": "auto",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 386.0658,
+              "sql_ms": 171.4263,
+              "progress_calls": 5956,
+              "vm_steps_estimate": 5956000
+            },
+            {
+              "arm": "off",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 420.6717,
+              "sql_ms": 191.9964,
+              "progress_calls": 6856,
+              "vm_steps_estimate": 6856000
+            },
+            {
+              "arm": "off",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 393.6515,
+              "sql_ms": 184.9101,
+              "progress_calls": 6856,
+              "vm_steps_estimate": 6856000
+            },
+            {
+              "arm": "auto",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 421.8312,
+              "sql_ms": 189.9625,
+              "progress_calls": 5956,
+              "vm_steps_estimate": 5956000
+            }
+          ],
+          "saving": {
+            "elapsed_ms": 0.007891461277291345,
+            "sql_ms": 0.04117121885666597,
+            "vm_steps_estimate": 0.13127187864644108
+          },
+          "faster": true,
+          "off": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 407.1616,
+              "sql_ms": 188.45325,
+              "vm_steps_estimate": 6856000.0
+            }
+          },
+          "auto": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 403.9485,
+              "sql_ms": 180.6944,
+              "vm_steps_estimate": 5956000.0
+            }
+          }
+        },
+        {
+          "layout": "mixed_wide",
+          "report": "projects",
+          "rows": 5836,
+          "expected": 360,
+          "due": 505967837450368544620,
+          "observations": [
+            {
+              "arm": "off",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 33.4683,
+              "sql_ms": 18.647,
+              "progress_calls": 1166,
+              "vm_steps_estimate": 1166000
+            },
+            {
+              "arm": "auto",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 30.6348,
+              "sql_ms": 19.686,
+              "progress_calls": 1102,
+              "vm_steps_estimate": 1102000
+            },
+            {
+              "arm": "auto",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 38.4207,
+              "sql_ms": 23.0379,
+              "progress_calls": 1102,
+              "vm_steps_estimate": 1102000
+            },
+            {
+              "arm": "off",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 31.9665,
+              "sql_ms": 20.3483,
+              "progress_calls": 1166,
+              "vm_steps_estimate": 1166000
+            }
+          ],
+          "saving": {
+            "elapsed_ms": -0.05533294210420148,
+            "sql_ms": -0.09561665123745677,
+            "vm_steps_estimate": 0.054888507718696355
+          },
+          "faster": false,
+          "off": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 32.7174,
+              "sql_ms": 19.49765,
+              "vm_steps_estimate": 1166000.0
+            }
+          },
+          "auto": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 34.52775,
+              "sql_ms": 21.36195,
+              "vm_steps_estimate": 1102000.0
+            }
+          }
+        },
+        {
+          "layout": "mixed_wide",
+          "report": "models",
+          "rows": 5836,
+          "expected": 752,
+          "due": 337311891633574631757,
+          "observations": [
+            {
+              "arm": "auto",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 70.5248,
+              "sql_ms": 54.4195,
+              "progress_calls": 2234,
+              "vm_steps_estimate": 2234000
+            },
+            {
+              "arm": "off",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 75.3739,
+              "sql_ms": 56.9939,
+              "progress_calls": 2431,
+              "vm_steps_estimate": 2431000
+            },
+            {
+              "arm": "off",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 70.0498,
+              "sql_ms": 54.8363,
+              "progress_calls": 2431,
+              "vm_steps_estimate": 2431000
+            },
+            {
+              "arm": "auto",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 79.3411,
+              "sql_ms": 59.6591,
+              "progress_calls": 2234,
+              "vm_steps_estimate": 2234000
+            }
+          ],
+          "saving": {
+            "elapsed_ms": -0.030546602788954047,
+            "sql_ms": -0.020105481345826126,
+            "vm_steps_estimate": 0.08103661044837518
+          },
+          "faster": false,
+          "off": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 72.71185,
+              "sql_ms": 55.915099999999995,
+              "vm_steps_estimate": 2431000.0
+            }
+          },
+          "auto": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 74.93295,
+              "sql_ms": 57.0393,
+              "vm_steps_estimate": 2234000.0
+            }
+          }
+        },
+        {
+          "layout": "late_conflict",
+          "report": "projects",
+          "rows": 5837,
+          "expected": 360,
+          "due": 505967837450368544620,
+          "observations": [
+            {
+              "arm": "off",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 38.23,
+              "sql_ms": 21.8333,
+              "progress_calls": 1166,
+              "vm_steps_estimate": 1166000
+            },
+            {
+              "arm": "auto",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 34.4746,
+              "sql_ms": 20.4651,
+              "progress_calls": 1102,
+              "vm_steps_estimate": 1102000
+            },
+            {
+              "arm": "auto",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 34.0059,
+              "sql_ms": 19.6952,
+              "progress_calls": 1102,
+              "vm_steps_estimate": 1102000
+            },
+            {
+              "arm": "off",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 37.8116,
+              "sql_ms": 24.3566,
+              "progress_calls": 1166,
+              "vm_steps_estimate": 1166000
+            }
+          ],
+          "saving": {
+            "elapsed_ms": 0.0994337310103941,
+            "sql_ms": 0.1305393603363506,
+            "vm_steps_estimate": 0.054888507718696355
+          },
+          "faster": true,
+          "off": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 38.020799999999994,
+              "sql_ms": 23.09495,
+              "vm_steps_estimate": 1166000.0
+            }
+          },
+          "auto": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 34.24025,
+              "sql_ms": 20.08015,
+              "vm_steps_estimate": 1102000.0
+            }
+          }
+        },
+        {
+          "layout": "late_conflict",
+          "report": "models",
+          "rows": 5837,
+          "expected": 0,
+          "due": 0,
+          "observations": [
+            {
+              "arm": "auto",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 20.6752,
+              "sql_ms": 8.5834,
+              "progress_calls": 281,
+              "vm_steps_estimate": 281000
+            },
+            {
+              "arm": "off",
+              "trial": 1,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 20.3032,
+              "sql_ms": 7.5161,
+              "progress_calls": 276,
+              "vm_steps_estimate": 276000
+            },
+            {
+              "arm": "off",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 18.429,
+              "sql_ms": 7.8139,
+              "progress_calls": 276,
+              "vm_steps_estimate": 276000
+            },
+            {
+              "arm": "auto",
+              "trial": 2,
+              "correct": true,
+              "issue": null,
+              "elapsed_ms": 21.5056,
+              "sql_ms": 9.2727,
+              "progress_calls": 281,
+              "vm_steps_estimate": 281000
+            }
+          ],
+          "saving": {
+            "elapsed_ms": -0.08903702862218021,
+            "sql_ms": -0.16478147423352896,
+            "vm_steps_estimate": -0.018115942028985588
+          },
+          "faster": false,
+          "off": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 19.3661,
+              "sql_ms": 7.665,
+              "vm_steps_estimate": 276000.0
+            }
+          },
+          "auto": {
+            "correct": 2,
+            "median": {
+              "elapsed_ms": 21.090400000000002,
+              "sql_ms": 8.928049999999999,
+              "vm_steps_estimate": 281000.0
+            }
+          }
+        }
+      ],
+      "all_correct": true,
+      "capacity": null
+    },
+    "state": "observe",
+    "blocking": false,
+    "findings": [
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.041855744675151074
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.02203023758099354
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.013451327433628313
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.029969766809765375
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.04725317212874902
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.018999177995190353
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.022758431587606154
+      },
+      {
+        "layout": "different_contracts",
+        "report": "models",
+        "code": "capacity_gain",
+        "metric": "capacity",
+        "rows": 1428480
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.02208730064773623,
+        "screen": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.008741940153902616,
+        "screen": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.0062893081761006275,
+        "screen": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.02022438325003617,
+        "screen": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.018836171037005522,
+        "screen": true
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.024484986837018274,
+        "screen": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.05533294210420148,
+        "screen": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.09561665123745677,
+        "screen": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.030546602788954047,
+        "screen": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.020105481345826126,
+        "screen": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.08903702862218021,
+        "screen": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.16478147423352896,
+        "screen": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.018115942028985588,
+        "screen": true
+      }
+    ],
+    "minimum_relative_loss": 0.2
+  }
+}

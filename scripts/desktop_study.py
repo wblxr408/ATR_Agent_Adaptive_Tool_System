@@ -174,12 +174,15 @@ def _summary(off: list[Row], auto: list[Row]) -> Row:
 
 
 def report(off: list[Row], auto: list[Row]) -> Row:
+    from atr.acceptance import audit
+
     per_task = {}
     for name in sorted({e["name"] for e in off + auto}):
         per_task[name] = _summary(
             [e for e in off if e["name"] == name], [e for e in auto if e["name"] == name]
         )
     result: Row = dict(overall=_summary(off, auto), tasks=per_task, rows={"off": off, "auto": auto})
+    result["acceptance"] = audit(off, auto, result["overall"]["verdict"])
     if any("assignment" in r for r in off + auto):
         # Quarantine assignment errors by pair. A failed grade or missing bill
         # remains in its assigned arm and cannot disappear from the denominator.
@@ -275,6 +278,81 @@ def _attach_operations(home: Path, rec: Row, row: Row) -> bool:
     )
 
 
+def review_deliveries(
+    home: Path,
+    root: Path,
+    off: list[Row],
+    auto: list[Row],
+    manifest: list[Row],
+    *,
+    full: bool | None = None,
+) -> Row:
+    """Screen authorized, independently bound products before the SQLite write lock."""
+    from atr import adaptive
+    from atr.acceptance import Evidence
+    from scripts.desktop_dev import _read
+    from scripts.desktop_ledger_acceptance import assess
+
+    entries = {(r["name"], r["trial"], r["mode"]): r for r in manifest}
+    controls = {(r["name"], r["trial"]): r for r in off}
+    evidence = {}
+    scales = []
+    for row in auto:
+        name, trial = row["name"], row["trial"]
+        left, right = (entries[name, trial, mode] for mode in ("off", "auto"))
+        scale = None
+        files: tuple[bytes, ...] = ()
+        outputs: dict[str, bytes] | None = None
+        expand = False
+        if name == "frontier_dev":
+            # Once both ordinary grades saturate, the next discriminating
+            # check is execution at scale. No extra model or native session.
+            from atr.bottlenecks import diagnose
+
+            signal = diagnose(controls[name, trial], row)
+            expand = full if full is not None else "quality_ceiling" in signal["flags"]
+            captured: list[bytes] = []
+            scale = assess(root, left["dir"], right["dir"], full=expand, _captured=captured)
+            files = tuple(captured)
+            scales.append(dict(name=name, trial=trial, **scale))
+        elif name in NAMES and any(
+            e.get("operation") == "split" for e in row.get("local_operations", [])
+        ):
+            task = _task(name)
+            folder = _folder(root, _resolve(root, right["dir"]), len(task["prompts"]))
+            try:
+                files = tuple(_read(folder, f) for f in task["outputs"] if f.endswith(".sql"))
+            except (ValueError, OSError):
+                files = ()
+        elif name in NAMES and any(
+            str(e.get("operation", "")).split(".")[0] in {"delivery", "cost", "panel"}
+            for e in row.get("local_operations", [])
+        ):
+            task = _task(name)
+            expected = task["outputs"]
+            if expected and all(f.endswith((".csv", ".json")) for f in expected):
+                # Compare only the designated files of the last frozen turn.
+                # A missing file can never be credited on the strength of a grade.
+                outputs = {}
+                try:
+                    folder = _folder(root, _resolve(root, right["dir"]), len(task["prompts"]))
+                    outputs = {f: _read(folder, f) for f in expected}
+                except (ValueError, OSError):
+                    outputs = {}
+        evidence[name, trial] = Evidence(
+            adaptive.key(left["id"]),
+            adaptive.key(right["id"]),
+            files,
+            scale["state"] if scale else None,
+            tuple(s["code"] for s in scale["findings"]) if scale else (),
+            expand,
+            outputs=outputs,
+        )
+    result = adaptive.review_study(home, root, off, auto, manifest, evidence=evidence)
+    result["scale"] = scales
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="cmd", required=True)
@@ -284,6 +362,11 @@ def main() -> None:
     snap.add_argument("turn", type=int)
     reporting = actions.add_parser("report")
     reporting.add_argument("manifest", type=Path)
+    reporting.add_argument(
+        "--full-scale",
+        action="store_true",
+        help="Repeat every ledger layout and run the four fixed instruction-budget tiers",
+    )
     reporting.add_argument(
         "--audit-desktop",
         action="store_true",
@@ -302,6 +385,8 @@ def main() -> None:
         capture(root, args.directory, args.turn)
     else:
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+        if args.full_scale and not args.learn_home:
+            parser.error("--full-scale requires host-bound --learn-home")
         groups: dict[str, list[Row]] = {"off": [], "auto": []}
         withheld: dict[str, str] = {}
         if any(entry["mode"] == "minus" for entry in manifest):
@@ -370,8 +455,7 @@ def main() -> None:
             result["rows"] = groups
             result["contrasts"] = summarize(groups, withheld)
         if args.learn_home is not None:
-            from atr import first_turn
-            from atr.adaptive import review_study
+            from atr import acceptance, first_turn
 
             # Keep failed deliveries in the bill. Only a unique, independently
             # auditable pair can supply a decision, even within a mixed study.
@@ -394,13 +478,25 @@ def main() -> None:
 
             off = [row for row in groups["off"] if matched(row)]
             auto = [row for row in groups["auto"] if matched(row)]
-            review = (
-                review_study(
-                    args.learn_home, root, off, auto, [row for row in primary if matched(row)]
+            review: Row = (
+                review_deliveries(
+                    args.learn_home,
+                    root,
+                    off,
+                    auto,
+                    [row for row in primary if matched(row)],
+                    full=True if args.full_scale else None,
                 )
                 if off
                 else {"reviewed": 0, "skipped": 0}
             )
+            gate = result["acceptance"]
+            verified = {(r["name"], r["trial"]): r for r in review.get("findings", [])}
+            for item in gate["pairs"]:
+                if detail := verified.get((item["name"], item["trial"])):
+                    item.update(detail)
+            gate["scale"] = review.get("scale", [])
+            acceptance.finalize(gate, result["overall"]["verdict"])
             result["learning"] = dict(
                 matched_pairs=len(off),
                 reviewed=review["reviewed"],

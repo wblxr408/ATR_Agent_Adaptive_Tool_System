@@ -146,6 +146,7 @@ def _expected(
     decision: Decision,
     common: bool,
     saved_ns: dict[tuple[str, str], str],
+    matched: dict[str, Any] | None = None,
 ) -> _Table:
     if (
         not isinstance(challengers, list)
@@ -186,8 +187,20 @@ def _expected(
             a = _total([data[key][baseline] for key in chosen])
             b = _total([data[key][arm] for key in chosen])
             gains = [1 - Fraction(b[i], b[0]) / Fraction(a[i], a[0]) for i in (1, 2, 3)]
-            if mode == "costs":
+            # Only the two main scopes share one denominator vector across arms.
+            # Never recompute the experiment just to explain a billing change.
+            if matched is not None and common and mode == "holm" and scenario in (stage, "all"):
+                if scenario not in matched:
+                    matched[scenario] = dict(
+                        pairs=len(chosen),
+                        cases=len({key[2] for key in chosen}),
+                        blank_rounds=sum(key[1] == "" for key in chosen),
+                        passed=[a[0]],
+                    )
+                matched[scenario]["passed"].append(b[0])
+            if mode == "costs" or (matched is not None and common and scenario in (stage, "all")):
                 saved_ns[scenario, arm] = str(Fraction(a[3], a[0]) - Fraction(b[3], b[0]))
+            if mode == "costs":
                 expected[scenario, arm] = [
                     len(chosen),
                     len({key[2] for key in chosen}),
@@ -228,13 +241,17 @@ def validate(
     decision: Decision,
     common: bool = False,
     saved_ns: list[str] | None = None,
+    matched: dict[str, Any] | None = None,
 ) -> bool | None:
     """True only for a complete matching table, False for a discrepancy, else None."""
     if not isinstance(mode, str) or mode not in _HEADERS or not isinstance(decision, Decision):
         return None
     try:
         differences: dict[tuple[str, str], str] = {}
-        expected = _expected(raw, baseline, challengers, stage, mode, decision, common, differences)
+        counts: dict[str, Any] | None = {} if matched is not None else None
+        expected = _expected(
+            raw, baseline, challengers, stage, mode, decision, common, differences, counts
+        )
     except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError, csv.Error):
         return None
     if not isinstance(table, list) or len(table) != len(expected) + 1 or table[0] != _HEADERS[mode]:
@@ -249,6 +266,10 @@ def validate(
             return False
     if expected:
         return False
-    if saved_ns is not None and mode == "costs":
-        saved_ns.extend(differences[row[0], row[1]] for row in table[1:])
+    if matched is not None and counts:
+        matched.update(counts)
+    if saved_ns is not None and differences:
+        saved_ns.extend(
+            differences[row[0], row[1]] for row in table[1:] if row[0] in (stage, "all")
+        )
     return True

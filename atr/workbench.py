@@ -121,6 +121,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         if not table:
             return {}
         saved_ns: list[str] = []
+        matched: dict[str, Any] = {}
         checked = validate_delivery(
             raw,
             args.base,
@@ -131,11 +132,19 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             decision=decision,
             common=args.common,
             saved_ns=saved_ns,
+            matched=matched
+            if getattr(args, "o", None)
+            and args.common
+            and args.mode == "holm"
+            and not getattr(args, "_prefer_compact", False)
+            else None,
         )
         if checked is False:
             return {}
         if checked and saved_ns:
             args._saved_ns = saved_ns
+            if matched:
+                args._matched = matched
         return {"table": table, "verified_rows": len(table) - 1 if checked else None}
     return _panel(args, data, decision)
 
@@ -237,14 +246,14 @@ def main() -> int:
     study.add_argument("base")
     study.add_argument(
         "stage",
-        help="Name a source phase. The same call includes all phases combined and, with holm, every case omission.",
+        help="Phase plus all. Holm includes every case omission.",
     )
     study.add_argument("mode", choices=["costs", "holm"])
     study.add_argument("challengers", nargs="+")
     study.add_argument(
         "--common",
         action="store_true",
-        help="Use only complete original keys shared by all requested arms",
+        help="Complete shared keys. Holm -o includes counts, passes (base first) and saved_ns.",
     )
     study.add_argument("-o", help="Create a new CSV only when requested")
     study.add_argument(
@@ -290,6 +299,7 @@ def main() -> int:
                 after_cte=getattr(args, "after_cte", False),
             )
             print(query)
+            args._split_query = query
             adaptive.workbench_end(args, True)
             return 0
         result = run(args)
@@ -363,6 +373,8 @@ def main() -> int:
                         result["support"] = "common" if args.common else "separate"
                         if getattr(args, "_saved_ns", None):
                             result["saved_ns"] = args._saved_ns
+                        if getattr(args, "_matched", None):
+                            result["matched"] = args._matched
                     if getattr(args, "_first_choice", "observe") != "observe" and (
                         args.mode == "costs" or not getattr(args, "_prefer_compact", False)
                     ):
@@ -379,6 +391,9 @@ def main() -> int:
                             result["columns"] = (
                                 "scope arm pairs cases ok_base ok_new gross net time".split()
                             )
+            # Bind the bytes just written, never a later reopening by path or
+            # the abbreviated result printed to the model.
+            args._output_bytes = encoded
             if args.kind == "panel":
                 result = {
                     k: {n: v for n, v in r.items() if n not in {"tasks", "drops"}}

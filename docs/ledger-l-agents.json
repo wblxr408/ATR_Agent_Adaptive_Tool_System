@@ -1,0 +1,33 @@
+[
+  {
+    "name": "stress_sci",
+    "trial": 18,
+    "mode": "off",
+    "noncached": 20541,
+    "agent_noncached": 8156,
+    "children": [
+      [
+        {
+          "input": 24035,
+          "cached": 22954,
+          "output": 418,
+          "noncached": 1499
+        },
+        {
+          "input": 27045,
+          "cached": 23178,
+          "output": 682,
+          "noncached": 4549
+        }
+      ],
+      [
+        {
+          "input": 28020,
+          "cached": 26900,
+          "output": 988,
+          "noncached": 2108
+        }
+      ]
+    ]
+  }
+]

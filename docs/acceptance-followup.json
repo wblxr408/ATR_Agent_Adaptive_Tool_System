@@ -1,0 +1,854 @@
+{
+  "i": {
+    "full": [
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.02203023758099354,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.057436887158705874,
+        "slower_trials": 3,
+        "consistent_loss": false
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.08905235287372704,
+        "slower_trials": 2,
+        "consistent_loss": false
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.013451327433628313,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.044300359970688374,
+        "slower_trials": 3,
+        "consistent_loss": false
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.05869077986424176,
+        "slower_trials": 3,
+        "consistent_loss": false
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.06347314464225051,
+        "slower_trials": 2,
+        "consistent_loss": false
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.0520217545519035,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.03445627174553012,
+        "slower_trials": 2,
+        "consistent_loss": false
+      },
+      {
+        "layout": "late_conflict",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.0520217545519035,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.05698530649711153,
+        "slower_trials": 3,
+        "consistent_loss": false
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.022758431587606154,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "different_contracts",
+        "report": "models",
+        "code": "capacity_gain",
+        "metric": "capacity",
+        "rows": 1428480
+      }
+    ],
+    "screen": [
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.01489594957991458,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.01392470345538932,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.0062893081761006275,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.08350531149178231,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.1344984159514162,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.18615588453646348,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 2,
+        "saving": -0.6079319087287216,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "vm_regression",
+        "losses": 2,
+        "saving": -0.24957118353344776,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 2,
+        "saving": -0.44662390080790604,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 2,
+        "saving": -0.5227050300389939,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.1316330728095434,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 2,
+        "saving": -0.4415248798436897,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 2,
+        "saving": -0.5457539753617133,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "vm_regression",
+        "losses": 2,
+        "saving": -0.24957118353344776,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.018115942028985588,
+        "slower_trials": 2,
+        "consistent_loss": true
+      }
+    ]
+  },
+  "previous_science": {
+    "before": {
+      "pairs": 27,
+      "decision": {
+        "state": "approved",
+        "reason": "matched_delivery",
+        "history": {
+          "direct_success": 1.0,
+          "atr_success": 1.0,
+          "direct_tokens": 55761.75,
+          "atr_tokens": 32963.5
+        }
+      },
+      "project": {
+        "pairs": 3,
+        "counts": {
+          "capacity_gain": 2,
+          "command_failures": 2,
+          "extra_failures": 1,
+          "quality_ceiling": 3,
+          "scale_regression": 1,
+          "scale_variation": 2,
+          "vm_regression": 1
+        },
+        "actions": [
+          "repair_scale",
+          "repeat_interleaved",
+          "inspect_failed_commands",
+          "expand_coverage"
+        ]
+      }
+    },
+    "after": {
+      "pairs": 27,
+      "decision": {
+        "state": "observe",
+        "reason": "pair_needs_review",
+        "history": {
+          "direct_success": 1.0,
+          "atr_success": 1.0,
+          "direct_tokens": 55761.75,
+          "atr_tokens": 32963.5
+        }
+      },
+      "project": {
+        "pairs": 3,
+        "counts": {
+          "adoption_unknown": 1,
+          "capacity_gain": 2,
+          "command_failures": 2,
+          "extra_failures": 1,
+          "quality_ceiling": 3,
+          "scale_regression": 1,
+          "scale_variation": 2,
+          "vm_regression": 1
+        },
+        "actions": [
+          "repair_scale",
+          "repeat_interleaved",
+          "inspect_failed_commands",
+          "verify_artifact",
+          "expand_coverage"
+        ]
+      }
+    },
+    "repeat": {
+      "pairs": 27,
+      "decision": {
+        "state": "observe",
+        "reason": "pair_needs_review",
+        "history": {
+          "direct_success": 1.0,
+          "atr_success": 1.0,
+          "direct_tokens": 55761.75,
+          "atr_tokens": 32963.5
+        }
+      },
+      "project": {
+        "pairs": 3,
+        "counts": {
+          "adoption_unknown": 1,
+          "capacity_gain": 2,
+          "command_failures": 2,
+          "extra_failures": 1,
+          "quality_ceiling": 3,
+          "scale_regression": 1,
+          "scale_variation": 2,
+          "vm_regression": 1
+        },
+        "actions": [
+          "repair_scale",
+          "repeat_interleaved",
+          "inspect_failed_commands",
+          "verify_artifact",
+          "expand_coverage"
+        ]
+      }
+    },
+    "review": {
+      "reviewed": 0,
+      "skipped": 1,
+      "workflows": [],
+      "findings": [
+        {
+          "name": "stress_sci",
+          "trial": 15,
+          "trusted": true,
+          "off_passed": true,
+          "auto_passed": true,
+          "cache_delta": 0,
+          "elapsed_delta": 35536,
+          "command_failures": 0,
+          "workbench_failures": 0,
+          "workbench_help": 1,
+          "extra_failures": 0,
+          "delivery_delta": 18580,
+          "delivery_cold_delta": 18580,
+          "input_delta": 15872,
+          "output_delta": 2708,
+          "agent_delta": 10637,
+          "parent_delta": 7943,
+          "parent_cold_delta": 7943,
+          "first_delta": 11754,
+          "first_cold_delta": 11754,
+          "first_input_delta": 9656,
+          "first_output_delta": 2098,
+          "first_agent_delta": 7137,
+          "first_parent_delta": 4617,
+          "first_parent_cold_delta": 4617,
+          "followup_delta": 6826,
+          "worst_followup_delta": 6826,
+          "checks_lost": 0,
+          "checks_gained": 0,
+          "diagnostics_lost": 0,
+          "diagnostics_gained": 0,
+          "repeated_operations": 0,
+          "first_repeated_operations": 0,
+          "flags": [
+            "adoption_unknown",
+            "quality_ceiling"
+          ],
+          "repeated_contracts": 0,
+          "adoption": {
+            "state": "unknown",
+            "generated": 0,
+            "distinct": 0,
+            "matched": 0
+          }
+        }
+      ],
+      "scale": []
+    }
+  },
+  "j": {
+    "full": [
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.017305155061467348,
+        "slower_trials": 2,
+        "consistent_loss": false
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.05764554997921256,
+        "slower_trials": 3,
+        "consistent_loss": false
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.021607605877268732,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.005748189822360361,
+        "slower_trials": 3,
+        "consistent_loss": false
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.051982225992077025,
+        "slower_trials": 2,
+        "consistent_loss": false
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.013460857244066649,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.019516514165077936,
+        "slower_trials": 3,
+        "consistent_loss": false
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.08071137646325299,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.004725897920604849,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.06544727064875677,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "different_contracts",
+        "report": "models",
+        "code": "capacity_gain",
+        "metric": "capacity",
+        "rows": 1428480
+      }
+    ],
+    "screen": [
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.07519576630169711,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.30200276995378217,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.019108280254777066,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.07996137899004796,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.0810798274502531,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.005050505050504972,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "different_contracts",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.004213730200057109,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.17004088818217955,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.084942084942085,
+        "slower_trials": 2,
+        "consistent_loss": true
+      }
+    ]
+  },
+  "operator": {
+    "full": [
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.041855744675151074,
+        "slower_trials": 2,
+        "consistent_loss": false
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.02203023758099354,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.013451327433628313,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.029969766809765375,
+        "slower_trials": 2,
+        "consistent_loss": false
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.04725317212874902,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.018999177995190353,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.022758431587606154,
+        "slower_trials": 4,
+        "consistent_loss": true
+      },
+      {
+        "layout": "different_contracts",
+        "report": "models",
+        "code": "capacity_gain",
+        "metric": "capacity",
+        "rows": 1428480
+      }
+    ],
+    "screen": [
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.02208730064773623,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.008741940153902616,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "same_contracts",
+        "report": "projects",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.0062893081761006275,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.02022438325003617,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "same_contracts",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.018836171037005522,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "different_contracts",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.024484986837018274,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "projects",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 1,
+        "saving": -0.05533294210420148,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "projects",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.09561665123745677,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.030546602788954047,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "mixed_wide",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.020105481345826126,
+        "slower_trials": 1,
+        "consistent_loss": false
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "elapsed_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.08903702862218021,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "sql_ms",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.16478147423352896,
+        "slower_trials": 2,
+        "consistent_loss": true
+      },
+      {
+        "layout": "late_conflict",
+        "report": "models",
+        "metric": "vm_steps_estimate",
+        "code": "variation",
+        "losses": 0,
+        "saving": -0.018115942028985588,
+        "slower_trials": 2,
+        "consistent_loss": true
+      }
+    ]
+  }
+}

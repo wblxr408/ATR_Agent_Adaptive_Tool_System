@@ -1,0 +1,72 @@
+[
+  {
+    "name": "stress_sci",
+    "trial": 17,
+    "mode": "off",
+    "noncached": 39268,
+    "agent_noncached": 12824,
+    "children": [
+      [
+        {
+          "input": 24895,
+          "cached": 23859,
+          "output": 409,
+          "noncached": 1445
+        },
+        {
+          "input": 25816,
+          "cached": 24040,
+          "output": 676,
+          "noncached": 2452
+        },
+        {
+          "input": 27917,
+          "cached": 25813,
+          "output": 148,
+          "noncached": 2252
+        },
+        {
+          "input": 28496,
+          "cached": 27914,
+          "output": 344,
+          "noncached": 926
+        },
+        {
+          "input": 28973,
+          "cached": 28493,
+          "output": 121,
+          "noncached": 601
+        },
+        {
+          "input": 30044,
+          "cached": 28493,
+          "output": 88,
+          "noncached": 1639
+        },
+        {
+          "input": 33339,
+          "cached": 30041,
+          "output": 211,
+          "noncached": 3509
+        }
+      ]
+    ]
+  },
+  {
+    "name": "stress_sci",
+    "trial": 17,
+    "mode": "auto",
+    "noncached": 31976,
+    "agent_noncached": 1225,
+    "children": [
+      [
+        {
+          "input": 24169,
+          "cached": 23161,
+          "output": 217,
+          "noncached": 1225
+        }
+      ]
+    ]
+  }
+]
