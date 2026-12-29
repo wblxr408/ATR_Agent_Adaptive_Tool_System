@@ -16,4 +16,5 @@ dist/
 *.sqlite3-shm
 *.log
 outputs/agnes-delegations/
+outputs/case-????????/
 

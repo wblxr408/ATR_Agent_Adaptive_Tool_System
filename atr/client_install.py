@@ -372,12 +372,24 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("install-clients")
     sub.add_parser("install-codex")
+    sub.add_parser("enable-desktop", help="Add local, scoped ATR workflows to Codex AGENTS.md")
+    sub.add_parser("disable-desktop", help="Remove just the desktop workflow instructions")
     sub.add_parser("init")
     approve = sub.add_parser(
         "register", help="Trust operator-reviewed pure Python code, cases and call rule"
     )
     approve.add_argument("entry", type=Path)
     args = parser.parse_args()
+    if args.command in {"enable-desktop", "disable-desktop"}:
+        from atr.desktop_workflows import configure
+
+        enabled = args.command == "enable-desktop"
+        try:
+            changed = configure(Path(os.getenv("CODEX_HOME", str(Path.home() / ".codex"))), enabled)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(dict(enabled=enabled, changed=changed)))
+        return 0
     if args.command == "register":
         register(args.home, json.loads(args.entry.read_text(encoding="utf-8-sig")))
     with NativeSession(args.home):
@@ -385,7 +397,9 @@ def main() -> int:
     result: dict[str, Any] = {"home": str(args.home), "ready": True}
     if args.command == "install-codex":
         install_codex(args.home, Path(os.getenv("CODEX_HOME", str(Path.home() / ".codex"))))
-        result["activation"] = "Review any new hook in Codex /hooks or Settings > Hooks and reload MCP."
+        result["activation"] = (
+            "Review any new hook in Codex /hooks or Settings > Hooks and reload MCP."
+        )
     if args.command == "install-clients":
         result["configured"] = install_clients(
             args.home, Path.home() / ".codex", Path.home() / ".claude", Path.home() / ".claude.json"

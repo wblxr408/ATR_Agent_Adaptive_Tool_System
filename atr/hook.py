@@ -88,13 +88,17 @@ def main() -> int:
         event = json.loads(raw) if len(raw) <= 262144 else {}
         event = event if isinstance(event, dict) else {}
         if args.client == "codex":
+            from atr import desktop_trial
             from atr.prompt_hook import automatic, measure_hook
 
-            enabled = os.getenv("ATR_NATIVE_MODE") != "off"
+            trial = desktop_trial.active(args.home, event)
+            enabled = os.getenv("ATR_NATIVE_MODE") != "off" and not (trial and trial[1] == "off")
             response = automatic(event) if enabled else {}
             if not response and enabled:
                 response = hint(event, args.home)
             measure_hook(response, enabled, started)
+            if trial:
+                desktop_trial.record(trial, response, started)
         else:
             response = hint(event, args.home)
     except (ValueError, OSError):

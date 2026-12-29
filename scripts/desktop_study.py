@@ -1,0 +1,168 @@
+"""Prepare local tasks and grade immutable per-turn copies. Never sends a message.
+
+The runner supplies native desktop thread IDs only at measurement time.  The
+public report contains no IDs, workspace paths, response bodies or commands.
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+import re
+import secrets
+from pathlib import Path
+from typing import Any
+
+from scripts.desktop_meter import compare, measure
+
+Row = dict[str, Any]
+CORE = ("dev", "repair", "science", "replication")
+NAMES = (*CORE, "holdout", "migration")
+
+
+def _task(name: str) -> Row:
+    if name not in NAMES:
+        raise ValueError("unknown task")
+    return dict(importlib.import_module("scripts.desktop_" + name).task())
+
+
+def _resolve(root: Path, child: str) -> Path:
+    path = root / child
+    if not re.fullmatch("outputs/case-[a-f0-9]{8}", child) or path.resolve() != path.absolute():
+        raise ValueError("use a local prepared workspace")
+    return path
+
+
+def prepare(root: Path, name: str) -> Row:
+    task = _task(name)
+    directory = "outputs/case-" + secrets.token_hex(4)
+    target = _resolve(root, directory)
+    target.mkdir(parents=True)
+    for key, body in task["files"].items():
+        if Path(key).name != key:
+            raise ValueError("expected a file name")
+        with (target / key).open("xb") as f:
+            f.write(body)
+    prefix = f"只在项目的 {chr(96)}{directory}{chr(96)} 目录里工作，不联网，不提交或推送。"
+    return dict(dir=directory, prompts=[prefix + p for p in task["prompts"]])
+
+
+def _folder(root: Path, source: Path, turn: int) -> Path:
+    if not 1 <= turn <= 16:
+        raise ValueError("invalid round")
+    dest = root / ".atr" / "desktop-snapshots" / source.name / str(turn)
+    if dest.resolve() != dest.absolute():
+        raise ValueError("unsafe archive path")
+    return dest
+
+
+def capture(root: Path, directory: str, turn: int) -> None:
+    source = _resolve(root, directory)
+    dest = _folder(root, source, turn)
+    dest.mkdir(parents=True)
+    for f in source.iterdir():
+        if f.name == "__pycache__" and f.is_dir():
+            continue
+        if (
+            not f.is_file()
+            or f.resolve() != f.absolute()
+            or f.stat().st_nlink != 1
+            or f.stat().st_size > 1048576
+        ):
+            raise ValueError("unexpected output or unsafe link")
+        with (dest / f.name).open("xb") as out:
+            out.write(f.read_bytes())
+
+
+def grade(root: Path, directory: str, name: str, meter: Row, trial: int) -> Row:
+    from scripts.desktop_sequence import verify_sequence
+
+    source = _resolve(root, directory)
+    task = _task(name)
+    folders = []
+    checks = {}
+    by_turn = []
+    for i in range(1, len(task["prompts"]) + 1):
+        folder = _folder(root, source, i)
+        paths = list(folder.iterdir())
+        if any(
+            p.resolve() != p.absolute() or not p.is_file() or p.stat().st_nlink != 1 for p in paths
+        ):
+            raise ValueError("unsafe archive")
+        folders.append(folder)
+        values = task["verify"](folder, i)
+        values["scoped"] = not ({p.name for p in paths} - set(task["files"]) - set(task["outputs"]))
+        checks.update({f"{i}.{k}": v for k, v in values.items()})
+        by_turn.append(
+            dict(passed=all(values.values()), correct=sum(values.values()), possible=len(values))
+        )
+    diagnostics = verify_sequence(name, folders) if name in CORE else {}
+    if name == "migration":
+        from scripts.desktop_precision import verify
+
+        diagnostics = verify(folders[-1])
+    return dict(
+        name=name, trial=trial, meter=meter, checks=checks, by_turn=by_turn, diagnostics=diagnostics
+    )
+
+
+def _summary(off: list[Row], auto: list[Row]) -> Row:
+    out = compare(off, auto)
+    if out["verdict"] == "incomplete":
+        return out
+    for arm, entries in [("off", off), ("auto", auto)]:
+        totals = out[arm]
+        values = [m["meter"]["cold_start_estimate"] for m in entries]
+        totals["cold_start"] = sum(values) if None not in values else None
+        totals["followup"] = sum(t["noncached"] for m in entries for t in m["meter"]["turns"][1:])
+        totals["turns"] = sum(len(m["by_turn"]) for m in entries)
+        totals["turns_passed"] = sum(t["passed"] for m in entries for t in m["by_turn"])
+        totals["task_mean_quality"] = sum(
+            sum(m["checks"].values()) / len(m["checks"]) for m in entries
+        ) / len(entries)
+    for key, metric in [("cold_saving", "cold_start"), ("followup_saving", "followup")]:
+        a, b = out["off"][metric], out["auto"][metric]
+        out[key] = 1 - b / a if a and b is not None else None
+    return out
+
+
+def report(off: list[Row], auto: list[Row]) -> Row:
+    per_task = {}
+    for name in sorted({e["name"] for e in off + auto}):
+        per_task[name] = _summary(
+            [e for e in off if e["name"] == name], [e for e in auto if e["name"] == name]
+        )
+    return dict(overall=_summary(off, auto), tasks=per_task, rows={"off": off, "auto": auto})
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    actions = parser.add_subparsers(dest="cmd", required=True)
+    actions.add_parser("prepare").add_argument("name", choices=NAMES)
+    snap = actions.add_parser("capture")
+    snap.add_argument("directory")
+    snap.add_argument("turn", type=int)
+    actions.add_parser("report").add_argument("manifest", type=Path)
+    args = parser.parse_args()
+    root = Path.cwd()
+    if args.cmd == "prepare":
+        print(json.dumps(prepare(root, args.name), ensure_ascii=False))
+    elif args.cmd == "capture":
+        capture(root, args.directory, args.turn)
+    else:
+        manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+        groups: dict[str, list[Row]] = {"off": [], "auto": []}
+        seen = set()
+        for rec in manifest:
+            if rec["id"] in seen:
+                parser.error("one unique desktop conversation per observation required")
+            seen.add(rec["id"])
+            task = _task(rec["name"])
+            meter = measure(rec["id"], len(task["prompts"]))
+            groups[rec["mode"]].append(grade(root, rec["dir"], rec["name"], meter, rec["trial"]))
+        print(json.dumps(report(**groups), ensure_ascii=False, allow_nan=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

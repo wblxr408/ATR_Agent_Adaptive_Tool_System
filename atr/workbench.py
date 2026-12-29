@@ -1,0 +1,183 @@
+"""Scoped calculation for native clients that can run tools but skip submit hooks."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import os
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+from atr.prompt_hook import _EXCLUDE, _named_files, _unsafe
+
+
+def _panel(args: argparse.Namespace, files: dict[str, bytes]) -> dict[str, Any]:
+    from atr.paired_inference import panel
+
+    if not args.file.lower().endswith((".tsv", ".csv")):
+        return {}
+    delimiter = "\t" if args.file.lower().endswith(".tsv") else ","
+    return panel(next(iter(files.values())), delimiter, args.base, args.new, args.mode, args.metric)
+
+
+def run(args: argparse.Namespace) -> dict[str, Any]:
+    if os.getenv("ATR_NATIVE_MODE") == "off":
+        return {}
+    files = args.sources if args.kind == "sql" else [args.file]
+    root = Path.cwd()
+    if (
+        len(files) > 12
+        or len(set(files)) != len(files)
+        or root.resolve() != root
+        or str(root).startswith(("\\\\", "//"))
+    ):
+        return {}
+    data = _named_files(root, [x.replace("\\", "/") for x in files])
+    if not data:
+        return {}
+    if args.kind == "sql":
+        if args.check:
+            from atr.sql_preview import preview
+
+            return preview(data, args.check)
+        from atr.query_evidence import evidence
+
+        return evidence("SQL " + args.q, data)
+    if args.kind == "cost":
+        from atr.paired_costs import compare_costs
+
+        return compare_costs(next(iter(data.values())), args.base, args.new, args.mode)
+    if args.kind == "delivery":
+        from atr.delivery_study import analyze
+
+        table = analyze(
+            next(iter(data.values())), args.base, args.challengers, args.stage, args.mode
+        )
+        return {"table": table} if table else {}
+    return _panel(args, data)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    actions = parser.add_subparsers(dest="kind", required=True)
+    split = actions.add_parser(
+        "split",
+        help="Emit exact SQLite largest-remainder SQL for one nonnegative integer weight per (group, part). Group sum and allowance must fit signed 64-bit. Ascending part on ties.",
+    )
+    for column in ("source", "group", "part", "weight"):
+        split.add_argument(column)
+    split.add_argument(
+        "index", type=int, help="1-based positional parameter for the nonnegative group allowance"
+    )
+    split.add_argument("output", help="Name of the allocated amount column")
+    sql = actions.add_parser(
+        "sql", help="Read-only projection of literal SQL and optional sample data"
+    )
+    sql.add_argument("sources", nargs="+")
+    sql.add_argument("-q", default="", help="Requested query labels and analysis")
+    sql.add_argument(
+        "--check",
+        nargs="+",
+        help="Run these named SELECTs against explicit literal examples in memory",
+    )
+    panel = actions.add_parser(
+        "panel",
+        help="Balanced paired software benchmarks. Sum repeats per unit. maxT uses joint two-sided sign flips of sums divided by root sum of squares. loo deletes each unit and recomputes.",
+    )
+    panel.add_argument("file")
+    panel.add_argument("base")
+    panel.add_argument("new")
+    panel.add_argument("mode", choices=["sum", "maxT", "loo"])
+    panel.add_argument(
+        "metric",
+        nargs="+",
+        help="Numeric columns, tokens = input minus cached plus output, ms = elapsed_ms",
+    )
+    panel.add_argument(
+        "-o", help="Only at user request, create a new JSON in this working directory"
+    )
+    cost = actions.add_parser(
+        "cost",
+        help="Paired trial JSON with cumulative usage and passed status. Audit all attempts, compare three cost ratios, or exact delivery cost permutation by task with batch deletions.",
+    )
+    cost.add_argument("file")
+    cost.add_argument("base")
+    cost.add_argument("new")
+    cost.add_argument("mode", choices=["audit", "savings", "exact"])
+    cost.add_argument("-o", help="Create a new JSON in this working directory")
+    study = actions.add_parser(
+        "delivery",
+        help="Success-adjusted software trials in CSV. Pair controls exactly by phase, round and case. Report the specified phase and all phases. Holm adds case deletion and one-sided clustered swaps on uncached tokens and elapsed time.",
+    )
+    study.add_argument("file")
+    study.add_argument("base")
+    study.add_argument("stage")
+    study.add_argument("mode", choices=["costs", "holm"])
+    study.add_argument("challengers", nargs="+")
+    study.add_argument("-o", help="Create a new CSV only when requested")
+    args = parser.parse_args()
+    try:
+        if args.kind == "split" and os.getenv("ATR_NATIVE_MODE") != "off":
+            from atr.apportion import statement
+
+            print(
+                statement(args.source, args.group, args.part, args.weight, args.index, args.output)
+            )
+            return 0
+        result = run(args)
+        payload = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        if not result or _unsafe(payload):
+            raise ValueError
+        if getattr(args, "o", None):
+            name = args.o
+            if (
+                not re.fullmatch(
+                    r"[\w-][\w. -]{0,100}\." + ("csv" if args.kind == "delivery" else "json"), name
+                )
+                or _EXCLUDE.search(name)
+                or Path(name).is_reserved()
+            ):
+                raise ValueError
+            content = payload + "\n"
+            if args.kind == "delivery":
+                header, *rows = result["table"]
+                buf = io.StringIO(newline="")
+                csv.writer(buf, lineterminator="\n").writerows(result["table"])
+                content = buf.getvalue()
+                result = {
+                    "columns": header,
+                    "rows": len(rows),
+                    "main": rows[: 2 * len(args.challengers)],
+                }
+                if args.mode == "holm":
+                    result["recommended_deletions"] = {
+                        c: sum(
+                            row[-1]
+                            for row in rows
+                            if row[0] not in (args.stage, "all") and row[1] == c
+                        )
+                        for c in args.challengers
+                    }
+            with Path(name).open("xb") as stream:
+                stream.write(content.encode("utf-8"))
+            if args.kind == "panel":
+                result = {
+                    k: {n: v for n, v in r.items() if n not in {"tasks", "drops"}}
+                    for k, r in result.items()
+                }
+        print(json.dumps(result, allow_nan=False, separators=(",", ":")))
+        return 0
+    except (OSError, ValueError, ArithmeticError, RecursionError):
+        print(
+            "No safe result. Check fields, pairing, scope and destination. Use normal local analysis.",
+            file=sys.stderr,
+        )
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

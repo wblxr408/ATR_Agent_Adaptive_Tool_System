@@ -89,15 +89,21 @@ def _compute(prompt: str, cwd: str) -> Data:
                     return {}
         result = {"files": dict(zip(files, records, strict=True))}
     elif all(n.lower().endswith((".csv", ".tsv")) for n in files):
+        from atr.paired_inference import evidence as panel
         from atr.prompt_science import evidence as scientific
 
-        kind = "stats"
-        result = scientific(prompt, files)
+        result = panel(prompt, files)
+        kind = "panel" if result else "stats"
+        if not result:
+            result = scientific(prompt, files)
     else:
         from atr.prompt_dev import evidence as development
+        from atr.query_evidence import evidence as sql
 
-        kind = "static"
-        result = development(prompt, files)
+        result = sql(prompt, files)
+        kind = "sql" if result else "static"
+        if not result:
+            result = development(prompt, files)
         # A tightly scoped edit already has exact, indentation-preserving context.
         # A second unparsed copy of the entire dictionary obscures the target.
         if result.get("patch_context") and re.search(
@@ -273,13 +279,14 @@ def _lookup(root: Path, symbol: str) -> dict[str, bytes]:
 def _sources(prompt: str, cwd: str, *, counts: bool = False) -> dict[str, bytes]:
     from atr.local_routing import _read_only_request
 
+    prompt = re.sub(r"先别改代码(?=[，。,；;！!]|$)", "", prompt)
     if _WAIT.search(prompt) or "://" in prompt:
         return {}
     # Only complete constraints on unrelated side effects can be ignored. A
     # conjunction such as "do not use external services or read files" must stay.
     clauses = re.split(r"[,。;!?、\n]", unicodedata.normalize("NFKC", prompt))
     other = re.compile(
-        r"(?:请)?(?:禁止|不|不要|请勿|不得)(?:联网|写文件|写入文件|安装软件|(?:调用|使用)外部服务|更改配置|创建临时脚本(?:或其他文件)?)"
+        r"(?:请)?(?:禁止|不|不要|请勿|不得)(?:联网|提交(?:或推送)?|推送|写文件|写入文件|安装软件|(?:调用|使用)外部服务|更改配置|创建临时脚本(?:或其他文件)?)"
     )
     action = "。".join(_read_only_request(x) for x in clauses if not other.fullmatch(x.strip()))
     action = re.sub(r"\bdo not use external services?(?=[.。]|$)", "", action, flags=re.I)
@@ -287,7 +294,7 @@ def _sources(prompt: str, cwd: str, *, counts: bool = False) -> dict[str, bytes]
     if not isinstance(cwd, str) or _RESTRICT.search(action) or "'''" in prompt or "```" in prompt:
         return {}
     if not re.search(
-        r"分析|诊断|审查|审计|调用|函数|定义|定位|影响|修复|修改|编辑|调整|错误|测试|失败|实现|对比|比较|核对|核查|统计|估计|报告|置信|分组|配对|均值|平均|差异|汇总|标准差|重复|review|diagnos|fix|edit|change|update|analy[zs]|find|function|impact|audit|compare|mean|confidence|interval|group|paired|statistics|regression|test|trace|\bcalls?\b",
+        r"对照|复核|查询|查出|分析|诊断|审查|审计|调用|函数|定义|定位|影响|修复|修改|编辑|调整|错误|测试|失败|实现|对比|比较|核对|核查|统计|估计|报告|置信|分组|配对|均值|平均|差异|汇总|标准差|重复|review|diagnos|fix|edit|change|update|analy[zs]|find|function|impact|audit|compare|mean|confidence|interval|group|paired|statistics|regression|test|trace|\bcalls?\b",
         prompt,
         re.ASCII | re.I,
     ):
@@ -305,6 +312,15 @@ def _sources(prompt: str, cwd: str, *, counts: bool = False) -> dict[str, bytes]
     prompt = re.sub(r"(?<=[\u4e00-\u9fff])@", " @", prompt)
     matches = list(_PATH.finditer(prompt))
     hits = [m[2] or m[3] for m in matches if not _OUTPUT.search(prompt[: m.start()])]
+    scopes = re.findall(
+        r"(?:只|仅)?在(?:项目的|仓库的)?\s*[`'\"]([^`'\"\n]{1,240})[`'\"]\s*(?:目录|文件夹)", prompt
+    )
+    if len(scopes) > 1 or (scopes and not hits):
+        return {}
+    if not scopes and re.search(
+        r"(?:只|仅)在(?!当前(?:目录|文件夹))[^，。\n]{1,250}(?:目录|文件夹)", prompt
+    ):
+        return {}
     if not hits and (symbol := _repo_symbol(prompt)):
         return _lookup(root, symbol)
     if not hits or len(matches) != len(_FILE.findall(prompt)):
@@ -321,11 +337,22 @@ def _sources(prompt: str, cwd: str, *, counts: bool = False) -> dict[str, bytes]
             if not path.is_absolute() or not path.is_relative_to(root):
                 return {}
             name = path.relative_to(root).as_posix()
+        if scopes:
+            scope = scopes[0].replace("\\", "/").removeprefix("./").rstrip("/")
+            if not re.fullmatch(r"[\w-][\w. -]*(?:/[\w-][\w. -]*)*", scope):
+                return {}
+            if not name.startswith(scope + "/"):
+                if path.anchor:
+                    return {}
+                name = scope + "/" + name
         if name not in names:
             names.append(name)
     if len(names) > 12:
         return {}
-    return _named_files(root, names, counts=counts)
+    sources = _named_files(root, names, counts=counts)
+    if scopes:
+        return {n.removeprefix(scope + "/"): data for n, data in sources.items()}
+    return sources
 
 
 def _named_files(root: Path, names: list[str], *, counts: bool = False) -> dict[str, bytes]:
