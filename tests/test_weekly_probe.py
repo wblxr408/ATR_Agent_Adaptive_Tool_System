@@ -98,7 +98,9 @@ def test_claude_message_dedup_cache_semantics_and_no_content_storage(tmp_path):
     ingest_file(home, "claude", path)
     data = report(home)["clients"]["claude"]["observed"]
     assert data["input_tokens"] == 80 and data["output_tokens"] == 4
-    assert data["uncached_input_tokens"] == 20
+    assert data["uncached_input_tokens"] == 30
+    assert data["ordinary_input_tokens"] == 20
+    assert data["noncached"] == 34
     with sqlite3.connect(home / "usage.sqlite3") as db:
         assert "PRIVATE-PROMPT-TEXT" not in "\n".join(db.iterdump())
 
@@ -180,7 +182,8 @@ def test_real_installed_hook_collects_usage_and_preserves_other_handlers(tmp_pat
             h["command"]
             for group in config["hooks"][name]
             for h in group["hooks"]
-            if "-m atr." in h["command"]
+            if ("-m atr.hook " if name == "UserPromptSubmit" else "-m atr.usage_probe ")
+            in h["command"]
         )
         run = subprocess.run(
             command, input=json.dumps(event).encode(), capture_output=True, shell=True, timeout=10
@@ -261,11 +264,222 @@ def test_stop_removes_only_probe_hooks_and_keeps_atr_available(tmp_path):
         json.dumps({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "keep"}]}]}})
     )
     install_clients(home, codex, claude, tmp_path / ".claude.json")
+    active = json.loads((codex / "hooks.json").read_text())
+    keep = [
+        group
+        for group in active["hooks"]["Stop"]
+        if not any("-m atr.usage_probe " in h["command"] for h in group["hooks"])
+    ]
+    assert len(keep) < len(active["hooks"]["Stop"])
+    assert keep[0] == {"hooks": [{"type": "command", "command": "keep"}]}
     stop_week(home, codex=codex, claude=claude)
     config = json.loads((codex / "hooks.json").read_text())
-    assert config["hooks"]["Stop"] == [{"hooks": [{"type": "command", "command": "keep"}]}]
+    assert config["hooks"]["Stop"] == keep
     assert "-m atr.hook --home " in config["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"]
     assert json.loads((home / "probe.json").read_text())["enabled"] is False
     install_clients(home, codex, claude, tmp_path / ".claude.json")
     reinstalled = json.loads((codex / "hooks.json").read_text())
-    assert reinstalled["hooks"]["Stop"] == [{"hooks": [{"type": "command", "command": "keep"}]}]
+    assert reinstalled["hooks"]["Stop"] == keep
+
+
+def test_weekly_matches_frozen_ledger_including_missing_cursors_and_long_tail(tmp_path):
+    import sqlite3
+
+    from scripts import desktop_dev
+
+    start = datetime(2026, 12, 1, tzinfo=UTC)
+    start_week(tmp_path, now=start, roots={"codex": [], "claude": []})
+    samples, cursors = desktop_dev._public()
+    # Samples in the archived ledger use dates instead of instants.
+    with sqlite3.connect(tmp_path / "usage.sqlite3") as db:
+        db.executemany(
+            "INSERT INTO samples VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            [(*r[:3], r[3] + "T00:00:00+00:00", *r[4:]) for r in samples],
+        )
+        db.executemany("INSERT INTO cursors VALUES (?,?,?,?)", cursors)
+    obs = report(tmp_path)["clients"]["codex"]["observed"]
+    assert obs["sessions"] == 36 and obs["samples"] == 60
+    assert sum(c["total_tokens"] for c in obs["session_cohorts"]) == 4_174_229
+    assert obs["session_cohorts"] == desktop_dev._expected(
+        samples, cursors, desktop_dev.PARAMS, False, True
+    )
+    assert obs["models"] == desktop_dev._expected(samples, cursors, desktop_dev.PARAMS, True, True)
+    assert obs["turn_cohorts"][0]["atr_seen"] == -1
+    assert obs["turn_cohorts"][0]["samples"] == 60
+    assert obs["turn_cohorts"][0]["turns"] == 0
+
+
+def test_immutable_turn_classification_includes_desk_workbench_and_precompute(tmp_path):
+    import sqlite3
+
+    from atr.usage_probe import ingest_file, record
+
+    home, root = tmp_path / "home", tmp_path / "transcripts"
+    path = root / "rollout.jsonl"
+    start_week(home, now=NOW, roots={"codex": [root]})
+    session = "confidential-session"
+    when = NOW - timedelta(hours=1)
+
+    def event(kind, **more):
+        return dict(timestamp=when.isoformat(), type="event_msg", payload=dict(type=kind, **more))
+
+    def charge(n):
+        return codex_row(
+            when,
+            dict(
+                input_tokens=100 * n,
+                output_tokens=20 * n,
+                cached_input_tokens=75 * n,
+                cache_write_input_tokens=10 * n,
+            ),
+        )
+
+    rows = [
+        dict(timestamp=when.isoformat(), type="session_meta", payload=dict(id=session)),
+        event("task_started", turn_id="plain"),
+        charge(1),
+        event("task_complete", turn_id="plain"),
+    ]
+    write_rows(path, rows)
+    ingest_file(home, "codex", path)
+    when = NOW + timedelta(hours=2)
+    rows = []
+    for i, name in enumerate(["atr_execute", "atr_inspect", "atr_discover"], 2):
+        rows.extend([event("task_started", turn_id=name), charge(i)])
+        if i == 2:
+            rows.append(
+                event(
+                    "item_completed",
+                    turn_id=name,
+                    item=dict(type="McpToolCall", server="atr", tool=name),
+                )
+            )
+        else:
+            rows.append(
+                dict(
+                    timestamp=when.isoformat(),
+                    type="response_item",
+                    payload=dict(type="function_call", name="mcp__atr__" + name),
+                )
+            )
+        rows.append(event("task_complete", turn_id=name))
+    rows.extend(
+        [
+            event("task_started", turn_id="analysis"),
+            charge(5),
+            event(
+                "item_completed",
+                turn_id="analysis",
+                item=dict(
+                    type="CommandExecution",
+                    command=["python", "-I", "-m", "atr.workbench", "cost", "PRIVATE.json"],
+                ),
+            ),
+            event("task_complete", turn_id="analysis"),
+            event("task_started", turn_id="example"),
+            event(
+                "item_completed",
+                turn_id="example",
+                item=dict(type="CommandExecution", command="echo 'python -m atr.workbench'"),
+            ),
+            event(
+                "item_completed",
+                turn_id="example",
+                item=dict(type="McpToolCall", server="other", tool="atr_execute"),
+            ),
+            charge(6),
+            event("task_complete", turn_id="example"),
+            event("task_started", turn_id="confidential-turn"),
+            charge(7),
+            event("task_complete", turn_id="confidential-turn"),
+        ]
+    )
+    with path.open("a", encoding="utf8") as stream:
+        stream.writelines(json.dumps(r) + "\n" for r in rows)
+    while ingest_file(home, "codex", path, budget=1)["pending_bytes"]:
+        pass
+    record(home, "codex", "hook", now=when, session_id="foreign", turn_id="example", matched=True)
+    record(
+        home,
+        "codex",
+        "hook",
+        now=when,
+        session_id=session,
+        turn_id="confidential-turn",
+        matched=True,
+    )
+    data = report(home)["clients"]["codex"]
+    assert data["baseline"]["session_cohorts"][0]["atr_seen"] == 0
+    obs = data["observed"]
+    assert obs["noncached"] == 270 and obs["uncached_input_tokens"] == 150
+    assert obs["session_cohorts"][0]["atr_seen"] == 1
+    assert obs["session_cohorts"][0]["sessions"] == 1
+    assert [(r["atr_seen"], r["turns"], r["net_tokens"]) for r in obs["turn_cohorts"]] == [
+        (0, 1, 45),
+        (1, 5, 225),
+    ]
+    with sqlite3.connect(home / "usage.sqlite3") as db:
+        persisted = "\n".join(db.iterdump())
+        assert session not in persisted and "confidential-turn" not in persisted
+        assert "PRIVATE.json" not in persisted
+
+
+def test_missing_cached_counter_preserves_gross_but_does_not_invent_savings(tmp_path):
+    from atr.usage_probe import ingest_file
+
+    home, root = tmp_path / "home", tmp_path / "sessions"
+    path = root / "one.jsonl"
+    start_week(home, now=NOW, roots={"codex": [root]})
+    write_rows(path, [codex_row(NOW, {"input_tokens": 4, "output_tokens": 2})])
+    ingest_file(home, "codex", path)
+    obs = report(home)["clients"]["codex"]["observed"]
+    assert obs["total_tokens"] == 6
+    assert obs.get("noncached", "missing") is None
+    assert obs["zero_usage_samples"] == 0 and obs["incomplete_usage_samples"] == 1
+    assert obs["turn_cohorts"][0]["atr_seen"] == -1
+    assert obs["turn_cohorts"][0]["net_tokens"] is None
+
+
+def test_copied_child_prefix_is_not_billed_twice_or_marked_as_its_own_tool(tmp_path):
+    from atr.usage_probe import ingest_file
+
+    home, root = tmp_path / "control", tmp_path / "rollouts"
+    start_week(home, now=NOW, roots={"codex": [root]})
+
+    def event(kind, **data):
+        return dict(timestamp=NOW.isoformat(), type="event_msg", payload=dict(type=kind, **data))
+
+    parent = [
+        dict(type="session_meta", payload=dict(id="parent")),
+        event("task_started", turn_id="outer"),
+        event(
+            "item_completed",
+            turn_id="outer",
+            item=dict(type="McpToolCall", server="atr", tool="atr_discover"),
+        ),
+        codex_row(NOW, dict(input_tokens=100, cached_input_tokens=25, output_tokens=20)),
+        event("task_complete", turn_id="outer"),
+    ]
+    child = [
+        dict(
+            type="session_meta",
+            payload=dict(
+                id="child", source=dict(subagent=dict(thread_spawn=dict(parent_thread_id="parent")))
+            ),
+        ),
+        *parent,
+        event("task_started", turn_id="inner", turn_attribution=dict(parent_turn_id="outer")),
+        codex_row(NOW, dict(input_tokens=50, cached_input_tokens=20, output_tokens=10)),
+        event("task_complete", turn_id="inner"),
+    ]
+    for name, rows in [("first", parent), ("second", child)]:
+        path = root / (name + ".jsonl")
+        write_rows(path, rows)
+        ingest_file(home, "codex", path)
+    totals = report(home)["clients"]["codex"]["observed"]
+    assert totals["samples"] == 2
+    assert totals["noncached"] == 135
+    assert [(r["atr_seen"], r["turns"], r["net_tokens"]) for r in totals["turn_cohorts"]] == [
+        (0, 1, 40),
+        (1, 1, 95),
+    ]

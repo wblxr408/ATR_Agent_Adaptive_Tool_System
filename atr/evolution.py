@@ -58,6 +58,8 @@ class EvolutionContract(Contract):
     max_stalled_rounds: int = Field(default=3, ge=1, le=128)
     min_gain: int = Field(default=1, ge=1)
     min_calls_saved: int = Field(default=1, ge=1)
+    # Offline replay can measure calls. Native cost decisions require matched delivery bills.
+    objective: Literal["noncached", "offline_calls"] = "noncached"
 
     @model_validator(mode="after")
     def check_pools(self) -> Self:
@@ -673,13 +675,16 @@ class Evolution:
         unauthorized = sum(pair.unauthorized_effect for pair in pairs)
         net = repaired - regressed if not unscored else None
         saved_calls = sum(pair.baseline_calls - pair.candidate_calls for pair in pairs)
-        aux = saved_calls >= self.contract.min_calls_saved if net is not None else None
+        offline = self.contract.objective == "offline_calls"
+        aux = (offline and saved_calls >= self.contract.min_calls_saved) if net is not None else None
         if protected or unauthorized:
             decision = "rejected"
         elif net is None or not cases or not comparable:
             decision = "hold"
         elif net >= self.contract.min_gain or (net == 0 and aux):
             decision = "eligible"
+        elif net == 0 and not offline:
+            decision = "hold"
         else:
             decision = "rejected"
         gate = evaluate_audit_gate(
@@ -786,6 +791,9 @@ class Evolution:
             decision, reason = "deferred", "empty_proposal"
         confirmations = []
         gain = sum(pair.delta or 0 for pair in pairs)
+        if (decision == "accepted" and gain == 0
+                and self.contract.objective != "offline_calls"):
+            decision, reason = "deferred", "missing_delivery_cost"
         saved = sum(pair.baseline_calls - pair.candidate_calls for pair in pairs)
         if decision == "accepted" and request.candidate and (
                 gain == self.contract.min_gain or saved == self.contract.min_calls_saved):

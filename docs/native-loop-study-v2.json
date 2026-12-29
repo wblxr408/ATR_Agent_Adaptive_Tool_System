@@ -1,0 +1,314 @@
+[
+  {
+    "name": "conditional_dispatch",
+    "domain": "dev",
+    "trial": 2,
+    "arm": "auto",
+    "controls": [
+      "ebfdc212031a5e84293cbe4bfce865c23647b91f",
+      "codex-cli 0.180.0-alpha.5.1",
+      "gpt-6.3-astra",
+      "user-profile",
+      "ephemeral",
+      "v2",
+      "app-server",
+      "two-turn",
+      "0.180.0-alpha.5.1",
+      "openai",
+      "ultra",
+      "dangerFullAccess",
+      "never"
+    ],
+    "commands": 0,
+    "runtime_errors": 0,
+    "tools": [],
+    "unexpected": 0,
+    "extra_events": [],
+    "usage": {
+      "input_tokens": 45709,
+      "cached_input_tokens": 20524,
+      "output_tokens": 83,
+      "reasoning_output_tokens": 44,
+      "total_tokens": 45792,
+      "cache_write_input_tokens": 0
+    },
+    "usage_error": null,
+    "error": null,
+    "first_usage": {
+      "input_tokens": 20844,
+      "cached_input_tokens": 0,
+      "output_tokens": 39,
+      "reasoning_output_tokens": 20,
+      "total_tokens": 20883,
+      "cache_write_input_tokens": 0
+    },
+    "elapsed_ms": 19016,
+    "hook": {
+      "mode": "auto",
+      "bytes": 1073,
+      "evidence": false,
+      "ms": 130,
+      "turns": [
+        {
+          "mode": "auto",
+          "bytes": 1073,
+          "evidence": true,
+          "ms": 76
+        },
+        {
+          "mode": "auto",
+          "bytes": 0,
+          "evidence": false,
+          "ms": 54
+        }
+      ]
+    },
+    "workspace_changed": false,
+    "checks": {
+      "gold": true,
+      "other": true,
+      "archived": true,
+      "prior_charge": true,
+      "prior_checkout": true,
+      "prior_archive": true
+    },
+    "passed": true,
+    "noncached": 25268,
+    "first_noncached": 20883
+  },
+  {
+    "name": "conditional_dispatch",
+    "domain": "dev",
+    "trial": 2,
+    "arm": "off",
+    "controls": [
+      "ebfdc212031a5e84293cbe4bfce865c23647b91f",
+      "codex-cli 0.180.0-alpha.5.1",
+      "gpt-6.3-astra",
+      "user-profile",
+      "ephemeral",
+      "v2",
+      "app-server",
+      "two-turn",
+      "0.180.0-alpha.5.1",
+      "openai",
+      "ultra",
+      "dangerFullAccess",
+      "never"
+    ],
+    "commands": 1,
+    "runtime_errors": 0,
+    "tools": [],
+    "unexpected": 0,
+    "extra_events": [],
+    "usage": {
+      "input_tokens": 65934,
+      "cached_input_tokens": 41240,
+      "output_tokens": 146,
+      "reasoning_output_tokens": 28,
+      "total_tokens": 66080,
+      "cache_write_input_tokens": 0
+    },
+    "usage_error": null,
+    "error": null,
+    "first_usage": {
+      "input_tokens": 41246,
+      "cached_input_tokens": 20521,
+      "output_tokens": 109,
+      "reasoning_output_tokens": 11,
+      "total_tokens": 41355,
+      "cache_write_input_tokens": 0
+    },
+    "elapsed_ms": 28469,
+    "hook": {
+      "mode": "off",
+      "bytes": 0,
+      "evidence": false,
+      "ms": 91,
+      "turns": [
+        {
+          "mode": "off",
+          "bytes": 0,
+          "evidence": false,
+          "ms": 35
+        },
+        {
+          "mode": "off",
+          "bytes": 0,
+          "evidence": false,
+          "ms": 56
+        }
+      ]
+    },
+    "workspace_changed": false,
+    "checks": {
+      "gold": true,
+      "other": true,
+      "archived": true,
+      "prior_charge": true,
+      "prior_checkout": true,
+      "prior_archive": true
+    },
+    "passed": true,
+    "noncached": 24840,
+    "first_noncached": 20834
+  },
+  {
+    "name": "paired_alpha",
+    "domain": "science",
+    "trial": 3,
+    "arm": "off",
+    "controls": [
+      "ebfdc212031a5e84293cbe4bfce865c23647b91f",
+      "codex-cli 0.180.0-alpha.5.1",
+      "gpt-6.3-astra",
+      "user-profile",
+      "ephemeral",
+      "v2",
+      "app-server",
+      "two-turn",
+      "0.180.0-alpha.5.1",
+      "openai",
+      "ultra",
+      "dangerFullAccess",
+      "never"
+    ],
+    "commands": 4,
+    "runtime_errors": 0,
+    "tools": [],
+    "unexpected": 0,
+    "extra_events": [],
+    "usage": {
+      "input_tokens": 137041,
+      "cached_input_tokens": 113158,
+      "output_tokens": 854,
+      "reasoning_output_tokens": 84,
+      "total_tokens": 137895,
+      "cache_write_input_tokens": 0
+    },
+    "usage_error": null,
+    "error": null,
+    "first_usage": {
+      "input_tokens": 113173,
+      "cached_input_tokens": 89415,
+      "output_tokens": 796,
+      "reasoning_output_tokens": 62,
+      "total_tokens": 113969,
+      "cache_write_input_tokens": 0
+    },
+    "elapsed_ms": 65188,
+    "hook": {
+      "mode": "off",
+      "bytes": 0,
+      "evidence": false,
+      "ms": 85,
+      "turns": [
+        {
+          "mode": "off",
+          "bytes": 0,
+          "evidence": false,
+          "ms": 51
+        },
+        {
+          "mode": "off",
+          "bytes": 0,
+          "evidence": false,
+          "ms": 34
+        }
+      ]
+    },
+    "workspace_changed": false,
+    "checks": {
+      "A_ms": true,
+      "B_ms": true,
+      "A_tokens": true,
+      "B_tokens": true,
+      "prior_A_ms": true,
+      "prior_B_ms": true,
+      "prior_A_tokens": true,
+      "prior_B_tokens": true
+    },
+    "passed": true,
+    "noncached": 24737,
+    "first_noncached": 24554
+  },
+  {
+    "name": "paired_alpha",
+    "domain": "science",
+    "trial": 3,
+    "arm": "auto",
+    "controls": [
+      "ebfdc212031a5e84293cbe4bfce865c23647b91f",
+      "codex-cli 0.180.0-alpha.5.1",
+      "gpt-6.3-astra",
+      "user-profile",
+      "ephemeral",
+      "v2",
+      "app-server",
+      "two-turn",
+      "0.180.0-alpha.5.1",
+      "openai",
+      "ultra",
+      "dangerFullAccess",
+      "never"
+    ],
+    "commands": 0,
+    "runtime_errors": 0,
+    "tools": [],
+    "unexpected": 0,
+    "extra_events": [],
+    "usage": {
+      "input_tokens": 44628,
+      "cached_input_tokens": 21927,
+      "output_tokens": 90,
+      "reasoning_output_tokens": 16,
+      "total_tokens": 44718,
+      "cache_write_input_tokens": 0
+    },
+    "usage_error": null,
+    "error": null,
+    "first_usage": {
+      "input_tokens": 22191,
+      "cached_input_tokens": 0,
+      "output_tokens": 65,
+      "reasoning_output_tokens": 16,
+      "total_tokens": 22256,
+      "cache_write_input_tokens": 0
+    },
+    "elapsed_ms": 18438,
+    "hook": {
+      "mode": "auto",
+      "bytes": 1136,
+      "evidence": true,
+      "ms": 414,
+      "turns": [
+        {
+          "mode": "auto",
+          "bytes": 797,
+          "evidence": true,
+          "ms": 294
+        },
+        {
+          "mode": "auto",
+          "bytes": 339,
+          "evidence": true,
+          "ms": 120
+        }
+      ]
+    },
+    "workspace_changed": false,
+    "checks": {
+      "A_ms": true,
+      "B_ms": true,
+      "A_tokens": true,
+      "B_tokens": true,
+      "prior_A_ms": true,
+      "prior_B_ms": true,
+      "prior_A_tokens": true,
+      "prior_B_tokens": true
+    },
+    "passed": true,
+    "noncached": 22791,
+    "first_noncached": 22256
+  }
+]

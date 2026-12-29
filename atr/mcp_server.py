@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Any, Literal
 
-from atr.models import Json
+from atr.models import Json, canonical
 from atr.native import NativeSession
 from atr.receipts import build_compact_receipt
 from atr.usage_probe import is_enabled, record
@@ -29,6 +29,11 @@ def _project(session: NativeSession, result: Json, budget: int, fields: list[str
         payload = result["receipt"]["payload"]
         ref = payload.get("artifact_ref")
         raw = json.loads(payload.get("summary") or "{}")
+        if session.in_desk and ref and "selected" not in raw:
+            # The caller already has an authenticated paged reader. Pulling the
+            # whole artifact here silently spends inspection budget on retries.
+            projected["receipt"] = {"truncated": True, "artifact_ref": ref}
+            return projected
         if ref and ("selected" not in raw or (fields and "rows" in fields and "rows" not in raw)):
             parts = []
             offset = 0
@@ -47,6 +52,24 @@ def _project(session: NativeSession, result: Json, budget: int, fields: list[str
     projected["receipt"] = build_compact_receipt(
         raw, budget_bytes=budget, artifact_ref=ref, fields=fields
     )
+    if "output" in result and session.in_desk:
+        # Compact projections must not discard nested fields from a custom tool
+        # or leave a truncated output with no way for the caller to inspect it.
+        from atr.security.projection import EnhancedRedactor
+
+        receipt = projected["receipt"]
+        safe = EnhancedRedactor().data(raw)
+        if not receipt and len(json.dumps(safe)) <= budget:
+            projected["receipt"] = safe
+        elif not receipt or receipt.get("truncated") or set(raw) - set(receipt):
+            output = session.runtime.store.artifact(
+                result["run_id"], "desk-output", canonical(safe).encode(), session.runtime.clock()
+            )
+            projected["receipt"] = build_compact_receipt(
+                raw, budget_bytes=budget, artifact_ref=output.ref, fields=fields
+            )
+            if not projected["receipt"].get("artifact_ref"):
+                projected["receipt"] = {"truncated": True, "artifact_ref": output.ref}
     return projected
 
 
@@ -178,15 +201,16 @@ def main() -> None:
                     960 if receipt_budget_bytes is None else receipt_budget_bytes,
                     fields,
                 )
-            measure(
-                "run",
-                started,
-                inputs,
-                result,
-                tool_id=tool_id if tool_id in session.rules else "unapproved",
-                run_id=result.get("run_id"),
-                status=result["status"],
-            )
+            if not args.desk:  # The desk meters the entire public request exactly once.
+                measure(
+                    "run",
+                    started,
+                    inputs,
+                    result,
+                    tool_id=tool_id if tool_id in session.rules else "unapproved",
+                    run_id=result.get("run_id"),
+                    status=result["status"],
+                )
             return result
 
         def atr_assist(
@@ -257,7 +281,7 @@ def main() -> None:
         if args.desk:
             from atr.desk_mcp import install_desk
 
-            install_desk(server, session, args.workspace, args.read, atr_run)
+            install_desk(server, session, args.workspace, args.read, atr_run, measure)
         else:
             server.tool()(atr_run)
         if not args.package and not args.desk:

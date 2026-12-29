@@ -101,6 +101,25 @@ def test_independent_replay_can_accept_equal_quality_and_fewer_calls(tmp_path: P
         assert evo.runtime.registry.program(TOOL)[0].manifest.version == "v1"
 
 
+def test_deployment_without_matched_bills_cannot_promote_call_reduction(tmp_path: Path) -> None:
+    contract = pilot_contract()
+    contract.initial.manifest.steps[0].inputs = csv_inputs("full")
+    contract.initial.manifest.steps.append(Step(
+        name="duplicate", tool_id="native.json", version="v1",
+        inputs={"operation": "format", "value": {"$step": "parse.value"}},
+    ))
+    contract.editable_steps.add("duplicate")
+    contract.removable_steps = ["duplicate"]
+    contract=type(contract).model_validate(contract.model_dump(exclude={"objective"}))
+    with fixture(tmp_path, contract, consumer=True) as evo:
+        evo.begin("prune", "extra-call", Proposal(version="v2", remove_steps=["duplicate"]))
+        result = evo.evaluate_independent(payload5(evo, "prune"))["payload"]
+        assert result["decision"] == "hold"
+        assert result["net_quality_delta"] == 0 and result["aux_metric_met"] is False
+        assert result["retained_success"] + result["retained_failure"] == 6
+        assert evo.runtime.registry.program(TOOL)[0].manifest.version == "v1"
+
+
 def test_independent_replay_rejects_cheaper_candidate_with_protected_loss(tmp_path: Path) -> None:
     with fixture(tmp_path, pilot_contract()) as evo:
         evo.begin("bad", "drops-empty", Proposal(

@@ -15,6 +15,8 @@ from decimal import Decimal, localcontext
 from functools import lru_cache
 from typing import Any
 
+from atr.inference_contract import Decision, bind_decision
+
 Facts = dict[str, Any]
 _GROUP = set(
     "group arm condition cohort method variant treatment version mode model method_name "
@@ -44,6 +46,9 @@ _MEASURE = re.compile(
     re.ASCII,
 )
 _UNSUPPORTED = re.compile(
+    r"符号翻转|同步换号|多重校正|等方差|符号检验|单尾|双样本秩|"
+    r"\b(?:maxt|adjusted_p|holm|bonferroni|fdr|sign[- ]flips?|mann[- ]whitney|"
+    r"one[- ]tailed|pooled t[- ]test|kruskal|equal variances?)\b|"
     r"不要读取|禁止读取|不要分析|禁止分析|不读取|无需读取|无需计算|加权|插补|填补|"
     r"单侧|总体标准差|几何平均|非配对|置换|自助法|去重|大于|小于|高于|低于|阈值|[<>≤≥]|"
     r"异常值|离群|异常点|正数|负数|非负|替代|填充|补零|最近\s*\d|"
@@ -148,7 +153,13 @@ def _num(value: Decimal | float) -> float:
 
 
 def _inference(
-    result: Facts, text: str, mean: Decimal, se: Decimal, df: float, contrast: bool
+    result: Facts,
+    text: str,
+    mean: Decimal,
+    se: Decimal,
+    df: float,
+    contrast: bool,
+    decision: Decision | None = None,
 ) -> None:
     if re.search(r"标准误|\b(?:se|sem|standard error)\b", text, re.ASCII):
         result["se"] = _num(se)
@@ -166,14 +177,19 @@ def _inference(
             result["critical"] = float(critical)
         margin = critical * se
         result["ci95"] = [_num(mean - margin), _num(mean + margin)]
-    if contrast and re.search(r"显著|检验|\b[pt]\b|p值|p_value|t_stat", text, re.ASCII):
+    if contrast and (
+        decision or re.search(r"显著|检验|\b[pt]\b|p值|p_value|t_stat", text, re.ASCII)
+    ):
         t = float(mean / se)
         p = _tail(t, df)
         result.update(t=_num(t), df=_num(df), p_two_sided=_num(p) if p else "<1e-300")
+        if decision:
+            result["decision"] = dict(**decision.record(), basis="p_two_sided")
+            result["significant"] = decision.accepts(p)
 
 
 def _summary(
-    values: list[Decimal], text: str, contrast: bool = False
+    values: list[Decimal], text: str, contrast: bool = False, decision: Decision | None = None
 ) -> tuple[Facts, Decimal, Decimal]:
     n = len(values)
     total = sum(values, Decimal(0))
@@ -190,7 +206,7 @@ def _summary(
     if re.search(r"方差|\bvariance\b", text, re.ASCII):
         record["variance"] = _num(var) if n > 1 else None
     if n > 1:
-        _inference(record, text, mean, (var / n).sqrt(), n - 1, contrast)
+        _inference(record, text, mean, (var / n).sqrt(), n - 1, contrast, decision)
         if contrast and sd and re.search(r"效应量|effect size|cohen|d_?z", text):
             record["dz"] = _num(mean / sd)
     return record, mean, var
@@ -645,13 +661,13 @@ def _longitudinal(text: str, header: list[str], records: Iterator[list[str]]) ->
     return result
 
 
-def _analyze(text: str, raw: bytes, delimiter: str) -> Facts:
+def _analyze(text: str, raw: bytes, delimiter: str, decision: Decision | None = None) -> Facts:
     records = csv.reader(
         io.StringIO(raw.decode("utf-8-sig"), newline=""), delimiter=delimiter, strict=True
     )
     header = next(records, [])
     if _ADJACENT.search(text) and re.search(r"变化|差分|增量|changes?|differences?", text):
-        return _longitudinal(text, header, records)
+        return {} if decision else _longitudinal(text, header, records)
     paired = bool(re.search(r"配对|\b(?:paired|matched pairs?)\b", text, re.ASCII))
     omit = None
     if paired:
@@ -664,9 +680,9 @@ def _analyze(text: str, raw: bytes, delimiter: str) -> Facts:
     ):
         return {}
     if _PER_SUCCESS.search(text):
-        return _costs(text, header, records) if not paired else {}
+        return _costs(text, header, records) if not paired and not decision else {}
     independent = bool(re.search(r"独立(?:样本|两组|组)|\b(?:independent|welch)\b", text, re.ASCII))
-    if paired and independent:
+    if (paired and independent) or (decision and not (paired or independent)):
         return {}
     group, unit, measures = _columns(text, header, paired)
     averaging = bool(
@@ -748,7 +764,7 @@ def _analyze(text: str, raw: bytes, delimiter: str) -> Facts:
             name: {k: x for k, x in values.items() if k in keys} for name, values in samples.items()
         }
         deltas = {k: x - samples[b][k] for k, x in samples[a].items()}
-        diff, _, _ = _summary(list(deltas.values()), text, True)
+        diff, _, _ = _summary(list(deltas.values()), text, True, decision)
         diff.update(_pair_changes(text, unit, deltas, samples[b]))
         if not (excluded or repeats or unmatched or omit) and len(header) == 3:
             result.update(_raw_pairs(text, unit, samples))
@@ -786,7 +802,7 @@ def _analyze(text: str, raw: bytes, delimiter: str) -> Facts:
             v1, v2 = va / na, vb / nb
             df = float((v1 + v2) ** 2 / (v1**2 / (na - 1) + v2**2 / (nb - 1)))
             contrast["df"] = _num(df)
-            _inference(contrast, text, ma - mb, (v1 + v2).sqrt(), df, True)
+            _inference(contrast, text, ma - mb, (v1 + v2).sqrt(), df, True, decision)
             if re.search(r"效应量|effect size|cohen", text):
                 pooled = ((va * (na - 1) + vb * (nb - 1)) / (na + nb - 2)).sqrt()
                 contrast["pooled_d"] = _num((ma - mb) / pooled)
@@ -818,12 +834,13 @@ def evidence(prompt: str, files: dict[str, bytes]) -> Facts:
     )
     if not (_MEASURE.search(text) or _PER_SUCCESS.search(text) or _ADJACENT.search(text)):
         return {}
-    if any(level != "95" for level in re.findall(r"([0-9.]+)\s*%", text)):
-        return {}
     try:
+        decision, text = bind_decision(text)
+        if any(level != "95" for level in re.findall(r"([0-9.]+)\s*%", text)):
+            return {}
         with localcontext() as ctx:
             ctx.prec = 96
-            facts = _analyze(text, raw, "\t" if suffix == "tsv" else ",")
+            facts = _analyze(text, raw, "\t" if suffix == "tsv" else ",", decision)
             return (
                 facts if len(json.dumps(facts, ensure_ascii=False, allow_nan=False)) <= 1800 else {}
             )

@@ -86,7 +86,7 @@ def pilot_contract() -> EvolutionContract:
                 changes: dict[str, str] | None = None) -> OracleControl:
         return OracleControl(id=key, case_id="quoted", output={"extract": {"value": rows}},
                              passes=passes, changes=changes or {})
-    return EvolutionContract(version="pilot-v1", initial=initial, cases=cases,
+    return EvolutionContract(version="pilot-v1", initial=initial, cases=cases, objective="offline_calls",
         editable_steps={"parse", "extract"}, max_rounds=12, max_stalled_rounds=6,
         controls=[control("correct", [first, second], passes=True), control("missing-row", [first]),
                   control("wrong-field", [first, empty]),

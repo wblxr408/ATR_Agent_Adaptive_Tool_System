@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ def submit(
     event = {
         "hook_event_name": "UserPromptSubmit",
         "session_id": "session",
-        "turn_id": "turn",
+        "turn_id": str(uuid.uuid4()),
         "cwd": str(root),
         "prompt": text,
     }
@@ -80,7 +81,6 @@ def test_ordinary_input_gets_cross_file_evidence_before_first_model_request(root
 
 def test_opt_in_observation_distinguishes_control_and_missing_hook(root):
     import tempfile
-    import uuid
 
     token = uuid.uuid4().hex
     with tempfile.TemporaryDirectory(prefix="atr-measure-") as t:

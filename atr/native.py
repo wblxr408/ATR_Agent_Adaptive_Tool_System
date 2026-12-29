@@ -9,6 +9,7 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -17,7 +18,8 @@ from urllib.parse import urlsplit
 from jsonschema import Draft202012Validator
 
 from atr.capability_contract import record
-from atr.control.authority import BehaviorRule, ResourceScope, TrustedCase
+from atr.control.authority import BehaviorRule, ResourceScope, TaskContext, TrustedCase
+from atr.devtools import DEV_OPERATIONS
 from atr.errors import ATRError
 from atr.model_config import ProviderConfig, load_config
 from atr.model_cooperation import Cooperation, Mode, deferred
@@ -93,6 +95,9 @@ class NativeSession:
         self.package = package
         self.client = client
         self.project_key = project_key
+        self._desk_context: ContextVar[tuple[TaskContext, str] | None] = ContextVar(
+            "atr_desk_context", default=None
+        )
         with admission_lock(self.home):
             self._initialize(package)
 
@@ -213,7 +218,7 @@ class NativeSession:
                 self.runtime._replay_dependencies(pinned)
                 self.package_cases = {canonical(case.inputs): case.rule for case in cases}
                 self.rules = {pinned.manifest.id: (pinned.manifest.version, cases[0].rule)}
-            self.context = self.runtime.control.issue_task(
+            self._process_context = self.runtime.control.issue_task(
                 max_calls=512, ttl_seconds=28800, max_creations=0
             )
             self.cooperation = Cooperation(self.runtime, self.context, models, self.search)
@@ -226,6 +231,25 @@ class NativeSession:
                 for task in setup_tasks:
                     self.runtime.control.revoke_task(task)
 
+    @property
+    def context(self) -> TaskContext:
+        desk = self._desk_context.get()
+        return desk[0] if desk else self._process_context
+
+    @property
+    def in_desk(self) -> bool:
+        return self._desk_context.get() is not None
+
+    @contextmanager
+    def desk_context(self, task: TaskContext, thread: str) -> Iterator[None]:
+        """Only the stdio host binds authenticated, request-local task state."""
+        self.runtime.control.authenticate(task)
+        token = self._desk_context.set((task, thread))
+        try:
+            yield
+        finally:
+            self._desk_context.reset(token)
+
     def __enter__(self) -> NativeSession:
         return self
 
@@ -236,7 +260,7 @@ class NativeSession:
         if not self.runtime.closed:
             self.cooperation.cancel.set()
             try:
-                self.runtime.control.revoke_task(self.context)
+                self.runtime.control.revoke_task(self._process_context)
             except ATRError as exc:
                 if exc.code != "task_expired":
                     raise
@@ -251,6 +275,21 @@ class NativeSession:
 
     def read_candidate(self, candidate_id: str) -> dict[str, Any]:
         return self.cooperation.candidate(candidate_id)
+
+    def _available(self, tool_id: str, version: str) -> Program:
+        """Check current authorization even on an idempotent read of an old result."""
+        self.runtime.kill_switch.assert_active(
+            root_task_id=self.context.root_task_id, release=f"{tool_id}@{version}"
+        )
+        if self.in_desk:
+            current = self.runtime.store.one("SELECT version FROM active WHERE id=?", (tool_id,))
+            if (not current or current["version"] != version
+                    or tool_id in (*DEV_OPERATIONS, "workflow")):
+                raise ATRError("native_not_approved", "Tool pin is no longer active")
+        self.runtime.lifecycle.ensure_executable(tool_id, version)
+        program, _ = self.runtime.registry.program(tool_id, version)
+        self.runtime._trusted_closure(program)
+        return program
 
     def search(
         self, query: str, *, inputs: dict[str, Any] | None = None,
@@ -267,7 +306,10 @@ class NativeSession:
         )
         result = []
         for match in matches:
-            program, _ = self.runtime.registry.program(match["id"], self.rules[match["id"]][0])
+            try:
+                program = self._available(match["id"], self.rules[match["id"]][0])
+            except ATRError:
+                continue
             result.append(
                 {
                     "tool_id": match["id"],
@@ -475,10 +517,7 @@ class NativeSession:
             if len(canonical(inputs).encode("utf-8")) > 131072:
                 raise ATRError("input_limit", "native inline input exceeds 128 KiB")
             bound_version, rule = self.rules[tool_id]
-            KillSwitch(self.runtime.store).assert_active(
-                root_task_id=self.context.root_task_id,
-                release=f"{tool_id}@{bound_version}",
-            )
+            self._available(tool_id, bound_version)
             if version is not None and version != bound_version:
                 raise ATRError("native_version_not_approved", "requested version is not pinned")
             if self.package_cases is not None:
@@ -520,6 +559,8 @@ class NativeSession:
                 self.runtime.store.emit("native_workflow_request", self.runtime.clock(),
                                         task=self.context.root_task_id, request=contract)
             result = self.runtime.execute(approved, context=self.context)
+            if result.status == "succeeded":
+                self._available(tool_id, bound_version)
             if self.package and result.run_id and self.client in ("codex", "claude"):
                 with self.runtime.store.transaction() as db:
                     db.execute("INSERT OR IGNORE INTO packaged_client_runs VALUES (?,?,?,?)",
@@ -589,12 +630,19 @@ class NativeSession:
     def read_workflow_output(self, ref: str, *, offset: int = 0, limit: int = 4096) -> dict[str, Any]:
         try:
             self.runtime.control.authenticate(self.context)
-            if not self.runtime.store.one(
-                """SELECT 1 FROM artifacts a JOIN runs r ON r.id=a.run_id
-                   WHERE a.ref=? AND a.name='compact-output' AND r.task=? AND r.tool_id=?""",
-                (ref, self.context.root_task_id, COMPACT_WORKFLOW),
-            ):
+            desk = self._desk_context.get()
+            prefix = desk[1] + ":" if desk else ""
+            owner = self.runtime.store.one(
+                """SELECT r.tool_id,r.version FROM artifacts a JOIN runs r ON r.id=a.run_id
+                   JOIN operation_authority op ON op.id=r.operation AND op.task=r.task
+                   WHERE a.ref=? AND r.task=? AND op.revoked=0 AND
+                     (a.name='compact-output' AND r.tool_id=? OR a.name='desk-output' AND ?)
+                   AND substr(op.business_key,1,?)=?""",
+                (ref, self.context.root_task_id, COMPACT_WORKFLOW, int(bool(desk)), len(prefix), prefix),
+            )
+            if not owner or self.rules.get(owner["tool_id"], ("",))[0] != owner["version"]:
                 raise ATRError("permission_denied", "output must belong to this workflow task")
+            self._available(owner["tool_id"], owner["version"])
             return {"status": "succeeded", **self.runtime.read(
                 "run_output", context=self.context, ref=ref, offset=offset, limit=limit,
                 complete_utf8=True,
@@ -611,7 +659,8 @@ def register(home: Path, entry: dict[str, Any]) -> None:
 
 def _register(home: Path, entry: dict[str, Any]) -> None:
     program = Program.model_validate(entry["program"])
-    if program.manifest.id.startswith("native.") or program.manifest.scope != "global":
+    if (program.manifest.id.startswith("native.") or program.manifest.scope != "global"
+            or program.manifest.id in (*DEV_OPERATIONS, "workflow")):
         raise ATRError("native_policy", "custom tools need a non-native ID and global scope")
     try:
         validate_namespace(program.manifest.id, "operator")

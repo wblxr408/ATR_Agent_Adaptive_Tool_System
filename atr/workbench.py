@@ -12,16 +12,37 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from atr import adaptive
+from atr.inference_contract import Decision
 from atr.prompt_hook import _EXCLUDE, _named_files, _unsafe
 
 
-def _panel(args: argparse.Namespace, files: dict[str, bytes]) -> dict[str, Any]:
+def _panel(args: argparse.Namespace, files: dict[str, bytes], decision: Decision) -> dict[str, Any]:
     from atr.paired_inference import panel
 
     if not args.file.lower().endswith((".tsv", ".csv")):
         return {}
     delimiter = "\t" if args.file.lower().endswith(".tsv") else ","
-    return panel(next(iter(files.values())), delimiter, args.base, args.new, args.mode, args.metric)
+    raw = next(iter(files.values()))
+    result = panel(
+        next(iter(files.values())),
+        delimiter,
+        args.base,
+        args.new,
+        args.mode,
+        args.metric,
+        decision=decision,
+    )
+    if result and hasattr(args, "_receipt"):
+        from atr.panel_review import validate
+
+        arms = [args.base, args.new]
+        checked = validate(raw, delimiter, arms, args.metric, args.mode, result, decision)
+        if checked is False:
+            return {}
+        if checked is True:
+            args._verified = (args.file, raw, arms, args.metric)
+    return result
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
@@ -39,6 +60,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     data = _named_files(root, [x.replace("\\", "/") for x in files])
     if not data:
         return {}
+    if not adaptive.workbench_start(args, data):
+        print("ATR selected direct analysis for this operation.", file=sys.stderr)
+        return {}
     if args.kind == "sql":
         if args.check:
             from atr.sql_preview import preview
@@ -47,18 +71,32 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         from atr.query_evidence import evidence
 
         return evidence("SQL " + args.q, data)
+    decision = Decision()
+    alpha = getattr(args, "alpha", None)
+    strict = getattr(args, "strict", False)
+    if alpha or strict:
+        if args.mode not in ("exact", "holm", "maxT", "loo") or (alpha and len(alpha) != 1):
+            return {}
+        decision = Decision.parse(alpha[0] if alpha else "0.05", strict)
     if args.kind == "cost":
         from atr.paired_costs import compare_costs
 
-        return compare_costs(next(iter(data.values())), args.base, args.new, args.mode)
+        return compare_costs(
+            next(iter(data.values())), args.base, args.new, args.mode, decision=decision
+        )
     if args.kind == "delivery":
         from atr.delivery_study import analyze
 
         table = analyze(
-            next(iter(data.values())), args.base, args.challengers, args.stage, args.mode
+            next(iter(data.values())),
+            args.base,
+            args.challengers,
+            args.stage,
+            args.mode,
+            decision=decision,
         )
         return {"table": table} if table else {}
-    return _panel(args, data)
+    return _panel(args, data, decision)
 
 
 def main() -> int:
@@ -119,14 +157,26 @@ def main() -> int:
     study.add_argument("mode", choices=["costs", "holm"])
     study.add_argument("challengers", nargs="+")
     study.add_argument("-o", help="Create a new CSV only when requested")
+    for calculation in (panel, cost, study):
+        calculation.allow_abbrev = False
+        calculation.add_argument(
+            "--alpha", action="append", help="Decision cutoff for inferential modes (default 0.05)"
+        )
+        calculation.add_argument(
+            "--strict", action="store_true", help="Use p < alpha instead of p <= alpha"
+        )
     args = parser.parse_args()
     try:
         if args.kind == "split" and os.getenv("ATR_NATIVE_MODE") != "off":
             from atr.apportion import statement
 
+            if not adaptive.workbench_start(args, {}):
+                print("ATR selected direct analysis.", file=sys.stderr)
+                return 2
             print(
                 statement(args.source, args.group, args.part, args.weight, args.index, args.output)
             )
+            adaptive.workbench_end(args, True)
             return 0
         result = run(args)
         payload = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
@@ -170,8 +220,10 @@ def main() -> int:
                     for k, r in result.items()
                 }
         print(json.dumps(result, allow_nan=False, separators=(",", ":")))
+        adaptive.workbench_end(args, True)
         return 0
     except (OSError, ValueError, ArithmeticError, RecursionError):
+        adaptive.workbench_end(args, False)
         print(
             "No safe result. Check fields, pairing, scope and destination. Use normal local analysis.",
             file=sys.stderr,

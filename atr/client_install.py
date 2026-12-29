@@ -200,6 +200,7 @@ def _codex_hook(hooks: Json, home: Path) -> Json:
         if re.search(r"(?:^|\s)-m\s+atr\.hook(?:\s|$)", entry.get("command", ""))
         and not re.search(r"\s--client(?:\s+|=)claude(?:\s|$)", entry["command"])
     ]
+    previous_command = current[0]["command"] if len(current) == 1 else None
     # Keep the position, timeout and disabled state of a matching reviewed definition.
     if not current:
         groups.append({"hooks": [{"type": "command", "command": command, "timeout": 3}]})
@@ -222,6 +223,26 @@ def _codex_hook(hooks: Json, home: Path) -> Json:
         ):
             raise ValueError("cannot replace a customized ATR submit hook")
         existing["command"] = command
+    # Additional events are optional until the operator reviews them in Codex.
+    # Never synthesize a trust record or replace a customized/disabled handler.
+    for name in ("PostModelRequest", "Stop", "Interrupt", "SubagentStart"):
+        handlers = hooks["hooks"].setdefault(name, [])
+        existing_handlers = [
+            h
+            for group in handlers
+            for h in group.get("hooks", [])
+            if re.search(r"(?:^|\s)-m\s+atr\.hook(?:\s|$)", h.get("command", ""))
+        ]
+        if not existing_handlers:
+            handlers.append({"hooks": [{"type": "command", "command": command, "timeout": 3}]})
+        elif (
+            len(existing_handlers) != 1
+            or existing_handlers[0].get("type") != "command"
+            or existing_handlers[0].get("command") not in (command, previous_command)
+        ):
+            raise ValueError("cannot replace a customized ATR lifecycle hook")
+        else:
+            existing_handlers[0]["command"] = command
     return hooks
 
 
@@ -248,9 +269,7 @@ def install_clients(home: Path, codex: Path, claude: Path, claude_config: Path) 
     original = config.read_text(encoding="utf-8-sig") if config.exists() else ""
     value = _merge_codex(original, _server(home, "codex"))
     # Parse everything before making changes; malformed input cannot cause a partial config write.
-    codex_hooks = _usage_hooks(
-        _codex_hook(_read(codex / "hooks.json"), home), home, "codex"
-    )
+    codex_hooks = _usage_hooks(_codex_hook(_read(codex / "hooks.json"), home), home, "codex")
     claude_hooks = _usage_hooks(
         _hook(_read(claude / "settings.json"), command + " --client claude"), home, "claude"
     )
@@ -275,10 +294,14 @@ def stage_release(evolution: Evolution, envelope: Json) -> Json:
     key = (context.root_task_id, payload["staging_ref"])
     with runtime.activity(), runtime.store.transaction() as db:
         runtime.control.authenticate(context)
-        saved = db.execute("SELECT request,result FROM staged_releases WHERE task=? AND staging=?", key).fetchone()
+        saved = db.execute(
+            "SELECT request,result FROM staged_releases WHERE task=? AND staging=?", key
+        ).fetchone()
         if saved:
             if saved["request"] != canonical(envelope):
-                raise ATRError("staging_conflict", "staging identity is already bound to another release")
+                raise ATRError(
+                    "staging_conflict", "staging identity is already bound to another release"
+                )
             return validate(9, "result", json.loads(saved["result"]))
         bundle = uuid4().hex
         audit = f"package/{bundle}"
@@ -287,8 +310,12 @@ def stage_release(evolution: Evolution, envelope: Json) -> Json:
         try:
             runtime.control.authorize_tool(context, release["tool_id"], "review")
             approved = evolution.transition_receipt(payload["approval_ref"])
-            if (approved["audit_ref"] != payload["approval_ref"] or approved["status"] != "applied"
-                    or approved["current"] != release or payload["capability_matrix_ref"] != RELEASE_MATRIX):
+            if (
+                approved["audit_ref"] != payload["approval_ref"]
+                or approved["status"] != "applied"
+                or approved["current"] != release
+                or payload["capability_matrix_ref"] != RELEASE_MATRIX
+            ):
                 raise ATRError("staging_approval", "package needs a matching applied host approval")
             program, current = runtime.registry.program(release["tool_id"], release["version"])
             if not current["reviewed"] or current["state"] not in ("temporary", "persistent"):
@@ -303,16 +330,22 @@ def stage_release(evolution: Evolution, envelope: Json) -> Json:
             parent = runtime.home / "staged-releases"
             parent.mkdir(exist_ok=True)
             if parent.resolve() != parent:
-                raise ATRError("staging_path", "staging directory must stay under the host control directory")
+                raise ATRError(
+                    "staging_path", "staging directory must stay under the host control directory"
+                )
             with tempfile.TemporaryDirectory(prefix="stage-", dir=parent) as work:
                 temp = Path(work) / "bundle"
                 for client in ("codex", "claude"):
                     entry = temp / client
                     entry.mkdir(parents=True)
                     manifest = {
-                        "client": client, "release": release, "approval_ref": approved["audit_ref"],
-                        "entrypoints": ["atr_run"], "capability_matrix_ref": RELEASE_MATRIX,
-                        "permission": "pure_inline", "package": audit,
+                        "client": client,
+                        "release": release,
+                        "approval_ref": approved["audit_ref"],
+                        "entrypoints": ["atr_run"],
+                        "capability_matrix_ref": RELEASE_MATRIX,
+                        "permission": "pure_inline",
+                        "package": audit,
                     }
                     launcher = _server("@ATR_HOME@", client, audit)
                     launcher["command"] = "@ATR_PYTHON@"
@@ -321,19 +354,32 @@ def stage_release(evolution: Evolution, envelope: Json) -> Json:
                         f'Call `atr_run` with tool_id="{release["tool_id"]}", version="{release["version"]}", '
                         "inline inputs, and a stable business_key. Reuse that key when retrying.\n"
                     )
-                    (entry / "manifest.json").write_text(canonical(manifest) + "\n", encoding="utf-8")
+                    (entry / "manifest.json").write_text(
+                        canonical(manifest) + "\n", encoding="utf-8"
+                    )
                     (entry / "mcp.json").write_text(canonical(launcher) + "\n", encoding="utf-8")
                     (entry / "SKILL.md").write_text(skill, encoding="utf-8")
                     packages[client] = f"{audit}/{client}"
                 temp.rename(parent / bundle)
             status = "staged"
-        result = record(9, "result", {
-            "status": status, "release": release, "packages": packages,
-            "leakage_review_ref": "host/fixed-data-only-fragments/v1" if status == "staged" else None,
-            "installed": False, "audit_ref": audit,
-        })
-        db.execute("INSERT INTO staged_releases VALUES (?,?,?,?,?)",
-                   (*key, audit, canonical(envelope), canonical(result)))
+        result = record(
+            9,
+            "result",
+            {
+                "status": status,
+                "release": release,
+                "packages": packages,
+                "leakage_review_ref": "host/fixed-data-only-fragments/v1"
+                if status == "staged"
+                else None,
+                "installed": False,
+                "audit_ref": audit,
+            },
+        )
+        db.execute(
+            "INSERT INTO staged_releases VALUES (?,?,?,?,?)",
+            (*key, audit, canonical(envelope), canonical(result)),
+        )
     return result
 
 
@@ -347,10 +393,14 @@ def staged_release(runtime: Runtime, audit: str) -> Json:
     return result
 
 
-def preview_staged_configs(runtime: Runtime, audit: str, codex: str, claude: Json) -> tuple[str, Json]:
+def preview_staged_configs(
+    runtime: Runtime, audit: str, codex: str, claude: Json
+) -> tuple[str, Json]:
     staged_release(runtime, audit)
     if runtime.store.one("SELECT 1 FROM rollout_revoked_packages WHERE package=?", (audit,)):
-        raise ATRError("package_revoked", "the host revoked this package after a protected regression")
+        raise ATRError(
+            "package_revoked", "the host revoked this package after a protected regression"
+        )
     copied = copy.deepcopy(claude)
     copied.setdefault("mcpServers", {})["atr"] = _server(runtime.home, "claude", audit)
     return _merge_codex(codex, _server(runtime.home, "codex", audit)), copied
@@ -375,11 +425,20 @@ def main() -> int:
     sub.add_parser("enable-desktop", help="Add local, scoped ATR workflows to Codex AGENTS.md")
     sub.add_parser("disable-desktop", help="Remove just the desktop workflow instructions")
     sub.add_parser("init")
+    sub.add_parser(
+        "adaptive-status",
+        help="Show local routing and feedback counts without messages or file names",
+    )
     approve = sub.add_parser(
         "register", help="Trust operator-reviewed pure Python code, cases and call rule"
     )
     approve.add_argument("entry", type=Path)
     args = parser.parse_args()
+    if args.command == "adaptive-status":
+        from atr.adaptive import status
+
+        print(json.dumps(status(args.home.resolve()), ensure_ascii=False))
+        return 0
     if args.command in {"enable-desktop", "disable-desktop"}:
         from atr.desktop_workflows import configure
 

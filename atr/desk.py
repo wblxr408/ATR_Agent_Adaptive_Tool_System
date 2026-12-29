@@ -235,7 +235,15 @@ class Desk:
         }
 
     def ask(self, prompt: str, *, business_key: str) -> Record:
-        route = self.route(prompt)
+        return self._execute_route(self.route(prompt), business_key=business_key)
+
+    def _execute_route(self, route: Record, *, business_key: str) -> Record:
+        """Execute one host-resolved plan with any newly matched outcome history."""
+        from atr.local_routing import _has_benefit
+
+        if self.history is not None and not _has_benefit(self.history):
+            return dict(status="deferred", decision="DIRECT",
+                        reason="no measured advantage at equal quality", model_calls=0)
         decision = route["decision"]
         if decision not in ("LOCAL", "COMPOSE"):
             return {

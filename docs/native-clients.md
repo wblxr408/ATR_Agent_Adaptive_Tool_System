@@ -13,7 +13,7 @@ uv run --extra integration atr-native install-clients
 
 ## 实际使用
 
-日常对话见[原生 Codex 自动接入](native-codex.md)。只更新 Codex 可运行一次 `atr-native install-codex`，写入 Codex 的 MCP 与提交前 hook，保留匹配的旧定义，不写 Claude 或信任记录。日常直接向 Codex 提需求。hook 可在提交前对用户指定的工作区输入做有界预计算，MCP 本身没有全局工作区文件授权。
+日常对话见[原生 Codex 自动接入](native-codex.md)。只更新 Codex 可运行一次 `atr-native install-codex`，写入 Codex 的 MCP、提交前 hook 和四项[反馈事件](native-adaptive-loop.md)，保留匹配的旧定义，不写 Claude 或信任记录。日常直接向 Codex 提需求。hook 可在提交前对用户指定的工作区输入做有界预计算，MCP 本身没有全局工作区文件授权。
 
 Codex 安装器默认只展示 `atr_execute`、`atr_inspect` 和 `atr_discover`。内联去重示例为 `atr_execute(operation="native.text", inputs={"operation":"unique_lines","text":"乙\n甲\n乙"}, business_key="lines-1")`。另有显式授权的 [ATR Desk](atr-desk.md) 工作流入口。
 
@@ -72,7 +72,7 @@ uv run --locked --extra integration python -m atr.model_config configure --provi
 
 ## 撤下接入
 
-在各客户端 MCP 配置中删除 atr 项，在 UserPromptSubmit 中只删除 command 包含 `-m atr.hook --home` 的 handler。保留其他 handler；需完整回退时使用安装器保存的对应备份。停止客户端 ATR 服务后才处理控制目录；无需停止 Docker 或其他 MCP 服务。
+在各客户端 MCP 配置中删除 atr 项。在 UserPromptSubmit 及 Codex 的 PostModelRequest、Stop、Interrupt、SubagentStart 中只移除本安装对应的 `-m atr.hook --home` 命令，保留其他 handler。若曾启用用户级桌面规则，用原解释器运行 `atr-native disable-desktop`。完整回退可参考安装器保留的对应备份，保留之后的其他用户修改。停止客户端 ATR 服务后才处理控制目录，无需停止 Docker 或其他 MCP 服务。
 
 ## 本次交付证据
 

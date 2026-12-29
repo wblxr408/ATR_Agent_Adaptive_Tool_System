@@ -9,7 +9,10 @@ import math
 import re
 import unicodedata
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any
+
+from atr.inference_contract import DEFAULT_DECISION, Decision, bind_decision
 
 Facts = dict[str, Any]
 Pairs = list[tuple[int, int]]
@@ -86,7 +89,11 @@ _UNSUPPORTED = re.compile(
     r"单侧|单尾|置信区间|独立换号|独立翻转|分步|加权|均值|中位数|自助法|归一化|"
     r"不要|不许|别读|禁止|不得|无需|先不|不返回|不展示|改成|改为|"
     r"filter|one[- ]sided|weighted|wilcoxon|bootstrap|median|outlier|ignore|do not|don't|"
-    r"holm|bonferroni|fdr|step[- ]down",
+    r"holm|bonferroni|fdr|step[- ]down|welch|(?:^|\W)t[- ]test|(?<![a-z])t\s*检验|"
+    r"原始\s*p\s*(?:值\s*)?(?:[<≤]|小于|不大于)|raw[-_ ]?p\s*[<≤]|"
+    r"平局不计|不计(?:入)?平局|不含平局|独立置换|随机抽样|蒙特卡洛|"
+    r"独立样本|按(?:每次)?重复(?:换号|翻转)|monte[- ]carlo|exclude ties|independent flips|"
+    r"(?<!不)额外加一|\+\s*1\s*校正|两阶段|分批校正|分组校正",
     re.I,
 )
 _OMIT = re.compile(
@@ -267,7 +274,7 @@ def _table(
     return ids, order, pairs, scales
 
 
-def _flip(data: dict[str, Pairs]) -> dict[str, Facts]:
+def _flip(data: dict[str, Pairs], decision: Decision) -> dict[str, Facts]:
     """Enumerate half the symmetric sign space. Use squared integers to include ties."""
     diffs = [[a - b for a, b in series] for series in data.values()]
     size = 2 ** (len(diffs[0]) - 1)
@@ -302,7 +309,7 @@ def _flip(data: dict[str, Pairs]) -> dict[str, Facts]:
             statistic=observed[j] / math.sqrt(norm[j]),
             raw_p=single[j] / size,
             adjusted_p=adjusted[j] / size,
-            significant=adjusted[j] * 20 <= size,
+            significant=decision.accepts(Fraction(adjusted[j], size)),
         )
         for j, key in enumerate(data)
     }
@@ -313,14 +320,14 @@ def _saving(rows: Pairs) -> float:
     return (before - sum(b for a, b in rows)) / before
 
 
-def _omit(ids: list[str], pairs: dict[str, Pairs]) -> Facts:
+def _omit(ids: list[str], pairs: dict[str, Pairs], decision: Decision) -> Facts:
     if len(ids) < 3 or len(ids) * 2 ** (len(ids) - 2) * len(pairs) > 300_000:
         raise ValueError("omission budget")
     result = {}
     estimates: dict[str, dict[str, list[float]]] = {k: {} for k in pairs}
     for i, name in enumerate(ids):
         subset = {key: rows[:i] + rows[i + 1 :] for key, rows in pairs.items()}
-        scores = _flip(subset)
+        scores = _flip(subset, decision)
         for key, rows in subset.items():
             estimates[key][name] = [_saving(rows), scores[key]["adjusted_p"]]
     for key, drops in estimates.items():
@@ -330,7 +337,8 @@ def _omit(ids: list[str], pairs: dict[str, Pairs]) -> Facts:
             min_saving=min(delta),
             max_saving=max(delta),
             always_positive=min(delta) > 0,
-            always_significant=max(p) <= 0.05,
+            # Exhaustive sign-flip probabilities have a power-of-two denominator.
+            always_significant=decision.accepts(max(p)),
         )
     return result
 
@@ -340,6 +348,10 @@ def _report(prompt: str, files: dict[str, bytes]) -> Facts:
         return {}
     text = unicodedata.normalize("NFKC", prompt)
     if _UNSUPPORTED.search(text) or _SENSITIVE.search(text):
+        return {}
+    threshold, text = bind_decision(text)
+    if re.search(r"(?:[0-9]+\.[0-9]+|\.[0-9]+|[0-9]+\s*%)", text):
+        # An unbound number can specify a second cutoff, a filter or a different design.
         return {}
     if not re.search(
         r"性能|软件|跑分|耗时|时延|非缓存|benchmark|software|latency|timing", text, re.I
@@ -359,6 +371,8 @@ def _report(prompt: str, files: dict[str, bytes]) -> Facts:
         return {}
     omit = bool(_OMIT.search(text))
     inference = bool(_FLIP.search(text))
+    if threshold and not inference:
+        return {}
     if (
         re.search(r"校正|翻转|显著|换号|maxT|adjusted|significant", text, re.I) or omit
     ) and not inference:
@@ -391,16 +405,27 @@ def _report(prompt: str, files: dict[str, bytes]) -> Facts:
     ids, order, pairs, scales = _table(
         text, files[name], "\t" if name.lower().endswith(".tsv") else ","
     )
-    return _analyze(ids, order, pairs, scales, inference, omit, expose)
+    return _analyze(
+        ids, order, pairs, scales, inference, omit, expose, threshold or DEFAULT_DECISION
+    )
 
 
-def panel(raw: bytes, delimiter: str, base: str, new: str, mode: str, fields: list[str]) -> Facts:
+def panel(
+    raw: bytes,
+    delimiter: str,
+    base: str,
+    new: str,
+    mode: str,
+    fields: list[str],
+    *,
+    decision: Decision = DEFAULT_DECISION,
+) -> Facts:
     """Direct, typed interface. No personal data or previous prompts are inferred."""
     if mode not in ("sum", "maxT", "loo") or delimiter not in (",", "\t"):
         return {}
     try:
         parsed = _table("", raw, delimiter, specification=(base, new, fields))
-        return dict(_analyze(*parsed, mode != "sum", mode == "loo", True)["output"])
+        return dict(_analyze(*parsed, mode != "sum", mode == "loo", True, decision)["output"])
     except (ValueError, KeyError, ArithmeticError, csv.Error, StopIteration):
         return {}
 
@@ -413,11 +438,12 @@ def _analyze(
     inference: bool,
     omit: bool,
     expose: bool,
+    decision: Decision,
 ) -> Facts:
     analysis: Facts
     if inference:
-        analysis = _omit(ids, pairs) if omit else _flip(pairs)
-        method = "paired exact two-sided sign flips, single-step maxT (0.05), assuming joint sign symmetry"
+        analysis = _omit(ids, pairs, decision) if omit else _flip(pairs, decision)
+        method = "paired exact two-sided sign flips, single-step maxT, assuming joint sign symmetry"
         if omit:
             method += "; each unit omitted afresh"
     else:
@@ -431,16 +457,21 @@ def _analyze(
                 ]
                 for a, b in series
             ]
-            stats: Facts = {
-                order[0]: sum(v[0] for v in values),
-                order[1]: sum(v[1] for v in values),
-                "saving": _saving(series),
-            }
+            stats: Facts = {"saving": _saving(series)}
+            # Aggregate exact scaled measurements before final JSON conversion.
+            for i, arm in enumerate(order):
+                amount = sum(pair[i] for pair in series)
+                stats[arm] = amount // scale if amount % scale == 0 else amount / scale
             if expose:
                 stats["tasks"] = dict(zip(ids, values, strict=True))
             analysis[key] = stats
         method = "sum repeats, first minus second, relative to first"
-    return dict(method=method, arms=list(order), clusters=len(ids), output=analysis)
+    report = dict(method=method, arms=list(order), clusters=len(ids), output=analysis)
+    if inference:
+        report["decision"] = dict(
+            **decision.record(), basis="adjusted_p", unit="task", repeats="sum", ties="include"
+        )
+    return report
 
 
 def evidence(prompt: str, files: dict[str, bytes]) -> Facts:

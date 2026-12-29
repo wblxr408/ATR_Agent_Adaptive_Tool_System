@@ -8,6 +8,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from atr.delivery_metrics import (
+    diagnostics_pass,
+    diagnostics_valid,
+    effective_cost,
+    noncached,
+    savings,
+)
+
 Row = dict[str, Any]
 
 
@@ -23,15 +31,22 @@ def summarize(rows: list[Row], candidate: str = "auto") -> Row:
         pair = cases.setdefault(key, {})
         if arm in pair:
             gaps.append(f"{key}/{arm}:duplicate")
-        pair[arm] = row
+        if not diagnostics_valid(row) or type(row.get("passed")) is not bool:
+            gaps.append(f"{key}/{arm}:grade")
+        pair[arm] = dict(row, passed=row.get("passed") is True and diagnostics_pass(row))
     result: Row = {"lost": [], "gained": [], "gaps": gaps, "pairs": len(cases)}
     for key, pair in cases.items():
         if len(pair) != 2 or pair[candidate].get("controls") != pair["native"].get("controls"):
             gaps.append(key)
+        elif not all(diagnostics_valid(side) for side in pair.values()) or (
+            pair["native"].get("diagnostics", {}).keys()
+            != pair[candidate].get("diagnostics", {}).keys()
+        ):
+            gaps.append(f"{key}:diagnostics")
         elif pair["native"]["passed"] != pair[candidate]["passed"]:
             result["lost" if pair["native"]["passed"] else "gained"].append(key)
     for arm in ("native", candidate):
-        full = cache = out = passed = unexpected = 0
+        full = cache = out = passed = unexpected = net = 0
         times = []
         missing = False
         for key, pair in cases.items():
@@ -43,13 +58,9 @@ def summarize(rows: list[Row], candidate: str = "auto") -> Row:
             times.append(obs["elapsed_ms"])
             passed += int(obs["passed"] is True)
             unexpected += obs.get("unexpected", 0)
-            if (
-                not all(
-                    type(u.get(k)) is int and u[k] >= 0
-                    for k in ("input_tokens", "cached_input_tokens", "output_tokens")
-                )
-                or u["input_tokens"] < u["cached_input_tokens"]
-            ):
+            try:
+                net += noncached(u)
+            except ValueError:
                 gaps.append(f"{key}/{arm}:usage")
                 missing = True
                 continue
@@ -64,11 +75,13 @@ def summarize(rows: list[Row], candidate: str = "auto") -> Row:
             "uncached_input": full - cache,
             "output": out,
             "p95_ms": sorted(times)[math.ceil(0.95 * len(times)) - 1] if times else None,
-            "tokens_per_pass": (full + out) / passed if passed and not missing else None,
+            "uncached_total": net if not missing else None,
+            "tokens_per_pass": effective_cost(None if missing else net, passed),
+            "gross_tokens_per_pass": effective_cost(None if missing else full + out, passed),
         }
-    before, after = (result[arm]["tokens_per_pass"] for arm in ("native", candidate))
-    saving = 1 - after / before if before and after is not None and not gaps else None
-    result["saving"] = saving
+    for key, metric in (("saving", "tokens_per_pass"), ("gross_saving", "gross_tokens_per_pass")):
+        result[key] = None if gaps else savings(result["native"][metric], result[candidate][metric])
+    saving = result["saving"]
     result["verdict"] = (
         "incomplete"
         if gaps or saving is None

@@ -8,11 +8,16 @@ import json
 import re
 import sqlite3
 import sys
+from collections import defaultdict
 from contextlib import closing
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
+
+from atr.delivery_metrics import noncached
+from atr.usage_attribution import count_workbench, is_atr_mcp
 
 FIELDS = (
     "input_tokens",
@@ -21,20 +26,17 @@ FIELDS = (
     "output_tokens",
     "reasoning_output_tokens",
 )
-ATR_NAMES = {
-    "atr_skills",
-    "mcp__atr__atr_skills",
-    "mcp__atr.atr_skills",
-    "mcp__atr__atr_run",
-    "mcp__atr__atr_search",
-    "atr_run",
-    "atr_search",
-    "mcp__atr.atr_run",
-    "mcp__atr.atr_search",
-    "mcp__atr__atr_assist",
-    "atr_assist",
-    "mcp__atr.atr_assist",
-}
+
+
+def _opaque(value: Any) -> str | None:
+    if not isinstance(value, str) or not 1 <= len(value) <= 256:
+        return None
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def _turn_key(session: str | None, turn_id: Any) -> str | None:
+    turn = _opaque(turn_id)
+    return _opaque(session + turn) if session and turn else None
 
 
 def _config(home: Path) -> dict[str, Any]:
@@ -72,6 +74,12 @@ def _db(home: Path) -> sqlite3.Connection:
       PRIMARY KEY(source,item));
     CREATE TABLE IF NOT EXISTS cursors (
       source TEXT PRIMARY KEY, offset INTEGER, state TEXT, atr_seen INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS sample_turns (
+      source TEXT, item TEXT, turn_key TEXT, PRIMARY KEY(source,item));
+    CREATE TABLE IF NOT EXISTS probe_turns (
+      source TEXT, turn_key TEXT, closed INTEGER DEFAULT 0, atr_seen INTEGER DEFAULT 0,
+      PRIMARY KEY(source,turn_key));
+    CREATE TABLE IF NOT EXISTS hook_turns (turn_key TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS probe_events (
       id TEXT PRIMARY KEY, timestamp TEXT, client TEXT, kind TEXT,
       tool TEXT, status TEXT, run_id TEXT, duration_ms REAL,
@@ -149,6 +157,10 @@ def record(
             else 0
         )
         with closing(_db(home)) as db, db:
+            if client == "codex" and kind == "hook" and metrics.get("matched") is True:
+                key = _turn_key(_opaque(metrics.get("session_id")), metrics.get("turn_id"))
+                if key:
+                    db.execute("INSERT OR IGNORE INTO hook_turns VALUES (?)", (key,))
             db.execute(
                 "INSERT INTO probe_events VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
@@ -182,6 +194,52 @@ def _model(value: Any) -> str:
     )
 
 
+def _valid_bill(value: Any) -> bool:
+    try:
+        noncached(value)
+        return True
+    except ValueError:
+        return False
+
+
+def _observe_turn(
+    db: sqlite3.Connection, state: dict[str, Any], source: str, outer: str, payload: dict[str, Any]
+) -> None:
+    """Link events in protocol order, including actions logged after the last token count."""
+    kind = payload.get("type")
+    session = state.get("session", source)
+    key = _turn_key(session, payload.get("turn_id"))
+    if outer == "event_msg" and kind in ("task_started", "turn_started"):
+        state["turn"] = key
+    elif outer == "turn_context":
+        state["model"] = _model(payload.get("model"))
+        if key:
+            state["turn"] = key
+    active = state.get("turn")
+    if not active or (key and key != active):
+        return
+    closed = outer == "event_msg" and kind in ("task_complete", "turn_completed")
+    seen = outer == "response_item" and kind == "function_call" and is_atr_mcp(payload)
+    if outer == "event_msg" and kind == "item_completed":
+        item = payload.get("item")
+        if isinstance(item, dict):
+            if item.get("type") in ("McpToolCall", "MCPToolCall"):
+                seen = is_atr_mcp(item)
+            elif item.get("type") == "CommandExecution":
+                counts = dict(workbench_calls=0, workbench_failures=0, workbench_unknown=0)
+                count_workbench(counts, item, False)
+                seen = counts["workbench_calls"] > 0
+    if seen or closed:
+        db.execute(
+            """INSERT INTO probe_turns VALUES (?,?,?,?)
+            ON CONFLICT(source,turn_key) DO UPDATE SET
+            closed=MAX(closed,excluded.closed), atr_seen=MAX(atr_seen,excluded.atr_seen)""",
+            (source, active, int(closed), int(seen)),
+        )
+    if closed or (outer == "event_msg" and kind in ("task_aborted", "turn_aborted")):
+        state.pop("turn", None)
+
+
 def ingest_file(
     home: Path,
     client: str,
@@ -212,10 +270,11 @@ def ingest_file(
             else {"model": "unknown", "previous": None, "epoch": 0}
         )
         offset = cursor["offset"] if cursor else 0
-        atr_seen = cursor["atr_seen"] if cursor else 0
+        # Freeze legacy cursor attribution. Never relabel older windows on a later invocation.
+        atr_seen = cursor["atr_seen"] if cursor else None
         if resolved.stat().st_size < offset:
-            offset, state["previous"] = 0, None
-            state["epoch"] += 1
+            offset = 0
+            state = {"model": "unknown", "previous": None, "epoch": state["epoch"] + 1}
         stream.seek(offset)
         begin, processed, malformed = offset, 0, 0
         while stream.tell() - begin < budget:
@@ -241,22 +300,48 @@ def ingest_file(
                 row = json.loads(line)
                 if not isinstance(row, dict):
                     raise ValueError("nonobject")
+                payload = row.get("payload") or {}
+                if not isinstance(payload, dict):
+                    continue
+                if client == "codex" and row.get("type") == "session_meta":
+                    session = _opaque(payload.get("id"))
+                    if session and "session" not in state:
+                        state["session"] = session
+                        origin = payload.get("source")
+                        if isinstance(origin, dict) and isinstance(origin.get("subagent"), dict):
+                            spawn = origin["subagent"].get("thread_spawn")
+                            if isinstance(spawn, dict) and spawn.get("parent_thread_id"):
+                                state["inherited"] = True
+                    continue
+                if state.get("inherited"):
+                    relation = payload.get("turn_attribution")
+                    if not (
+                        row.get("type") == "event_msg"
+                        and payload.get("type") in ("task_started", "turn_started")
+                        and isinstance(relation, dict)
+                        and relation.get("parent_turn_id")
+                        and (
+                            not payload.get("thread_id")
+                            or _opaque(payload["thread_id"]) == state["session"]
+                        )
+                    ):
+                        continue
+                    state.pop("inherited")
                 stamp = datetime.fromisoformat(str(row.get("timestamp", "")).replace("Z", "+00:00"))
                 if stamp.tzinfo is None:
                     raise ValueError("missing timezone")
                 timestamp = stamp.astimezone(UTC).isoformat()
-                payload = row.get("payload") or {}
-                if not isinstance(payload, dict):
-                    continue
-                if client == "codex" and row.get("type") == "turn_context":
-                    state["model"] = _model(payload.get("model"))
-                if (
-                    row.get("type") == "response_item"
-                    and payload.get("type") == "function_call"
-                    and payload.get("name") in ATR_NAMES
-                ):
-                    atr_seen = 1
+                if client == "codex":
+                    if (
+                        "session" in state
+                        and payload.get("thread_id")
+                        and (_opaque(payload["thread_id"]) != state["session"])
+                    ):
+                        continue
+                    if low <= stamp < high:
+                        _observe_turn(db, state, source, row.get("type", ""), payload)
                 sample: dict[str, int] | None = None
+                known = True
                 item, model = str(position), state["model"]
                 if client == "codex" and payload.get("type") == "token_count":
                     info = payload.get("info") or {}
@@ -272,6 +357,7 @@ def ingest_file(
                     )
                     if reset:
                         last = info.get("last_token_usage")
+                        known = _valid_bill(last if isinstance(last, dict) else total)
                         sample = (
                             {key: _number(last.get(key)) for key in FIELDS}
                             if isinstance(last, dict)
@@ -280,8 +366,11 @@ def ingest_file(
                         if previous is None and sample != current:
                             state["unattributed_prefix"] = True
                     else:
+                        known = state.get("valid_previous", False) and _valid_bill(total)
+                        known = known and all(current[k] >= previous[k] for k in FIELDS)
                         sample = {key: max(0, current[key] - previous[key]) for key in FIELDS}
                     state["previous"] = current
+                    state["valid_previous"] = _valid_bill(total)
                     if not any(sample.values()):
                         continue
                 elif client == "claude" and row.get("type") == "assistant":
@@ -310,14 +399,22 @@ def ingest_file(
                         else 0,
                     }
                     content = message.get("content") or []
-                    if isinstance(content, list) and any(
+                    seen = isinstance(content, list) and any(
                         isinstance(part, dict)
                         and part.get("type") == "tool_use"
-                        and part.get("name") in ATR_NAMES
+                        and is_atr_mcp(part)
                         for part in content
-                    ):
-                        atr_seen = 1
+                    )
+                    state["turn"] = _turn_key(source, item)
+                    if low <= stamp < high:
+                        db.execute(
+                            """INSERT INTO probe_turns VALUES (?,?,1,?)
+                            ON CONFLICT(source,turn_key) DO UPDATE SET
+                            atr_seen=MAX(atr_seen,excluded.atr_seen)""",
+                            (source, state["turn"], int(seen)),
+                        )
                 if sample is not None and low <= stamp < high:
+                    sample_id = str(state["epoch"]) + ":" + item
                     db.execute(
                         """INSERT INTO samples VALUES (?,?,?,?,?,?,?,?,?,?,?)
                         ON CONFLICT(source,item) DO UPDATE SET
@@ -325,16 +422,21 @@ def ingest_file(
                         cached_input_tokens=MAX(cached_input_tokens,excluded.cached_input_tokens),
                         cache_write_input_tokens=MAX(cache_write_input_tokens,excluded.cache_write_input_tokens),
                         output_tokens=MAX(output_tokens,excluded.output_tokens),
-                        reasoning_output_tokens=MAX(reasoning_output_tokens,excluded.reasoning_output_tokens)""",
+                        reasoning_output_tokens=MAX(reasoning_output_tokens,excluded.reasoning_output_tokens),
+                        known=MAX(known,excluded.known)""",
                         (
                             source,
-                            str(state["epoch"]) + ":" + item,
+                            sample_id,
                             client,
                             timestamp,
                             model,
                             *(sample[key] for key in FIELDS),
-                            int(any(sample.values())),
+                            int(known and any(sample.values()) and _valid_bill(sample)),
                         ),
+                    )
+                    db.execute(
+                        "INSERT OR IGNORE INTO sample_turns VALUES (?,?,?)",
+                        (source, sample_id, state.get("turn")),
                     )
                     processed += 1
             except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
@@ -371,49 +473,133 @@ def reconcile(home: Path) -> dict[str, int]:
     return {"files_scanned": scanned, "files_failed": failed, "pending_bytes": pending}
 
 
+@dataclass(slots=True)
+class _Aggregate:
+    samples: int = 0
+    total: int = 0
+    net: int | None = 0
+
+    def add(self, total: int, net: int | None) -> None:
+        self.samples += 1
+        self.total += total
+        self.net = self.net + net if self.net is not None and net is not None else None
+
+
+def _window_usage(db: sqlite3.Connection, client: str, start: str, end: str) -> dict[str, Any]:
+    """Count each sample once. Sessions and turns are distinct observational groupings."""
+    rows = db.execute(
+        """
+        SELECT s.*, m.turn_key,
+          CASE WHEN h.turn_key IS NOT NULL OR t.atr_seen=1 THEN 1
+               WHEN t.closed=1 THEN 0 ELSE -1 END AS turn_seen,
+          CASE WHEN m.item IS NULL AND c.atr_seen IN (0,1) THEN c.atr_seen END AS legacy
+        FROM samples s
+        LEFT JOIN cursors c ON c.source=s.source
+        LEFT JOIN sample_turns m ON m.source=s.source AND m.item=s.item
+        LEFT JOIN probe_turns t ON t.source=s.source AND t.turn_key=m.turn_key
+        LEFT JOIN hook_turns h ON h.turn_key=m.turn_key
+        WHERE s.client=? AND s.timestamp>=? AND s.timestamp<?
+        """,
+        (client, start, end),
+    )
+    counts = dict.fromkeys(FIELDS, 0)
+    unknown = samples = zero = 0
+    # One entry per session or session/model. Keep neither the raw payload nor every event.
+    sessions: dict[str, _Aggregate] = defaultdict(_Aggregate)
+    models: dict[object, dict[str, _Aggregate]] = defaultdict(lambda: defaultdict(_Aggregate))
+    turn_counts: dict[int, _Aggregate] = defaultdict(_Aggregate)
+    turns: dict[int, set[str]] = defaultdict(set)
+    flags: dict[str, set[int]] = defaultdict(set)
+    for row in rows:
+        samples += 1
+        source, seen = row["source"], row["turn_seen"]
+        flags[source].add(seen if row["legacy"] is None else row["legacy"])
+        usage = {field: row[field] for field in FIELDS}
+        try:
+            net = noncached(usage) if row["known"] == 1 else None
+        except ValueError:
+            net = None
+        unknown += int(net is None)
+        for field in FIELDS:
+            counts[field] += usage[field]
+        if row["turn_key"]:
+            turns[seen].add(row["turn_key"])
+        gross = usage["input_tokens"] + usage["output_tokens"]
+        zero += int(gross == 0)
+        sessions[source].add(gross, net)
+        models[row["model"]][source].add(gross, net)
+        turn_counts[seen].add(gross, net)
+
+    def summary(group: list[_Aggregate]) -> dict[str, Any]:
+        net = sorted(r.net for r in group if r.net is not None)
+        valid = len(net) == len(group)
+        return dict(
+            sessions=len(group),
+            total_tokens=sum(r.total for r in group),
+            samples=sum(r.samples for r in group),
+            net_tokens=sum(net) if valid else None,
+            p95_net=net[len(net) - 1 - len(net) // 20] if valid else None,
+        )
+
+    cohorts: dict[int, list[_Aggregate]] = defaultdict(list)
+    for source, aggr in sessions.items():
+        group = flags[source]
+        cohorts[1 if 1 in group else min(group)].append(aggr)
+    ranked = [
+        dict(model=label, **summary(list(entries.values()))) for label, entries in models.items()
+    ]
+    ranked.sort(
+        key=lambda x: (
+            x["net_tokens"] is None,
+            -(x["net_tokens"] or 0),
+            x["model"] is not None,
+            x["model"],
+        )
+    )
+    valid = bool(samples) and not unknown
+    uncached = counts["input_tokens"] - counts["cached_input_tokens"]
+    return dict(
+        **counts,
+        samples=samples,
+        sessions=len(sessions),
+        zero_usage_samples=zero,
+        incomplete_usage_samples=unknown,
+        total_tokens=counts["input_tokens"] + counts["output_tokens"],
+        uncached_input_tokens=uncached if valid else None,
+        ordinary_input_tokens=uncached - counts["cache_write_input_tokens"] if valid else None,
+        noncached=noncached(counts) if valid else None,
+        models=ranked,
+        session_cohorts=[
+            dict(atr_seen=seen, **summary(group)) for seen, group in sorted(cohorts.items())
+        ],
+        turn_cohorts=[
+            dict(
+                atr_seen=seen,
+                turns=len(turns[seen]),
+                samples=item.samples,
+                total_tokens=item.total,
+                net_tokens=item.net,
+            )
+            for seen, item in sorted(turn_counts.items())
+        ],
+    )
+
+
 def report(home: Path, *, now: datetime | None = None) -> dict[str, Any]:
     config = _config(home)
     with closing(_db(home)) as db:
-
-        def usage(client: str, start: str, end: str) -> dict[str, Any]:
-            row = db.execute(
-                "SELECT COUNT(*) AS samples,COUNT(DISTINCT source) AS sessions,"
-                + ",".join(f"COALESCE(SUM({key}),0) AS {key}" for key in FIELDS)
-                + ",COALESCE(SUM(known=0),0) AS zero_usage_samples FROM samples WHERE client=? AND timestamp>=? AND timestamp<?",
-                (client, start, end),
-            ).fetchone()
-            value = dict(row)
-            value["total_tokens"] = value["input_tokens"] + value["output_tokens"]
-            value["uncached_input_tokens"] = max(
-                0,
-                value["input_tokens"]
-                - value["cached_input_tokens"]
-                - value["cache_write_input_tokens"],
-            )
-            models = db.execute(
-                "SELECT model,SUM(input_tokens)+SUM(output_tokens) AS total_tokens FROM samples WHERE client=? AND timestamp>=? AND timestamp<? GROUP BY model",
-                (client, start, end),
-            ).fetchall()
-            value["models"] = [dict(m) for m in models]
-            value["session_cohorts"] = [
-                dict(item)
-                for item in db.execute(
-                    "SELECT c.atr_seen,COUNT(DISTINCT s.source) AS sessions,SUM(s.input_tokens)+SUM(s.output_tokens) AS total_tokens "
-                    "FROM samples s JOIN cursors c ON s.source=c.source "
-                    "WHERE s.client=? AND s.timestamp>=? AND s.timestamp<? GROUP BY c.atr_seen",
-                    (client, start, end),
-                )
-            ]
-            return value
-
+        db.execute("BEGIN")
         clients = {}
         for client in ("codex", "claude"):
-            baseline = usage(client, config["baseline_start"], config["start"])
-            observed = usage(client, config["start"], config["end"])
+            baseline = _window_usage(db, client, config["baseline_start"], config["start"])
+            observed = _window_usage(db, client, config["start"], config["end"])
             clients[client] = {
                 "baseline": baseline,
                 "observed": observed,
-                "token_change_percent": 100
+                "token_change_percent": 100 * (observed["noncached"] / baseline["noncached"] - 1)
+                if baseline["noncached"] and observed["noncached"] is not None
+                else None,
+                "gross_token_change_percent": 100
                 * (observed["total_tokens"] / baseline["total_tokens"] - 1)
                 if baseline["total_tokens"]
                 else None,
@@ -459,6 +645,7 @@ def report(home: Path, *, now: datetime | None = None) -> dict[str, Any]:
                 "sources_with_unattributed_prefix": sum(
                     bool(s.get("unattributed_prefix")) for s in states
                 ),
+                "unattributed_child_sources": sum(bool(s.get("inherited")) for s in states),
             },
             "cost_savings_usd": None,
             "causal_savings_proven": False,
@@ -467,20 +654,24 @@ def report(home: Path, *, now: datetime | None = None) -> dict[str, Any]:
                 "Before/after workload and model differences prevent a causal savings claim.",
                 "Hook characters and JSON payload bytes are not token measurements.",
                 "No matched task quality or no-ATR counterfactual was measured.",
+                "ATR flags mean observed (1), none seen on a completed turn (0) or unknown (-1).",
+                "Legacy source flags cannot establish turn attribution or adoption by the model.",
             ],
         }
 
 
 def render(data: dict[str, Any]) -> str:
+    def display(value: int | None) -> str:
+        return str(value) if value is not None else "未知"
+
     lines = [
         "# ATR 一周使用量比较",
         "",
-        f"窗口：{data['window']['start']} 至 {data['window']['end']}（UTC，结束不含）。",
-        "状态：已满一周。"
-        if data["complete"]
-        else "状态：采集中，尚未满一周；当前总量与完整基线不宜直接比较。",
+        f"本次从 {data['window']['start']} 观测至 {data['window']['end']}（UTC，不含结束时刻）。",
+        "已满一周。" if data["complete"] else "尚未满一周，当前总量与完整基线无法直接比较。",
+        "非缓存用量按输入扣除缓存读取，再加输出。缓存写入与推理已包含在内。",
         "",
-        "| 客户端 | 前7天 Token | 本周 Token | 本周会话 | 变化 |",
+        "| 客户端 | 前7天非缓存 Token | 本周非缓存 Token | 本周会话 | 变化 |",
         "|---|---:|---:|---:|---:|",
     ]
     for client, item in data["clients"].items():
@@ -491,22 +682,41 @@ def render(data: dict[str, Any]) -> str:
             else "未满期"
         )
         lines.append(
-            f"| {client} | {item['baseline']['total_tokens']} | {item['observed']['total_tokens']} | {item['observed']['sessions']} | {change_text} |"
+            f"| {client} | {display(item['baseline']['noncached'])} | "
+            f"{display(item['observed']['noncached'])} | {item['observed']['sessions']} | {change_text} |"
         )
+    lines.extend(
+        [
+            "",
+            "## 本周逐轮归属",
+            "",
+            "| 客户端 | 是否观测到 ATR | 可归属轮数 | 样本 | 非缓存 Token |",
+            "|---|---|---:|---:|---:|",
+        ]
+    )
+    labels = {-1: "未知", 0: "未观测到", 1: "已观测到"}
+    for client, item in data["clients"].items():
+        for row in item["observed"]["turn_cohorts"]:
+            lines.append(
+                f"| {client} | {labels[row['atr_seen']]} | {row['turns']} | {row['samples']} | "
+                f"{display(row['net_tokens'])} |"
+            )
     a = data["atr"]
     lines.extend(
         [
             "",
-            f"ATR尝试 {a['run_attempts']} 次，不同运行 {a['distinct_runs']} 次；成功尝试 {a['success_attempts']}，失败尝试 {a['failed_attempts']}。",
-            f"检索 {a['searches']} 次、命中 {a['search_hits']}；提示hook {a['hook_deliveries']} 次、匹配 {a['hint_matches']}，注入 {a['hint_characters']} 字符。",
-            f"服务方法与hook逻辑计时合计 {a['server_and_hook_duration_ms']:.1f}ms（不包含全部进程启动/客户端/模型时间）。",
+            "ATR 调用记录只能说明本轮有工具活动，无法证明模型采用了结果。旧记录缺少轮次的计入未知。",
+            f"服务端记录 {a['run_attempts']} 次尝试，涉及 {a['distinct_runs']} 次不同运行。成功 {a['success_attempts']} 次，失败 {a['failed_attempts']} 次。",
+            f"检索 {a['searches']} 次，命中 {a['search_hits']} 次。提示钩子运行 {a['hook_deliveries']} 次，匹配 {a['hint_matches']} 次，注入 {a['hint_characters']} 个字符。",
+            f"服务与钩子计时合计 {a['server_and_hook_duration_ms']:.1f} ms，未覆盖全部进程启动、客户端和模型用时。",
             "",
-            "费用节省：未知。以上是日志观测与前后变化，不证明ATR因果收益；缺失计数不记作免费。",
-            "没有相同任务的无ATR对照或质量验收，不能把总Token下降当作净节省。",
+            "费用节省未知，缺失计数不记作免费。缺少相同任务的无 ATR 对照与质量验收，不能将前后变化归因于 ATR。",
             "",
-            "数据只保存数值、模型与来源标识，不保存prompt/代码/工具入出参；日志格式变化、遗漏、部分行及供应商零计数均会降低覆盖。",
+            "本机保存数值、模型与来源标识，不保存提示词、代码或工具参数。格式变化、日志截断及供应商计数缺失都会影响覆盖。",
             "",
-            "覆盖：" + json.dumps(data["coverage"], ensure_ascii=False),
+            "## 采集覆盖",
+            "",
+            json.dumps(data["coverage"], ensure_ascii=False),
         ]
     )
     return "\n".join(lines) + "\n"

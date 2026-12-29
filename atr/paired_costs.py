@@ -6,7 +6,10 @@ import json
 import re
 from collections import defaultdict
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Any
+
+from atr.inference_contract import DEFAULT_DECISION, Decision
 
 Report = dict[str, Any]
 
@@ -126,7 +129,7 @@ def _rates(pairs: list[Pair]) -> Report:
     )
 
 
-def _permutation(pairs: list[Pair]) -> Report:
+def _permutation(pairs: list[Pair], decision: Decision) -> Report:
     # With the combined totals fixed, only the left arm needs updating.
     # A Gray-code walk visits each assignment once, changing a single cluster.
     changes: dict[str, list[int]] = defaultdict(lambda: [0, 0])
@@ -161,11 +164,13 @@ def _permutation(pairs: list[Pair]) -> Report:
         extreme=extreme,
         difference=num / den if den else None,
         p=extreme / valid if valid and den else None,
-        supported=bool(num > 0 and den and valid and extreme * 20 <= valid),
+        supported=bool(num > 0 and den and valid and decision.accepts(Fraction(extreme, valid))),
     )
 
 
-def compare_costs(body: bytes, base: str, new: str, mode: str) -> Report:
+def compare_costs(
+    body: bytes, base: str, new: str, mode: str, *, decision: Decision = DEFAULT_DECISION
+) -> Report:
     """The unit of exchange is the task across all batches and repetitions."""
     try:
         pairs = _pairs(body, base, new)
@@ -175,7 +180,7 @@ def compare_costs(body: bytes, base: str, new: str, mode: str) -> Report:
         output: Report = {}
         for group in ["all", *groups]:
             if mode == "exact":
-                output[group] = _permutation([p for p in pairs if p[0].batch != group])
+                output[group] = _permutation([p for p in pairs if p[0].batch != group], decision)
                 continue
             selected = [p for p in pairs if group == "all" or p[0].batch == group]
             if mode == "audit":

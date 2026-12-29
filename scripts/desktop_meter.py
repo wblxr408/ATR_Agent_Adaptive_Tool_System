@@ -6,17 +6,25 @@ import argparse
 import json
 import os
 import re
-import shlex
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from atr.delivery_metrics import (
+    COUNTERS,
+    diagnostics_pass,
+    diagnostics_valid,
+    effective_cost,
+    noncached,
+    savings,
+)
+from atr.usage_attribution import count_workbench, is_atr_mcp
+
 Row = dict[str, Any]
-BASE = ("input_tokens", "cached_input_tokens", "output_tokens")
-COUNTERS = (*BASE, "reasoning_output_tokens", "cache_write_input_tokens")
 ACTIONS = (
     "commands",
     "mcp",
+    "atr_mcp",
     "agents",
     "other_calls",
     "errors",
@@ -52,24 +60,8 @@ def _rollout(home: Path, thread_id: str) -> Path | None:
 
 
 def _usage(total: Row) -> dict[str, int]:
-    if not isinstance(total, dict):
-        raise ValueError
-    values = {k: total.get(k, 0) for k in COUNTERS}
-    if (
-        not all(k in total for k in BASE)
-        or any(type(v) is not int or v < 0 for v in values.values())
-        or values["cached_input_tokens"] > values["input_tokens"]
-        or values["reasoning_output_tokens"] > values["output_tokens"]
-        or (
-            "total_tokens" in total
-            and (
-                type(total["total_tokens"]) is not int
-                or total["total_tokens"] != values["input_tokens"] + values["output_tokens"]
-            )
-        )
-    ):
-        raise ValueError
-    return values
+    noncached(total)
+    return {k: total.get(k, 0) for k in COUNTERS}
 
 
 def _check_last(info: Row, previous: Row, total: Row, row: Row, issues: list[str]) -> None:
@@ -87,7 +79,7 @@ def _charge(row: Row, usage: dict[str, int] | None) -> None:
     row["cache_rate"] = None
     if usage is not None:
         net = usage["input_tokens"] - usage["cached_input_tokens"]
-        row.update(uncached_input=net, noncached=net + usage["output_tokens"])
+        row.update(uncached_input=net, noncached=noncached(usage))
         if usage["input_tokens"]:
             row["cache_rate"] = usage["cached_input_tokens"] / usage["input_tokens"]
 
@@ -102,69 +94,6 @@ def _category(item: Row) -> str:
     if name in {"exec_command", "shell", "shell_command", "local_shell", "exec"}:
         return "commands"
     return "other_calls"
-
-
-def _is_workbench(argv: list[str]) -> bool:
-    """Recognize a direct Python CLI command, ignoring examples in arguments."""
-    args = [v.strip("\"'") for v in argv]
-    if args[:1] == ["&"]:
-        args.pop(0)
-    if not args:
-        return False
-    executable = args.pop(0).replace("\\", "/").split("/")[-1].lower()
-    if not re.fullmatch(r"(?:python[\d.]*|py)(?:\.exe)?|\$\w+", executable):
-        return False
-    while args and re.fullmatch(r"-(?:[0-9.]+|[BuIO]+)", args[0]):
-        args.pop(0)
-    return args[:2] == ["-m", "atr.workbench"] or (
-        bool(args) and args[0].replace("\\", "/").lower().endswith("atr/workbench.py")
-    )
-
-
-def _workbench(row: Row, item: Row, failed: bool) -> None:
-    """Inspect only CommandExecution argv, never tool code, stdout or messages.
-
-    The shell exposes a single final exit status. Earlier commands and pipeline
-    stages are attempts of unknown outcome. This does not trace process trees.
-    """
-    command = item.get("command")
-    if isinstance(command, list):
-        if not command or not all(isinstance(v, str) for v in command):
-            return
-        exe = command[0].replace("\\", "/").split("/")[-1].lower().removesuffix(".exe")
-        if exe in ("powershell", "pwsh", "sh", "bash", "cmd"):
-            if not any(v.lower() in ("-command", "-c", "-lc", "/c") for v in command[1:-1]):
-                return
-            command = command[-1]
-    if isinstance(command, str):
-        if "workbench" not in command.lower():
-            return
-        lexer = shlex.shlex(command, posix=False, punctuation_chars=";&|\n")
-        lexer.whitespace = " \t\r"
-        lexer.wordchars += "$:.\\"
-        try:
-            tokens = list(lexer)
-        except ValueError:
-            return
-        segments: list[list[str]] = [[]]
-        for token in tokens:
-            if re.fullmatch(r"[;\n|]+&?|&&", token):
-                segments.append([])
-            else:
-                segments[-1].append(token)
-        segments = [s for s in segments if s]
-    elif isinstance(command, list):
-        segments = [command]
-    else:
-        return
-    for i, segment in enumerate(segments):
-        if not _is_workbench(segment):
-            continue
-        row["workbench_calls"] += 1
-        if i != len(segments) - 1 or item.get("status") not in ("completed", "failed"):
-            row["workbench_unknown"] += 1
-        elif failed:
-            row["workbench_failures"] += 1
 
 
 def _linked(
@@ -297,9 +226,10 @@ def _linked(
             if cat == "CommandExecution":
                 owner["commands"] += 1
                 owner["command_failures"] += int(failed)
-                _workbench(owner, item, failed)
+                count_workbench(owner, item, failed)
             else:
                 owner["mcp"] += 1
+                owner["atr_mcp"] += int(is_atr_mcp(item))
                 owner["mcp_failures"] += int(failed)
     if last_count is not None and last_count != cumulative:
         issues.append("receipt_mismatch")
@@ -319,7 +249,98 @@ def _linked(
         _linked(home, key, child, assigned, issues, visited)
 
 
-def _read(file: Path, key: str, turns: list[Row], issues: list[str], home: Path) -> None:
+class StudyBinding:
+    """Transient identity check. Never export prompts, directory names or delegation IDs."""
+
+    def __init__(self, root: Path, prompts: list[str]):
+        self.root = root
+        self.prompts = prompts
+        self.valid = True
+        self.turns = 0
+        self.matches = 0
+        self.trigger: str | None = None
+        self._origin: str | None = None
+
+    def check_root(self, cwd: Any) -> None:
+        # Treat paths in transcripts as data. Do not follow them.
+        if not isinstance(cwd, str) or Path(cwd) != self.root:
+            self.valid = False
+
+    def begin(self, trigger: Any) -> None:
+        if self.matches != self.turns:
+            self.valid = False
+        expected = "app_tool_create_thread" if not self.turns else "app_tool_send_message"
+        if trigger not in (None, expected):
+            self.valid = False
+        self.trigger = trigger
+        self.turns += 1
+
+    def observe(self, outer: str, data: Row, turn: str) -> None:
+        if outer == "turn_context" and "cwd" in data:
+            self.check_root(data["cwd"])
+        if not self.valid or outer != "event_msg":
+            return
+        kind = data.get("type")
+        if kind == "user_message":
+            if self.trigger is not None:
+                self.valid = False
+                return
+            message = data.get("message")
+        elif kind == "item_completed" and self.trigger is not None:
+            item = data.get("item", {})
+            if (
+                item.get("type") != "FunctionCallOutput"
+                or item.get("namespace") != "codex_app"
+                or item.get("name") not in ("create_thread", "send_message_to_thread")
+            ):
+                return
+            op = "create_thread" if self.turns == 1 else "send_message_to_thread"
+            envelope = item.get("output")
+            match = (
+                re.fullmatch(
+                    r"<codex_delegation>\s*<source_thread_id>"
+                    r"([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})</source_thread_id>\s*"
+                    r"<input>(.*)</input>\s*</codex_delegation>",
+                    envelope,
+                    re.S,
+                )
+                if isinstance(envelope, str)
+                else None
+            )
+            if (
+                item["name"] != op
+                or data.get("turn_id") != turn
+                or not match
+                or self._origin not in (None, match[1])
+            ):
+                self.valid = False
+                return
+            self._origin = match[1]
+            message = match[2]
+        else:
+            return
+        if (
+            self.turns > len(self.prompts)
+            or self.matches != self.turns - 1
+            or message != self.prompts[self.turns - 1]
+        ):
+            self.valid = False
+            return
+        self.matches += 1
+
+    @property
+    def matched(self) -> bool:
+        return self.valid and self.turns == self.matches == len(self.prompts) > 0
+
+
+def _read(
+    file: Path,
+    key: str,
+    turns: list[Row],
+    issues: list[str],
+    home: Path,
+    binding: StudyBinding | None = None,
+) -> None:
     previous = ZERO.copy()
     current: Row | None = None
     start: datetime | None = None
@@ -333,6 +354,8 @@ def _read(file: Path, key: str, turns: list[Row], issues: list[str], home: Path)
         if header["type"] != "session_meta" or header["payload"].get("id") != key:
             issues.append("wrong_thread")
             return
+        if binding:
+            binding.check_root(header["payload"].get("cwd"))
         for line in stream:
             if not line.endswith(b"\n"):
                 issues.append("truncated")
@@ -354,6 +377,8 @@ def _read(file: Path, key: str, turns: list[Row], issues: list[str], home: Path)
                     issues.append("ambiguous_start")
                 seen.add(active_id)
                 trigger = (payload.get("turn_attribution") or {}).get("turn_trigger")
+                if binding:
+                    binding.begin(trigger)
                 current = {
                     "turn": len(turns) + 1,
                     "done": False,
@@ -403,6 +428,8 @@ def _read(file: Path, key: str, turns: list[Row], issues: list[str], home: Path)
             if payload.get("turn_id", active_id) != active_id:
                 issues.append("wrong_turn")
                 continue
+            if binding and isinstance(active_id, str):
+                binding.observe(outer, payload, active_id)
             if outer == "event_msg" and kind == "user_message":
                 current["user_message_events"] += 1
             elif outer == "response_item" and kind == "message" and payload.get("role") == "user":
@@ -430,6 +457,7 @@ def _read(file: Path, key: str, turns: list[Row], issues: list[str], home: Path)
                     calls.add(call)
                 cat = "commands" if kind == "local_shell_call" else _category(payload)
                 current[cat] += 1
+                current["atr_mcp"] += int(is_atr_mcp(payload))
             elif outer == "event_msg" and kind in {"error", "stream_error", "model_rerouted"}:
                 current["errors"] += 1
                 issues.append("runtime_error")
@@ -456,21 +484,25 @@ def _read(file: Path, key: str, turns: list[Row], issues: list[str], home: Path)
             issues.append("agent_usage_unknown")
         return
     for row in turns:
-        row.update(commands=0, mcp=0, agent_turns=0, agent_usage=ZERO.copy())
+        row.update(commands=0, mcp=0, atr_mcp=0, agent_turns=0, agent_usage=ZERO.copy())
     _linked(home, None, key, by_id, issues, set())
     for row in turns:
         if row["agents"] and not row["agent_turns"]:
             issues.append("agent_usage_unknown")
         row["agents"] = row["agent_turns"]
         child = row["agent_usage"]
-        row["agent_noncached"] = (
-            child["input_tokens"] - child["cached_input_tokens"] + child["output_tokens"]
-        )
+        row["agent_noncached"] = noncached(child)
         if row["usage"] is not None:
             _charge(row, {k: row["usage"][k] + child[k] for k in COUNTERS})
 
 
-def measure(thread_id: str, expected_turns: int, *, home: Path | None = None) -> Row:
+def measure(
+    thread_id: str,
+    expected_turns: int,
+    *,
+    home: Path | None = None,
+    binding: StudyBinding | None = None,
+) -> Row:
     """Never assign a zero price to missing bills, cancelled runs or delegated work."""
     turns: list[Row] = []
     issues: list[str] = []
@@ -478,7 +510,7 @@ def measure(thread_id: str, expected_turns: int, *, home: Path | None = None) ->
     try:
         path = _rollout(root.resolve(), thread_id)
         if path:
-            _read(path, thread_id, turns, issues, root.resolve())
+            _read(path, thread_id, turns, issues, root.resolve(), binding)
         else:
             issues.append("no_unique_rollout")
     except (OSError, OverflowError, ValueError, AttributeError, TypeError, KeyError):
@@ -510,12 +542,16 @@ def measure(thread_id: str, expected_turns: int, *, home: Path | None = None) ->
 
 def _scores(items: list[Row]) -> Row:
     checks = [v for r in items for v in r["checks"].values()]
+    diagnostics = [
+        v for r in items if diagnostics_valid(r) for v in r.get("diagnostics", {}).values()
+    ]
     correct = sum(v is True for v in checks)
     paid = all(r["meter"]["complete"] for r in items)
     passed = sum(
         r["meter"]["complete"]
         and bool(r["checks"])
         and all(v is True for v in r["checks"].values())
+        and diagnostics_pass(r)
         for r in items
     )
     result: Row = dict(
@@ -523,19 +559,24 @@ def _scores(items: list[Row]) -> Row:
         attempts=len(items),
         correct=correct,
         possible=len(checks),
+        diagnostics_correct=sum(v is True for v in diagnostics),
+        diagnostics_possible=len(diagnostics),
         quality=correct / len(checks) if checks else None,
         completion=passed / len(items) if items else None,
         agent_noncached=sum(r["meter"]["agent_noncached"] for r in items) if paid else None,
     )
     for k in ("elapsed_ms", *ACTIONS):
-        result[k] = sum(r["meter"][k] for r in items)
+        # Previously archived observations did not identify the MCP server.
+        result[k] = (
+            sum(r["meter"][k] for r in items) if all(k in r["meter"] for r in items) else None
+        )
     totals = (
         {k: sum(r["meter"]["usage"][k] for r in items) for k in COUNTERS}
         if items and paid
         else None
     )
     _charge(result, totals)
-    result["per_success"] = result["noncached"] / passed if passed and totals else None
+    result["per_success"] = effective_cost(result["noncached"], passed)
     return result
 
 
@@ -543,7 +584,13 @@ def compare(off: list[Row], auto: list[Row]) -> Row:
     """A row contains name, trial, meter and checks. Retain failed attempts in both arms."""
     a, b = _scores(off), _scores(auto)
     out: Row = dict(
-        off=a, auto=b, saving=None, quality_gain=None, completion_gain=None, verdict="incomplete"
+        off=a,
+        auto=b,
+        saving=None,
+        saving_per_success=None,
+        quality_gain=None,
+        completion_gain=None,
+        verdict="incomplete",
     )
     left, right = ({(r["name"], r["trial"]): r for r in rows} for rows in (off, auto))
     if (
@@ -560,14 +607,24 @@ def compare(off: list[Row], auto: list[Row]) -> Row:
             return out
         if any(type(v) is not bool for side in (r, s) for v in side["checks"].values()):
             return out
+        if (
+            not diagnostics_valid(r)
+            or not diagnostics_valid(s)
+            or r.get("diagnostics", {}).keys() != s.get("diagnostics", {}).keys()
+        ):
+            return out
 
-        def controls(rec: Row) -> list[tuple[Any, Any]]:
-            return [(t.get("model"), t.get("effort")) for t in rec["meter"]["turns"]]
+        def controls(rec: Row) -> list[tuple[Any, Any, Any]]:
+            return [
+                (t.get("model"), t.get("effort"), t.get("turn_trigger"))
+                for t in rec["meter"]["turns"]
+            ]
 
         control = controls(r)
-        if control != controls(s) or any(not (m and e) for m, e in control):
+        if control != controls(s) or any(not (m and e) for m, e, _ in control):
             return out
     out["saving"] = 1 - b["noncached"] / a["noncached"]
+    out["saving_per_success"] = savings(a["per_success"], b["per_success"])
     out["quality_gain"] = b["quality"] - a["quality"]
     out["completion_gain"] = b["completion"] - a["completion"]
     out["verdict"] = (

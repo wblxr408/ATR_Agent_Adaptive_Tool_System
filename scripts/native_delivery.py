@@ -239,7 +239,7 @@ def _verify_patch(workspace: Path) -> dict[str, bool]:
         checks["reversal"] = bool(
             checks["native_ledger"]
             and checks["present_ledger"]
-            and baseline["saving"] > 0
+            and baseline["gross_saving"] > 0
             and 1 - net["present"] / net["native"] < 0
         )
     except (OSError, ValueError, TypeError, ArithmeticError, KeyError, SyntaxError, RecursionError):

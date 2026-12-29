@@ -94,6 +94,8 @@ def test_active_time_and_delta_billing_skip_duplicate_and_idle_time(tmp_path):
     assert result.get("noncached") == 135 and result["uncached_input"] == 100
     assert result["complete"] and result["elapsed_ms"] == 7000
     assert result["commands"] == result["mcp"] == 1
+    assert result.get("atr_mcp") == 1
+    assert [turn["atr_mcp"] for turn in result["turns"]] == [0, 1]
     assert [t["noncached"] for t in result["turns"]] == [85, 50]
     assert [t["elapsed_ms"] for t in result["turns"]] == [3000, 4000]
     assert HIDDEN not in json.dumps(result) and ID not in json.dumps(result)
@@ -440,6 +442,7 @@ def test_desktop_receipts_link_child_costs_once_without_adding_overlap(tmp_path,
         assert result["complete"], result
         assert result["noncached"] == 47 and result["turns"][0]["agent_noncached"] == 19
         assert result["commands"] == 2 and result["mcp"] == 1 and result["elapsed_ms"] == 4100
+        assert result["atr_mcp"] == 0
         assert result["agents"] == 1
         assert result["agent_noncached"] == 19 and result["command_failures"] == 1
         assert result["turns"][0]["turn_trigger"] == "app_tool_create_thread"

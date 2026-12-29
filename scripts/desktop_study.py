@@ -14,7 +14,7 @@ import secrets
 from pathlib import Path
 from typing import Any
 
-from scripts.desktop_meter import compare, measure
+from scripts.desktop_meter import StudyBinding, compare, measure
 
 Row = dict[str, Any]
 CORE = ("dev", "repair", "science", "replication")
@@ -34,6 +34,11 @@ def _resolve(root: Path, child: str) -> Path:
     return path
 
 
+def _prompts(directory: str, task: Row) -> list[str]:
+    prefix = f"只在项目的 {chr(96)}{directory}{chr(96)} 目录里工作，不联网，不提交或推送。"
+    return [prefix + p for p in task["prompts"]]
+
+
 def prepare(root: Path, name: str) -> Row:
     task = _task(name)
     directory = "outputs/case-" + secrets.token_hex(4)
@@ -44,8 +49,7 @@ def prepare(root: Path, name: str) -> Row:
             raise ValueError("expected a file name")
         with (target / key).open("xb") as f:
             f.write(body)
-    prefix = f"只在项目的 {chr(96)}{directory}{chr(96)} 目录里工作，不联网，不提交或推送。"
-    return dict(dir=directory, prompts=[prefix + p for p in task["prompts"]])
+    return dict(dir=directory, prompts=_prompts(directory, task))
 
 
 def _folder(root: Path, source: Path, turn: int) -> Path:
@@ -103,12 +107,40 @@ def grade(root: Path, directory: str, name: str, meter: Row, trial: int) -> Row:
 
         diagnostics = verify(folders[-1])
     return dict(
-        name=name, trial=trial, meter=meter, checks=checks, by_turn=by_turn, diagnostics=diagnostics
+        name=name,
+        trial=trial,
+        meter=meter,
+        checks=checks,
+        by_turn=by_turn,
+        diagnostics=diagnostics,
+        required_diagnostics=sorted(diagnostics),
     )
 
 
+def _usable_turns(row: Row) -> int:
+    # Keep the original field score unchanged. Precision checks apply to the final delivery.
+    passed = [turn["passed"] is True for turn in row["by_turn"]]
+    for key, ok in row.get("diagnostics", {}).items():
+        if ok is not True:
+            match = re.search(r"_t(\d+)(?:_|$)", key)
+            index = int(match[1]) if match else len(passed)
+            if not 1 <= index <= len(passed):
+                raise ValueError("invalid diagnostic turn")
+            passed[index - 1] = False
+    return sum(passed)
+
+
+def _require_diagnostics(row: Row) -> Row:
+    if row["name"] == "migration":
+        from scripts.desktop_precision import _fixtures
+
+        # Also protect old snapshots which predate the required-diagnostics field.
+        return dict(row, required_diagnostics=sorted(_fixtures()))
+    return row
+
+
 def _summary(off: list[Row], auto: list[Row]) -> Row:
-    out = compare(off, auto)
+    out = compare([_require_diagnostics(r) for r in off], [_require_diagnostics(r) for r in auto])
     if out["verdict"] == "incomplete":
         return out
     for arm, entries in [("off", off), ("auto", auto)]:
@@ -117,7 +149,7 @@ def _summary(off: list[Row], auto: list[Row]) -> Row:
         totals["cold_start"] = sum(values) if None not in values else None
         totals["followup"] = sum(t["noncached"] for m in entries for t in m["meter"]["turns"][1:])
         totals["turns"] = sum(len(m["by_turn"]) for m in entries)
-        totals["turns_passed"] = sum(t["passed"] for m in entries for t in m["by_turn"])
+        totals["turns_passed"] = sum(_usable_turns(m) for m in entries)
         totals["task_mean_quality"] = sum(
             sum(m["checks"].values()) / len(m["checks"]) for m in entries
         ) / len(entries)
@@ -143,7 +175,13 @@ def main() -> None:
     snap = actions.add_parser("capture")
     snap.add_argument("directory")
     snap.add_argument("turn", type=int)
-    actions.add_parser("report").add_argument("manifest", type=Path)
+    reporting = actions.add_parser("report")
+    reporting.add_argument("manifest", type=Path)
+    reporting.add_argument(
+        "--learn-home",
+        type=Path,
+        help="Review paired deliveries against the specified local ATR execution history",
+    )
     args = parser.parse_args()
     root = Path.cwd()
     if args.cmd == "prepare":
@@ -154,14 +192,42 @@ def main() -> None:
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
         groups: dict[str, list[Row]] = {"off": [], "auto": []}
         seen = set()
+        bound = set()
         for rec in manifest:
             if rec["id"] in seen:
                 parser.error("one unique desktop conversation per observation required")
             seen.add(rec["id"])
             task = _task(rec["name"])
-            meter = measure(rec["id"], len(task["prompts"]))
+            binding = StudyBinding(root, _prompts(rec["dir"], task)) if args.learn_home else None
+            meter = measure(rec["id"], len(task["prompts"]), binding=binding)
+            if binding and binding.matched and meter["complete"]:
+                bound.add((rec["name"], rec["trial"], rec["mode"]))
             groups[rec["mode"]].append(grade(root, rec["dir"], rec["name"], meter, rec["trial"]))
-        print(json.dumps(report(**groups), ensure_ascii=False, allow_nan=False, indent=2))
+        result = report(**groups)
+        if args.learn_home is not None:
+            from atr.adaptive import review_study
+
+            def matched(r: Row) -> bool:
+                return all((r["name"], r["trial"], side) in bound for side in ("off", "auto"))
+
+            eligible = result["overall"]["verdict"] != "incomplete" and len(
+                {row["dir"] for row in manifest}
+            ) == len(manifest)
+            off = [row for row in groups["off"] if eligible and matched(row)]
+            auto = [row for row in groups["auto"] if eligible and matched(row)]
+            review = (
+                review_study(
+                    args.learn_home, root, off, auto, [row for row in manifest if matched(row)]
+                )
+                if off
+                else {"reviewed": 0, "skipped": 0}
+            )
+            result["learning"] = dict(
+                matched_pairs=len(off),
+                reviewed=review["reviewed"],
+                skipped=review["skipped"] + max(len(v) for v in groups.values()) - len(off),
+            )
+        print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
 
 
 if __name__ == "__main__":

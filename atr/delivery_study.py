@@ -15,6 +15,7 @@ from collections import defaultdict
 from fractions import Fraction
 from typing import Any, NamedTuple
 
+from atr.inference_contract import DEFAULT_DECISION, Decision
 from atr.paired_costs import _identifier
 
 _COLUMNS = "phase round case controls arm passed input cached output elapsed_ms".split()
@@ -151,7 +152,7 @@ def _holm(ps: list[Fraction]) -> list[Fraction]:
 
 
 def _scenario(
-    label: str, pools: dict[str, dict[_Key, _Pair]], mode: str, stage: str
+    label: str, pools: dict[str, dict[_Key, _Pair]], mode: str, stage: str, decision: Decision
 ) -> list[list[Any]]:
     rows: list[list[Any]] = []
     probabilities: list[Fraction] = []
@@ -184,12 +185,18 @@ def _scenario(
         adjusted = _holm(probabilities)
         for i, row in enumerate(rows):
             pair = adjusted[2 * i : 2 * i + 2]
-            row.extend([*map(float, pair), int(eligible[i] and max(pair) <= Fraction(1, 20))])
+            row.extend([*map(float, pair), int(eligible[i] and decision.accepts(max(pair)))])
     return rows
 
 
 def analyze(
-    raw: bytes, baseline: str, challengers: list[str], stage: str, mode: str
+    raw: bytes,
+    baseline: str,
+    challengers: list[str],
+    stage: str,
+    mode: str,
+    *,
+    decision: Decision = DEFAULT_DECISION,
 ) -> list[list[Any]]:
     """Return a header and rows or no table for malformed or undefined contrasts.
 
@@ -221,7 +228,7 @@ def analyze(
             scenarios.extend(sorted(names))
         output: list[list[Any]] = [list(_COSTS if mode == "costs" else _HOLM)]
         for label in scenarios:
-            output.extend(_scenario(label, pools, mode, stage))
+            output.extend(_scenario(label, pools, mode, stage, decision))
         return output
     except (ValueError, KeyError, ArithmeticError, csv.Error, StopIteration, TypeError):
         return []

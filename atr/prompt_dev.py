@@ -9,6 +9,7 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from atr.devtools_diagnostics import Diagnostics
+from atr.python_flow import CallFlow, resolve_calls
 
 Record = dict[str, Any]
 _Fn = ast.FunctionDef | ast.AsyncFunctionDef
@@ -185,43 +186,12 @@ def _trace(name: str, source: str, files: dict[str, bytes]) -> Record:
     return result if len(result) > 1 else {}
 
 
-def _dotted(node: ast.expr, aliases: dict[str, str], module: str) -> str:
-    if isinstance(node, ast.Name):
-        return aliases.get(node.id, module + "." + node.id)
-    if isinstance(node, ast.Attribute):
-        base = _dotted(node.value, aliases, module)
-        return f"{base}.{node.attr}" if base else ""
-    if isinstance(node, ast.Call):
-        cls = _dotted(node.func, aliases, module)
-        if cls.split(".")[-1][:1].isupper():
-            return cls
-    return ""
-
-
-def _bind(stmt: ast.stmt, aliases: dict[str, str], package: str) -> None:
-    if isinstance(stmt, ast.ImportFrom):
-        prefix = (
-            package.split(".")[: len(package.split(".")) - stmt.level + 1] if stmt.level else []
-        )
-        if stmt.module:
-            prefix.append(stmt.module)
-        for item in stmt.names:
-            aliases[item.asname or item.name] = ".".join([*prefix, item.name]).lstrip(".")
-    elif isinstance(stmt, ast.Import):
-        for item in stmt.names:
-            root = item.name.split(".")[0]
-            aliases[item.asname or root] = item.name if item.asname else root
-
-
-class _Calls(ast.NodeVisitor):
-    """Resolve direct syntactic imports, constructors and methods, without loading modules."""
+class _Calls(CallFlow):
+    """Index local evidence besides deferred call targets."""
 
     def __init__(self, path: str, module: str, package: str, words: dict[str, int]) -> None:
-        self.path, self.module, self.package = path, module, package
-        self.aliases: dict[str, str] = {}
-        self.scope = ""
-        self.functions: dict[str, _Fn] = {}
-        self.calls: list[tuple[str, str, int]] = []
+        super().__init__(module, package)
+        self.path = path
         self.constants: dict[str, str] = {}
         self.words = words
         self.hits: dict[str, list[tuple[int, int, int]]] = {}
@@ -249,10 +219,6 @@ class _Calls(ast.NodeVisitor):
 
     def visit_Module(self, node: ast.Module) -> None:
         for stmt in node.body:
-            _bind(stmt, self.aliases, self.package)
-            if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                # Local resolution is the default. Only imported symbols need aliases.
-                self.aliases.pop(stmt.name, None)
             if (
                 isinstance(stmt, ast.Assign)
                 and len(stmt.targets) == 1
@@ -265,52 +231,17 @@ class _Calls(ast.NodeVisitor):
                     definition = ast.unparse(stmt)
                     if len(definition) <= 244:
                         self.constants[key] = f"{self.path}:{stmt.lineno}:{definition}"
-        self.generic_visit(node)
-
-    def visit_ClassDef(self, node: ast.ClassDef) -> None:
-        old = self.scope
-        self.scope = node.name
-        self.generic_visit(node)
-        self.scope = old
-
-    def _function(self, node: _Fn) -> None:
-        old, aliases = self.scope, self.aliases
-        self.scope = f"{old}.{node.name}" if old else node.name
-        self.functions[f"{self.module}.{self.scope}"] = node
-        self.aliases = aliases.copy()
-        for child in node.body:
-            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                self.aliases[child.name] = f"{self.module}.{self.scope}.{child.name}"
-        for arg in ast.walk(node.args):
-            if isinstance(arg, ast.arg):
-                self.aliases[arg.arg] = (
-                    f"{self.module}.{old}" if old and arg.arg in ("self", "cls") else ""
-                )
-        for stmt in node.body:
-            _bind(stmt, self.aliases, self.package)
-            self.visit(stmt)
-        self.scope, self.aliases = old, aliases
-
-    visit_FunctionDef = visit_AsyncFunctionDef = _function
-
-    def _assign(self, node: ast.Assign | ast.AnnAssign) -> None:
-        self.generic_visit(node)
-        if node.value is None:
-            return
-        for t in node.targets if isinstance(node, ast.Assign) else [node.target]:
-            if isinstance(t, ast.Name):
-                self.aliases[t.id] = _dotted(node.value, self.aliases, self.module)
-
-    visit_Assign = visit_AnnAssign = _assign
+        super().visit_Module(node)
 
     def visit_Call(self, node: ast.Call) -> None:
-        if self.scope:
-            if isinstance(node.func, ast.Attribute) and node.func.attr == "get" and node.args:
-                self._field(node.args[0], False)
-            target = _dotted(node.func, self.aliases, self.module)
-            if target:
-                self.calls.append((f"{self.module}.{self.scope}", target, node.lineno))
-        self.generic_visit(node)
+        if (
+            self.scope
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "get"
+            and node.args
+        ):
+            self._field(node.args[0], False)
+        super().visit_Call(node)
 
 
 def _span(body: list[ast.stmt]) -> str:
@@ -500,6 +431,7 @@ def _patch_context(path: str, source: bytes, line: int) -> Record | None:
 def _collect(prompt: str, files: dict[str, bytes]) -> Record:
     diagnostics = []
     sources: dict[str, _Calls] = {}
+    indexes: list[CallFlow] = []
     terms = {
         s: i for i, s in enumerate(dict.fromkeys(re.findall(r"[a-zA-Z_]\w*", prompt, re.ASCII)))
     }
@@ -518,6 +450,7 @@ def _collect(prompt: str, files: dict[str, bytes]) -> Record:
             module = path.removeprefix("src/").rsplit(".", 1)[0].replace("/", ".")
             index = _Calls(path, module.removesuffix(".__init__"), module.rpartition(".")[0], terms)
             index.visit(tree)
+            indexes.append(index)
             for symbol in index.functions:
                 if symbol in sources:
                     return {}
@@ -568,21 +501,21 @@ def _collect(prompt: str, files: dict[str, bytes]) -> Record:
     # only on a unique module+symbol suffix, never just a matching function name.
     omitted_modules: dict[str, set[str]] = {}
     candidates: list[tuple[str, str, int]] = []
-    for index in dict.fromkeys(sources.values()):
-        for caller, target, line in index.calls:
-            if caller not in sources:
-                continue
-            if target in sources:
-                candidates.append((caller, target, line))
-            elif not target.startswith(index.module + "."):
-                parts = target.split(".")
-                matches = [
-                    key for i in range(1, len(parts) - 1) if (key := ".".join(parts[i:])) in sources
-                ]
-                if len(matches) == 1:
-                    key = matches[0]
-                    omitted_modules.setdefault(sources[key].module, set()).add(target[: -len(key)])
-                    candidates.append((caller, key, line))
+    possible: set[tuple[str, int]] = set()
+    for caller, target, line, uncertain in resolve_calls(sources, indexes):
+        if uncertain:
+            possible.add((caller, line))
+        if target in sources:
+            candidates.append((caller, target, line))
+        elif not target.startswith(sources[caller].module + "."):
+            parts = target.split(".")
+            matches = [
+                key for i in range(1, len(parts) - 1) if (key := ".".join(parts[i:])) in sources
+            ]
+            if len(matches) == 1:
+                key = matches[0]
+                omitted_modules.setdefault(sources[key].module, set()).add(target[: -len(key)])
+                candidates.append((caller, key, line))
     for edge in candidates:
         if len(omitted_modules.get(sources[edge[1]].module, set())) < 2:
             pairs.append(edge)
@@ -596,6 +529,7 @@ def _collect(prompt: str, files: dict[str, bytes]) -> Record:
         callees.update({v for u, v, _ in pairs if u in callees})
     edit = editing and ("patch_context" in result or not _EXPAND.search(prompt))
     focus = roots if edit else callers | callees or set(sources)
+    partial |= any(s in sources[s].incomplete for s in focus)
     # Prefer explicit queries and failure locations over incidental edges.
     if len(pairs) > 6:
         pairs.sort(key=lambda row: not (row[0] in roots or row[1] in roots))
@@ -608,6 +542,7 @@ def _collect(prompt: str, files: dict[str, bytes]) -> Record:
             "at": f"{sources[u].path}:{locations[0]}",
             "caller": u.removeprefix(sources[u].module + "."),
             "target": v,
+            **({"possible": True} if any((u, line) in possible for line in locations) else {}),
             **({"also": locations[1:6]} if len(locations) > 1 else {}),
         }
         for (u, v), locations in sites_by_pair.items()
