@@ -1,0 +1,1272 @@
+{
+  "note": "Post-hoc intervention-turn regrade of all four published batches. Existing whole-delivery bills stay unchanged. No new trials.",
+  "attribution": [
+    {
+      "arm": "off",
+      "name": "scale_dev",
+      "trial": 1,
+      "operations": []
+    },
+    {
+      "arm": "off",
+      "name": "scale_sci",
+      "trial": 1,
+      "operations": []
+    },
+    {
+      "arm": "off",
+      "name": "precision_sci",
+      "trial": 1,
+      "operations": []
+    },
+    {
+      "arm": "off",
+      "name": "precision_sci",
+      "trial": 2,
+      "operations": []
+    },
+    {
+      "arm": "off",
+      "name": "precision_sci",
+      "trial": 3,
+      "operations": []
+    },
+    {
+      "arm": "auto",
+      "name": "scale_dev",
+      "trial": 1,
+      "operations": [
+        {
+          "operation": "sql.inspect",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "sql.inspect",
+          "outcome": "computed",
+          "turn": 2
+        },
+        {
+          "operation": "split",
+          "outcome": "computed",
+          "turn": 2
+        }
+      ]
+    },
+    {
+      "arm": "auto",
+      "name": "scale_sci",
+      "trial": 1,
+      "operations": [
+        {
+          "operation": "delivery.costs",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.holm",
+          "outcome": "computed",
+          "turn": 2
+        },
+        {
+          "operation": "delivery.holm",
+          "outcome": "computed",
+          "turn": 3
+        }
+      ]
+    },
+    {
+      "arm": "auto",
+      "name": "precision_sci",
+      "trial": 1,
+      "operations": [
+        {
+          "operation": "delivery.costs",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.costs",
+          "outcome": "failed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.costs",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.holm",
+          "outcome": "computed",
+          "turn": 2
+        },
+        {
+          "operation": "delivery.holm",
+          "outcome": "computed",
+          "turn": 2
+        }
+      ]
+    },
+    {
+      "arm": "auto",
+      "name": "precision_sci",
+      "trial": 2,
+      "operations": [
+        {
+          "operation": "delivery.costs",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.holm",
+          "outcome": "computed",
+          "turn": 2
+        }
+      ]
+    },
+    {
+      "arm": "auto",
+      "name": "precision_sci",
+      "trial": 3,
+      "operations": [
+        {
+          "operation": "delivery.costs",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.holm",
+          "outcome": "computed",
+          "turn": 2
+        }
+      ]
+    },
+    {
+      "arm": "minus",
+      "name": "scale_dev",
+      "trial": 1,
+      "operations": [
+        {
+          "operation": "sql.check",
+          "outcome": "failed",
+          "turn": 1
+        },
+        {
+          "operation": "sql.inspect",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "sql.inspect",
+          "outcome": "computed",
+          "turn": 2
+        },
+        {
+          "operation": "split",
+          "outcome": "withheld",
+          "turn": 2
+        },
+        {
+          "operation": "split",
+          "outcome": "withheld",
+          "turn": 2
+        },
+        {
+          "operation": "split",
+          "outcome": "withheld",
+          "turn": 2
+        }
+      ]
+    },
+    {
+      "arm": "minus",
+      "name": "scale_sci",
+      "trial": 1,
+      "operations": [
+        {
+          "operation": "delivery.costs",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.costs",
+          "outcome": "computed",
+          "turn": 1,
+          "delegated": true
+        },
+        {
+          "operation": "delivery.costs",
+          "outcome": "failed",
+          "turn": 1,
+          "delegated": true
+        },
+        {
+          "operation": "delivery.holm",
+          "outcome": "withheld",
+          "turn": 2
+        },
+        {
+          "operation": "delivery.holm",
+          "outcome": "withheld",
+          "turn": 3
+        }
+      ]
+    },
+    {
+      "arm": "minus",
+      "name": "precision_sci",
+      "trial": 1,
+      "operations": [
+        {
+          "operation": "delivery.costs",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.costs",
+          "outcome": "failed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.costs",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.holm",
+          "outcome": "withheld",
+          "turn": 2
+        }
+      ]
+    },
+    {
+      "arm": "minus",
+      "name": "precision_sci",
+      "trial": 2,
+      "operations": [
+        {
+          "operation": "delivery.costs",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.holm",
+          "outcome": "withheld",
+          "turn": 2
+        }
+      ]
+    },
+    {
+      "arm": "minus",
+      "name": "precision_sci",
+      "trial": 3,
+      "operations": [
+        {
+          "operation": "delivery.costs",
+          "outcome": "computed",
+          "turn": 1
+        },
+        {
+          "operation": "delivery.holm",
+          "outcome": "withheld",
+          "turn": 2
+        }
+      ]
+    }
+  ],
+  "contrasts": {
+    "arms": {
+      "off": {
+        "passed": 5,
+        "attempts": 5,
+        "correct": 1965,
+        "possible": 1965,
+        "diagnostics_correct": 0,
+        "diagnostics_possible": 0,
+        "quality": 1.0,
+        "completion": 1.0,
+        "agent_noncached": 56862,
+        "elapsed_ms": 836986,
+        "commands": 69,
+        "mcp": 0,
+        "atr_mcp": 0,
+        "agents": 11,
+        "other_calls": 3,
+        "errors": 0,
+        "command_failures": 5,
+        "mcp_failures": 0,
+        "workbench_calls": 0,
+        "workbench_help": 0,
+        "workbench_failures": 0,
+        "workbench_unknown": 0,
+        "receipts": 120,
+        "last_usage_checks": 120,
+        "usage": {
+          "input_tokens": 3648282,
+          "cached_input_tokens": 3430521,
+          "output_tokens": 49353,
+          "reasoning_output_tokens": 7736,
+          "cache_write_input_tokens": 0
+        },
+        "uncached_input": 217761,
+        "noncached": 267114,
+        "cache_rate": 0.9403113575101925,
+        "per_success": 53422.8,
+        "cold_start": 295786,
+        "followup": 111428,
+        "turns": 11,
+        "turns_passed": 11,
+        "task_mean_quality": 1.0
+      },
+      "auto": {
+        "passed": 5,
+        "attempts": 5,
+        "correct": 1965,
+        "possible": 1965,
+        "diagnostics_correct": 0,
+        "diagnostics_possible": 0,
+        "quality": 1.0,
+        "completion": 1.0,
+        "agent_noncached": 29378,
+        "elapsed_ms": 724039,
+        "commands": 49,
+        "mcp": 0,
+        "atr_mcp": 0,
+        "agents": 11,
+        "other_calls": 2,
+        "errors": 0,
+        "command_failures": 3,
+        "mcp_failures": 0,
+        "workbench_calls": 14,
+        "workbench_help": 2,
+        "workbench_failures": 0,
+        "workbench_unknown": 6,
+        "receipts": 98,
+        "last_usage_checks": 98,
+        "usage": {
+          "input_tokens": 2741175,
+          "cached_input_tokens": 2548067,
+          "output_tokens": 27819,
+          "reasoning_output_tokens": 2770,
+          "cache_write_input_tokens": 0
+        },
+        "uncached_input": 193108,
+        "noncached": 220927,
+        "cache_rate": 0.9295528377429387,
+        "per_success": 44185.4,
+        "cold_start": 220927,
+        "followup": 59192,
+        "turns": 11,
+        "turns_passed": 11,
+        "task_mean_quality": 1.0
+      },
+      "minus": {
+        "passed": 5,
+        "attempts": 5,
+        "correct": 1965,
+        "possible": 1965,
+        "diagnostics_correct": 0,
+        "diagnostics_possible": 0,
+        "quality": 1.0,
+        "completion": 1.0,
+        "agent_noncached": 31120,
+        "elapsed_ms": 943676,
+        "commands": 62,
+        "mcp": 0,
+        "atr_mcp": 0,
+        "agents": 11,
+        "other_calls": 1,
+        "errors": 0,
+        "command_failures": 12,
+        "mcp_failures": 0,
+        "workbench_calls": 17,
+        "workbench_help": 3,
+        "workbench_failures": 9,
+        "workbench_unknown": 4,
+        "receipts": 113,
+        "last_usage_checks": 113,
+        "usage": {
+          "input_tokens": 3192147,
+          "cached_input_tokens": 2999072,
+          "output_tokens": 40091,
+          "reasoning_output_tokens": 6718,
+          "cache_write_input_tokens": 0
+        },
+        "uncached_input": 193075,
+        "noncached": 233166,
+        "cache_rate": 0.9395156300759332,
+        "per_success": 46633.2,
+        "cold_start": 250062,
+        "followup": 90848,
+        "turns": 11,
+        "turns_passed": 11,
+        "task_mean_quality": 1.0
+      }
+    },
+    "spent": 721207,
+    "known_spent": 721207,
+    "pairs": [
+      {
+        "name": "precision_sci",
+        "trial": 1,
+        "withheld": "delivery.holm",
+        "withheld_calls": 1,
+        "computed_calls": 2,
+        "native_comparable": true,
+        "identified": true,
+        "problems": {}
+      },
+      {
+        "name": "precision_sci",
+        "trial": 2,
+        "withheld": "delivery.holm",
+        "withheld_calls": 1,
+        "computed_calls": 1,
+        "native_comparable": true,
+        "identified": true,
+        "problems": {}
+      },
+      {
+        "name": "precision_sci",
+        "trial": 3,
+        "withheld": "delivery.holm",
+        "withheld_calls": 1,
+        "computed_calls": 1,
+        "native_comparable": true,
+        "identified": true,
+        "problems": {}
+      },
+      {
+        "name": "scale_dev",
+        "trial": 1,
+        "withheld": "split",
+        "withheld_calls": 3,
+        "computed_calls": 1,
+        "native_comparable": true,
+        "identified": true,
+        "problems": {}
+      },
+      {
+        "name": "scale_sci",
+        "trial": 1,
+        "withheld": "delivery.holm",
+        "withheld_calls": 2,
+        "computed_calls": 2,
+        "native_comparable": true,
+        "identified": true,
+        "problems": {}
+      }
+    ],
+    "off_to_auto": {
+      "overall": {
+        "off": {
+          "passed": 5,
+          "attempts": 5,
+          "correct": 1965,
+          "possible": 1965,
+          "diagnostics_correct": 0,
+          "diagnostics_possible": 0,
+          "quality": 1.0,
+          "completion": 1.0,
+          "agent_noncached": 56862,
+          "elapsed_ms": 836986,
+          "commands": 69,
+          "mcp": 0,
+          "atr_mcp": 0,
+          "agents": 11,
+          "other_calls": 3,
+          "errors": 0,
+          "command_failures": 5,
+          "mcp_failures": 0,
+          "workbench_calls": 0,
+          "workbench_help": 0,
+          "workbench_failures": 0,
+          "workbench_unknown": 0,
+          "receipts": 120,
+          "last_usage_checks": 120,
+          "usage": {
+            "input_tokens": 3648282,
+            "cached_input_tokens": 3430521,
+            "output_tokens": 49353,
+            "reasoning_output_tokens": 7736,
+            "cache_write_input_tokens": 0
+          },
+          "uncached_input": 217761,
+          "noncached": 267114,
+          "cache_rate": 0.9403113575101925,
+          "per_success": 53422.8,
+          "cold_start": 295786,
+          "followup": 111428,
+          "turns": 11,
+          "turns_passed": 11,
+          "task_mean_quality": 1.0
+        },
+        "auto": {
+          "passed": 5,
+          "attempts": 5,
+          "correct": 1965,
+          "possible": 1965,
+          "diagnostics_correct": 0,
+          "diagnostics_possible": 0,
+          "quality": 1.0,
+          "completion": 1.0,
+          "agent_noncached": 29378,
+          "elapsed_ms": 724039,
+          "commands": 49,
+          "mcp": 0,
+          "atr_mcp": 0,
+          "agents": 11,
+          "other_calls": 2,
+          "errors": 0,
+          "command_failures": 3,
+          "mcp_failures": 0,
+          "workbench_calls": 14,
+          "workbench_help": 2,
+          "workbench_failures": 0,
+          "workbench_unknown": 6,
+          "receipts": 98,
+          "last_usage_checks": 98,
+          "usage": {
+            "input_tokens": 2741175,
+            "cached_input_tokens": 2548067,
+            "output_tokens": 27819,
+            "reasoning_output_tokens": 2770,
+            "cache_write_input_tokens": 0
+          },
+          "uncached_input": 193108,
+          "noncached": 220927,
+          "cache_rate": 0.9295528377429387,
+          "per_success": 44185.4,
+          "cold_start": 220927,
+          "followup": 59192,
+          "turns": 11,
+          "turns_passed": 11,
+          "task_mean_quality": 1.0
+        },
+        "saving": 0.17291119147629852,
+        "saving_per_success": 0.17291119147629852,
+        "quality_gain": 0.0,
+        "completion_gain": 0.0,
+        "verdict": "hold",
+        "cold_saving": 0.2530850006423563,
+        "followup_saving": 0.4687870194206124
+      },
+      "tasks": {
+        "precision_sci": {
+          "off": {
+            "passed": 3,
+            "attempts": 3,
+            "correct": 909,
+            "possible": 909,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 28941,
+            "elapsed_ms": 384006,
+            "commands": 33,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 6,
+            "other_calls": 2,
+            "errors": 0,
+            "command_failures": 0,
+            "mcp_failures": 0,
+            "workbench_calls": 0,
+            "workbench_help": 0,
+            "workbench_failures": 0,
+            "workbench_unknown": 0,
+            "receipts": 57,
+            "last_usage_checks": 57,
+            "usage": {
+              "input_tokens": 1520662,
+              "cached_input_tokens": 1406260,
+              "output_tokens": 21947,
+              "reasoning_output_tokens": 1105,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 114402,
+            "noncached": 136349,
+            "cache_rate": 0.9247682917045339,
+            "per_success": 45449.666666666664,
+            "cold_start": 148125,
+            "followup": 47309,
+            "turns": 6,
+            "turns_passed": 6,
+            "task_mean_quality": 1.0
+          },
+          "auto": {
+            "passed": 3,
+            "attempts": 3,
+            "correct": 909,
+            "possible": 909,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 14767,
+            "elapsed_ms": 288113,
+            "commands": 25,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 6,
+            "other_calls": 0,
+            "errors": 0,
+            "command_failures": 0,
+            "mcp_failures": 0,
+            "workbench_calls": 8,
+            "workbench_help": 1,
+            "workbench_failures": 0,
+            "workbench_unknown": 4,
+            "receipts": 50,
+            "last_usage_checks": 50,
+            "usage": {
+              "input_tokens": 1301486,
+              "cached_input_tokens": 1195778,
+              "output_tokens": 12554,
+              "reasoning_output_tokens": 787,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 105708,
+            "noncached": 118262,
+            "cache_rate": 0.9187789957018362,
+            "per_success": 39420.666666666664,
+            "cold_start": 118262,
+            "followup": 27713,
+            "turns": 6,
+            "turns_passed": 6,
+            "task_mean_quality": 1.0
+          },
+          "saving": 0.13265223800687942,
+          "saving_per_success": 0.13265223800687942,
+          "quality_gain": 0.0,
+          "completion_gain": 0.0,
+          "verdict": "hold",
+          "cold_saving": 0.20160675105485237,
+          "followup_saving": 0.41421294045530443
+        },
+        "scale_dev": {
+          "off": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 61,
+            "possible": 61,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 11698,
+            "elapsed_ms": 288388,
+            "commands": 20,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 2,
+            "other_calls": 1,
+            "errors": 0,
+            "command_failures": 4,
+            "mcp_failures": 0,
+            "workbench_calls": 0,
+            "workbench_help": 0,
+            "workbench_failures": 0,
+            "workbench_unknown": 0,
+            "receipts": 36,
+            "last_usage_checks": 36,
+            "usage": {
+              "input_tokens": 1314881,
+              "cached_input_tokens": 1249668,
+              "output_tokens": 15819,
+              "reasoning_output_tokens": 5859,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 65213,
+            "noncached": 81032,
+            "cache_rate": 0.9504038768527342,
+            "per_success": 81032.0,
+            "cold_start": 81032,
+            "followup": 31152,
+            "turns": 2,
+            "turns_passed": 2,
+            "task_mean_quality": 1.0
+          },
+          "auto": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 61,
+            "possible": 61,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 6330,
+            "elapsed_ms": 282002,
+            "commands": 15,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 2,
+            "other_calls": 0,
+            "errors": 0,
+            "command_failures": 3,
+            "mcp_failures": 0,
+            "workbench_calls": 3,
+            "workbench_help": 0,
+            "workbench_failures": 0,
+            "workbench_unknown": 0,
+            "receipts": 25,
+            "last_usage_checks": 25,
+            "usage": {
+              "input_tokens": 832174,
+              "cached_input_tokens": 784445,
+              "output_tokens": 11134,
+              "reasoning_output_tokens": 1761,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 47729,
+            "noncached": 58863,
+            "cache_rate": 0.9426454082920158,
+            "per_success": 58863.0,
+            "cold_start": 58863,
+            "followup": 17908,
+            "turns": 2,
+            "turns_passed": 2,
+            "task_mean_quality": 1.0
+          },
+          "saving": 0.2735832757429164,
+          "saving_per_success": 0.2735832757429164,
+          "quality_gain": 0.0,
+          "completion_gain": 0.0,
+          "verdict": "hold",
+          "cold_saving": 0.2735832757429164,
+          "followup_saving": 0.42514124293785316
+        },
+        "scale_sci": {
+          "off": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 995,
+            "possible": 995,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 16223,
+            "elapsed_ms": 164592,
+            "commands": 16,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 3,
+            "other_calls": 0,
+            "errors": 0,
+            "command_failures": 1,
+            "mcp_failures": 0,
+            "workbench_calls": 0,
+            "workbench_help": 0,
+            "workbench_failures": 0,
+            "workbench_unknown": 0,
+            "receipts": 27,
+            "last_usage_checks": 27,
+            "usage": {
+              "input_tokens": 812739,
+              "cached_input_tokens": 774593,
+              "output_tokens": 11587,
+              "reasoning_output_tokens": 772,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 38146,
+            "noncached": 49733,
+            "cache_rate": 0.9530648830682421,
+            "per_success": 49733.0,
+            "cold_start": 66629,
+            "followup": 32967,
+            "turns": 3,
+            "turns_passed": 3,
+            "task_mean_quality": 1.0
+          },
+          "auto": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 995,
+            "possible": 995,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 8281,
+            "elapsed_ms": 153924,
+            "commands": 9,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 3,
+            "other_calls": 2,
+            "errors": 0,
+            "command_failures": 0,
+            "mcp_failures": 0,
+            "workbench_calls": 3,
+            "workbench_help": 1,
+            "workbench_failures": 0,
+            "workbench_unknown": 2,
+            "receipts": 23,
+            "last_usage_checks": 23,
+            "usage": {
+              "input_tokens": 607515,
+              "cached_input_tokens": 567844,
+              "output_tokens": 4131,
+              "reasoning_output_tokens": 222,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 39671,
+            "noncached": 43802,
+            "cache_rate": 0.9346995547435043,
+            "per_success": 43802.0,
+            "cold_start": 43802,
+            "followup": 13571,
+            "turns": 3,
+            "turns_passed": 3,
+            "task_mean_quality": 1.0
+          },
+          "saving": 0.1192568314801038,
+          "saving_per_success": 0.1192568314801038,
+          "quality_gain": 0.0,
+          "completion_gain": 0.0,
+          "verdict": "hold",
+          "cold_saving": 0.34259856819102796,
+          "followup_saving": 0.588345921679255
+        }
+      }
+    },
+    "minus_to_auto": {
+      "overall": {
+        "auto": {
+          "passed": 5,
+          "attempts": 5,
+          "correct": 1965,
+          "possible": 1965,
+          "diagnostics_correct": 0,
+          "diagnostics_possible": 0,
+          "quality": 1.0,
+          "completion": 1.0,
+          "agent_noncached": 29378,
+          "elapsed_ms": 724039,
+          "commands": 49,
+          "mcp": 0,
+          "atr_mcp": 0,
+          "agents": 11,
+          "other_calls": 2,
+          "errors": 0,
+          "command_failures": 3,
+          "mcp_failures": 0,
+          "workbench_calls": 14,
+          "workbench_help": 2,
+          "workbench_failures": 0,
+          "workbench_unknown": 6,
+          "receipts": 98,
+          "last_usage_checks": 98,
+          "usage": {
+            "input_tokens": 2741175,
+            "cached_input_tokens": 2548067,
+            "output_tokens": 27819,
+            "reasoning_output_tokens": 2770,
+            "cache_write_input_tokens": 0
+          },
+          "uncached_input": 193108,
+          "noncached": 220927,
+          "cache_rate": 0.9295528377429387,
+          "per_success": 44185.4,
+          "cold_start": 220927,
+          "followup": 59192,
+          "turns": 11,
+          "turns_passed": 11,
+          "task_mean_quality": 1.0
+        },
+        "saving": 0.05249050033023683,
+        "saving_per_success": 0.05249050033023672,
+        "quality_gain": 0.0,
+        "completion_gain": 0.0,
+        "verdict": "hold",
+        "cold_saving": 0.11651110524589903,
+        "followup_saving": 0.3484501585065164,
+        "minus": {
+          "passed": 5,
+          "attempts": 5,
+          "correct": 1965,
+          "possible": 1965,
+          "diagnostics_correct": 0,
+          "diagnostics_possible": 0,
+          "quality": 1.0,
+          "completion": 1.0,
+          "agent_noncached": 31120,
+          "elapsed_ms": 943676,
+          "commands": 62,
+          "mcp": 0,
+          "atr_mcp": 0,
+          "agents": 11,
+          "other_calls": 1,
+          "errors": 0,
+          "command_failures": 12,
+          "mcp_failures": 0,
+          "workbench_calls": 17,
+          "workbench_help": 3,
+          "workbench_failures": 9,
+          "workbench_unknown": 4,
+          "receipts": 113,
+          "last_usage_checks": 113,
+          "usage": {
+            "input_tokens": 3192147,
+            "cached_input_tokens": 2999072,
+            "output_tokens": 40091,
+            "reasoning_output_tokens": 6718,
+            "cache_write_input_tokens": 0
+          },
+          "uncached_input": 193075,
+          "noncached": 233166,
+          "cache_rate": 0.9395156300759332,
+          "per_success": 46633.2,
+          "cold_start": 250062,
+          "followup": 90848,
+          "turns": 11,
+          "turns_passed": 11,
+          "task_mean_quality": 1.0
+        }
+      },
+      "tasks": {
+        "precision_sci": {
+          "auto": {
+            "passed": 3,
+            "attempts": 3,
+            "correct": 909,
+            "possible": 909,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 14767,
+            "elapsed_ms": 288113,
+            "commands": 25,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 6,
+            "other_calls": 0,
+            "errors": 0,
+            "command_failures": 0,
+            "mcp_failures": 0,
+            "workbench_calls": 8,
+            "workbench_help": 1,
+            "workbench_failures": 0,
+            "workbench_unknown": 4,
+            "receipts": 50,
+            "last_usage_checks": 50,
+            "usage": {
+              "input_tokens": 1301486,
+              "cached_input_tokens": 1195778,
+              "output_tokens": 12554,
+              "reasoning_output_tokens": 787,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 105708,
+            "noncached": 118262,
+            "cache_rate": 0.9187789957018362,
+            "per_success": 39420.666666666664,
+            "cold_start": 118262,
+            "followup": 27713,
+            "turns": 6,
+            "turns_passed": 6,
+            "task_mean_quality": 1.0
+          },
+          "saving": -0.01843766416066006,
+          "saving_per_success": -0.01843766416065984,
+          "quality_gain": 0.0,
+          "completion_gain": 0.0,
+          "verdict": "hold",
+          "cold_saving": 0.11092567115481478,
+          "followup_saving": 0.32394125683060104,
+          "minus": {
+            "passed": 3,
+            "attempts": 3,
+            "correct": 909,
+            "possible": 909,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 17105,
+            "elapsed_ms": 482417,
+            "commands": 30,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 6,
+            "other_calls": 0,
+            "errors": 0,
+            "command_failures": 3,
+            "mcp_failures": 0,
+            "workbench_calls": 6,
+            "workbench_help": 2,
+            "workbench_failures": 2,
+            "workbench_unknown": 3,
+            "receipts": 56,
+            "last_usage_checks": 56,
+            "usage": {
+              "input_tokens": 1481454,
+              "cached_input_tokens": 1382918,
+              "output_tokens": 17585,
+              "reasoning_output_tokens": 1416,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 98536,
+            "noncached": 116121,
+            "cache_rate": 0.9334869661832227,
+            "per_success": 38707.0,
+            "cold_start": 133017,
+            "followup": 40992,
+            "turns": 6,
+            "turns_passed": 6,
+            "task_mean_quality": 1.0
+          }
+        },
+        "scale_dev": {
+          "auto": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 61,
+            "possible": 61,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 6330,
+            "elapsed_ms": 282002,
+            "commands": 15,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 2,
+            "other_calls": 0,
+            "errors": 0,
+            "command_failures": 3,
+            "mcp_failures": 0,
+            "workbench_calls": 3,
+            "workbench_help": 0,
+            "workbench_failures": 0,
+            "workbench_unknown": 0,
+            "receipts": 25,
+            "last_usage_checks": 25,
+            "usage": {
+              "input_tokens": 832174,
+              "cached_input_tokens": 784445,
+              "output_tokens": 11134,
+              "reasoning_output_tokens": 1761,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 47729,
+            "noncached": 58863,
+            "cache_rate": 0.9426454082920158,
+            "per_success": 58863.0,
+            "cold_start": 58863,
+            "followup": 17908,
+            "turns": 2,
+            "turns_passed": 2,
+            "task_mean_quality": 1.0
+          },
+          "saving": 0.0138383956842969,
+          "saving_per_success": 0.0138383956842969,
+          "quality_gain": 0.0,
+          "completion_gain": 0.0,
+          "verdict": "hold",
+          "cold_saving": 0.0138383956842969,
+          "followup_saving": 0.17550644567219154,
+          "minus": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 61,
+            "possible": 61,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 3398,
+            "elapsed_ms": 266213,
+            "commands": 15,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 2,
+            "other_calls": 0,
+            "errors": 0,
+            "command_failures": 6,
+            "mcp_failures": 0,
+            "workbench_calls": 6,
+            "workbench_help": 1,
+            "workbench_failures": 4,
+            "workbench_unknown": 0,
+            "receipts": 26,
+            "last_usage_checks": 26,
+            "usage": {
+              "input_tokens": 844598,
+              "cached_input_tokens": 798021,
+              "output_tokens": 13112,
+              "reasoning_output_tokens": 4384,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 46577,
+            "noncached": 59689,
+            "cache_rate": 0.9448530543524849,
+            "per_success": 59689.0,
+            "cold_start": 59689,
+            "followup": 21720,
+            "turns": 2,
+            "turns_passed": 2,
+            "task_mean_quality": 1.0
+          }
+        },
+        "scale_sci": {
+          "auto": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 995,
+            "possible": 995,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 8281,
+            "elapsed_ms": 153924,
+            "commands": 9,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 3,
+            "other_calls": 2,
+            "errors": 0,
+            "command_failures": 0,
+            "mcp_failures": 0,
+            "workbench_calls": 3,
+            "workbench_help": 1,
+            "workbench_failures": 0,
+            "workbench_unknown": 2,
+            "receipts": 23,
+            "last_usage_checks": 23,
+            "usage": {
+              "input_tokens": 607515,
+              "cached_input_tokens": 567844,
+              "output_tokens": 4131,
+              "reasoning_output_tokens": 222,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 39671,
+            "noncached": 43802,
+            "cache_rate": 0.9346995547435043,
+            "per_success": 43802.0,
+            "cold_start": 43802,
+            "followup": 13571,
+            "turns": 3,
+            "turns_passed": 3,
+            "task_mean_quality": 1.0
+          },
+          "saving": 0.23631355045679614,
+          "saving_per_success": 0.23631355045679614,
+          "quality_gain": 0.0,
+          "completion_gain": 0.0,
+          "verdict": "hold",
+          "cold_saving": 0.23631355045679614,
+          "followup_saving": 0.5176642024452658,
+          "minus": {
+            "passed": 1,
+            "attempts": 1,
+            "correct": 995,
+            "possible": 995,
+            "diagnostics_correct": 0,
+            "diagnostics_possible": 0,
+            "quality": 1.0,
+            "completion": 1.0,
+            "agent_noncached": 10617,
+            "elapsed_ms": 195046,
+            "commands": 17,
+            "mcp": 0,
+            "atr_mcp": 0,
+            "agents": 3,
+            "other_calls": 1,
+            "errors": 0,
+            "command_failures": 3,
+            "mcp_failures": 0,
+            "workbench_calls": 5,
+            "workbench_help": 0,
+            "workbench_failures": 3,
+            "workbench_unknown": 1,
+            "receipts": 31,
+            "last_usage_checks": 31,
+            "usage": {
+              "input_tokens": 866095,
+              "cached_input_tokens": 818133,
+              "output_tokens": 9394,
+              "reasoning_output_tokens": 918,
+              "cache_write_input_tokens": 0
+            },
+            "uncached_input": 47962,
+            "noncached": 57356,
+            "cache_rate": 0.9446227030522056,
+            "per_success": 57356.0,
+            "cold_start": 57356,
+            "followup": 28136,
+            "turns": 3,
+            "turns_passed": 3,
+            "task_mean_quality": 1.0
+          }
+        }
+      }
+    }
+  },
+  "regrade": {
+    "matched_pairs": 5,
+    "reviewed": 0,
+    "workflows": [],
+    "skipped": 5,
+    "marginal": [
+      {
+        "name": "precision_sci",
+        "trial": 2,
+        "operation": "delivery.holm",
+        "auto_calls": 1,
+        "withheld_calls": 1,
+        "conditional": true,
+        "reason": "comparable",
+        "delta": 7981,
+        "cold_delta": 7981,
+        "from_turn": 2,
+        "window_delta": 6502,
+        "window_cold_delta": 7064,
+        "vote": "prefer",
+        "advice": "observe"
+      },
+      {
+        "name": "precision_sci",
+        "trial": 3,
+        "operation": "delivery.holm",
+        "auto_calls": 1,
+        "withheld_calls": 1,
+        "conditional": true,
+        "reason": "comparable",
+        "delta": -9034,
+        "cold_delta": 7862,
+        "from_turn": 2,
+        "window_delta": 4263,
+        "window_cold_delta": 4322,
+        "vote": "prefer",
+        "advice": "prefer"
+      }
+    ]
+  },
+  "replay": {
+    "matched_pairs": 5,
+    "reviewed": 0,
+    "workflows": [],
+    "skipped": 5,
+    "marginal": []
+  },
+  "workflows": {
+    "pairs": 5,
+    "paths": 4,
+    "control": 267114,
+    "assisted": 220927,
+    "control_passed": 5,
+    "assisted_passed": 5,
+    "interventions": 2,
+    "advice": {
+      "prefer": 1
+    }
+  }
+}

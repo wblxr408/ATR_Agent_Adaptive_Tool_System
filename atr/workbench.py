@@ -101,17 +101,34 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             next(iter(data.values())), args.base, args.new, args.mode, decision=decision
         )
     if args.kind == "delivery":
+        from atr.delivery_review import validate as validate_delivery
         from atr.delivery_study import analyze
 
+        raw = next(iter(data.values()))
         table = analyze(
-            next(iter(data.values())),
+            raw,
             args.base,
             args.challengers,
             args.stage,
             args.mode,
             decision=decision,
+            common=args.common,
         )
-        return {"table": table} if table else {}
+        if not table:
+            return {}
+        checked = validate_delivery(
+            raw,
+            args.base,
+            args.challengers,
+            args.stage,
+            args.mode,
+            table,
+            decision=decision,
+            common=args.common,
+        )
+        if checked is False:
+            return {}
+        return {"table": table, "verified_rows": len(table) - 1 if checked else None}
     return _panel(args, data, decision)
 
 
@@ -175,9 +192,17 @@ def main() -> int:
     )
     study.add_argument("file")
     study.add_argument("base")
-    study.add_argument("stage")
+    study.add_argument(
+        "stage",
+        help="Name a source phase. The same call includes all phases combined and, with holm, every case omission.",
+    )
     study.add_argument("mode", choices=["costs", "holm"])
     study.add_argument("challengers", nargs="+")
+    study.add_argument(
+        "--common",
+        action="store_true",
+        help="Use only complete original keys shared by all requested arms",
+    )
     study.add_argument("-o", help="Create a new CSV only when requested")
     for calculation in (panel, cost, study):
         calculation.allow_abbrev = False
@@ -219,13 +244,11 @@ def main() -> int:
                 buf = io.StringIO(newline="")
                 csv.writer(buf, lineterminator="\n").writerows(result["table"])
                 content = buf.getvalue()
-                if args.kind == "cost":
-                    actual = csv.reader(io.StringIO(content, newline=""), strict=True)
-                    if list(actual) != [
-                        ["" if cell is None else str(cell) for cell in row]
-                        for row in result["table"]
-                    ]:
-                        raise ValueError("CSV round trip failed")
+                actual = csv.reader(io.StringIO(content, newline=""), strict=True)
+                if list(actual) != [
+                    ["" if cell is None else str(cell) for cell in row] for row in result["table"]
+                ]:
+                    raise ValueError("CSV round trip failed")
                 verified = result.get("verified_rows")
                 result = {
                     "columns": header,
@@ -234,8 +257,7 @@ def main() -> int:
                     if args.kind == "delivery"
                     else [row for row in rows if row[0] == "all"],
                 }
-                if args.kind == "cost":
-                    result["verified_rows"] = verified
+                result["verified_rows"] = verified
                 if args.mode in ("cluster", "balanced"):
                     result["deletions"] = {}
                     for k in sorted({row[1] for row in rows}):

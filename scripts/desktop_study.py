@@ -18,7 +18,18 @@ from scripts.desktop_meter import StudyBinding, compare, measure
 
 Row = dict[str, Any]
 CORE = ("dev", "repair", "science", "replication")
-NAMES = (*CORE, "holdout", "migration", "hard_dev", "hard_sci", "blind_dev", "blind_sci")
+NAMES = (
+    *CORE,
+    "holdout",
+    "migration",
+    "hard_dev",
+    "hard_sci",
+    "blind_dev",
+    "blind_sci",
+    "scale_dev",
+    "scale_sci",
+    "precision_sci",
+)
 
 
 def _task(name: str) -> Row:
@@ -189,6 +200,64 @@ def report(off: list[Row], auto: list[Row]) -> Row:
     return result
 
 
+def _attach_operations(home: Path, rec: Row, row: Row) -> bool:
+    """Read the trusted execution ledger. Empty off-hook events inject no data."""
+    from atr import adaptive
+
+    row["local_operations"] = []
+    row["delegated_operations"] = 0
+    binding: StudyBinding | None = rec.get("binding")
+    if (home / adaptive.DB).is_file():
+        with adaptive.connect(home, create=False) as db:
+            parent = adaptive.key(rec["id"])
+            sources = [parent, *(adaptive.key(child) for child in rec["children"])]
+            placeholders = ",".join("?" for _ in sources)
+            for item in db.execute(
+                f"SELECT thread,operation,outcome,started FROM runs WHERE thread IN ({placeholders}) ORDER BY started,rowid",
+                sources,
+            ):
+                event = dict(
+                    operation=item["operation"],
+                    outcome=item["outcome"],
+                    turn=binding.turn_for(item["started"]) if binding else None,
+                )
+                if item["thread"] != parent:
+                    event["delegated"] = True
+                    row["delegated_operations"] += 1
+                row["local_operations"].append(event)
+    ticket = home / "desktop-meter" / (Path(rec["dir"]).name + ".jsonl")
+    row["submit_events"] = row["submit_receipts"] = 0
+    expected = "off" if rec["mode"] == "off" else "auto"
+    try:
+        if ticket.exists():
+            if (
+                not ticket.is_file()
+                or ticket.resolve() != ticket
+                or ticket.stat().st_nlink != 1
+                or ticket.stat().st_size > 16384
+            ):
+                return False
+            for line in ticket.read_bytes().splitlines():
+                event = json.loads(line)
+                row["submit_events"] += 1
+                if (
+                    event["mode"] != expected
+                    or type(event["bytes"]) is not int
+                    or event["bytes"] != 0
+                    or event["evidence"] is not False
+                ):
+                    row["submit_receipts"] += 1
+    except (KeyError, ValueError, OSError, TypeError):
+        return False
+    if row["submit_receipts"]:
+        return False
+    if expected == "off":
+        return not row["local_operations"]
+    return not row["meter"].get("atr_mcp") and row["meter"].get("workbench_calls", 0) <= len(
+        row["local_operations"]
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="cmd", required=True)
@@ -217,6 +286,18 @@ def main() -> None:
     else:
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
         groups: dict[str, list[Row]] = {"off": [], "auto": []}
+        withheld: dict[str, str] = {}
+        if any(entry["mode"] == "minus" for entry in manifest):
+            if not args.learn_home:
+                parser.error("Three-arm grading needs local --learn-home receipts")
+            args.audit_desktop = True
+            groups["minus"] = []
+            for entry in manifest:
+                if entry["mode"] == "minus":
+                    if withheld.setdefault(entry["name"], entry["without"]) != entry["without"]:
+                        parser.error(
+                            "Use the same withheld operation across replications of each task"
+                        )
         seen = set()
         bound = set()
         distinct = len({row["dir"] for row in manifest}) == len(manifest)
@@ -233,39 +314,71 @@ def main() -> None:
             meter = measure(rec["id"], len(task["prompts"]), binding=binding)
             row = grade(root, rec["dir"], rec["name"], meter, rec["trial"])
             if binding:
-                auto_mode = rec["mode"] == "auto"
+                auto_mode = rec["mode"] != "off"
                 stable = all(g == auto_mode for g in binding.guides)
                 isolated = (
                     binding.matched
                     and distinct
                     and stable
-                    and (auto_mode or not (meter["atr_mcp"] or meter["workbench_calls"]))
+                    and (
+                        auto_mode
+                        or not (
+                            meter["atr_mcp"]
+                            or meter["workbench_calls"]
+                            or meter.get("workbench_help")
+                        )
+                    )
                 )
-                if args.audit_desktop:
+                if args.audit_desktop or (args.learn_home and binding.guides):
                     isolated = isolated and bool(binding.guides)
                     row["assignment"] = dict(
                         isolated=isolated,
                         prompts_matched=binding.matched,
                         guide_events=binding.guides,
                     )
+                    if args.learn_home:
+                        if not _attach_operations(
+                            args.learn_home.resolve(),
+                            dict(rec, children=binding.children, binding=binding),
+                            row,
+                        ):
+                            row["assignment"]["isolated"] = isolated = False
                 if isolated and meter["complete"]:
                     bound.add((rec["name"], rec["trial"], rec["mode"]))
             groups[rec["mode"]].append(row)
-        result = report(**groups)
+        result = report(groups["off"], groups["auto"])
+        if withheld:
+            from scripts.desktop_contrasts import summarize
+
+            result["rows"] = groups
+            result["contrasts"] = summarize(groups, withheld)
         if args.learn_home is not None:
             from atr.adaptive import review_study
 
-            def matched(r: Row) -> bool:
-                return all((r["name"], r["trial"], side) in bound for side in ("off", "auto"))
+            # Keep failed deliveries in the bill. Only a unique, independently
+            # auditable pair can supply a decision, even within a mixed study.
+            primary = [r for r in manifest if r["mode"] in ("off", "auto")]
+            keys = [(r["name"], r["trial"], r["mode"]) for r in primary]
+            matched_pairs = set()
+            for row in groups["off"]:
+                pair = (row["name"], row["trial"])
+                if not all(
+                    (*pair, arm) in bound and keys.count((*pair, arm)) == 1
+                    for arm in ("off", "auto")
+                ):
+                    continue
+                peer = next(r for r in groups["auto"] if (r["name"], r["trial"]) == pair)
+                if _summary([row], [peer])["verdict"] != "incomplete":
+                    matched_pairs.add(pair)
 
-            eligible = result["overall"]["verdict"] != "incomplete" and len(
-                {row["dir"] for row in manifest}
-            ) == len(manifest)
-            off = [row for row in groups["off"] if eligible and matched(row)]
-            auto = [row for row in groups["auto"] if eligible and matched(row)]
+            def matched(r: Row) -> bool:
+                return (r["name"], r["trial"]) in matched_pairs
+
+            off = [row for row in groups["off"] if matched(row)]
+            auto = [row for row in groups["auto"] if matched(row)]
             review = (
                 review_study(
-                    args.learn_home, root, off, auto, [row for row in manifest if matched(row)]
+                    args.learn_home, root, off, auto, [row for row in primary if matched(row)]
                 )
                 if off
                 else {"reviewed": 0, "skipped": 0}
@@ -273,8 +386,15 @@ def main() -> None:
             result["learning"] = dict(
                 matched_pairs=len(off),
                 reviewed=review["reviewed"],
-                skipped=review["skipped"] + max(len(v) for v in groups.values()) - len(off),
+                workflows=review.get("workflows", []),
+                skipped=review["skipped"] + max(len(groups[k]) for k in ("off", "auto")) - len(off),
             )
+            if withheld:
+                from atr.marginal import record
+
+                result["learning"]["marginal"] = record(
+                    args.learn_home, groups, manifest, result["contrasts"]
+                )
         print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
 
 

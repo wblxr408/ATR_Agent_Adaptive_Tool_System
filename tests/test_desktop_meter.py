@@ -88,6 +88,40 @@ def sample():
     ]
 
 
+def test_turn_lookup_requires_a_unique_utc_interval(tmp_path):
+    from pathlib import Path
+
+    rows = sample()
+    rows[9]["timestamp"] = "2026-12-01T12:30:03.250+08:00"
+    rows.insert(10, evt(22, "user_message", message=HIDDEN))
+    write(tmp_path, rows)
+    binding = desktop_meter.StudyBinding(Path(HIDDEN), [HIDDEN, HIDDEN])
+    result = desktop_meter.measure(ID, 2, home=tmp_path, binding=binding)
+    assert binding.matched and result["complete"] and result["noncached"] == 135
+    base = datetime.fromisoformat("2026-12-01T04:30:00Z").timestamp()
+    assert binding.turn_for(base + 3.20) == 1
+    assert binding.turn_for(base + 3.30) is None
+    assert binding.turn_for(base + 4.10) == 2
+    assert binding.turn_for(None) is None
+    assert binding.turn_for(float("nan")) is None
+
+
+def test_missing_clock_offset_preserves_billing_but_not_turn_attribution(tmp_path):
+    from pathlib import Path
+
+    rows = sample()
+    rows[0]["timestamp"] = rows[0]["timestamp"].removesuffix("Z")
+    rows[8]["timestamp"] = rows[8]["timestamp"].removesuffix("Z")
+    rows.insert(10, evt(22, "user_message", message=HIDDEN))
+    write(tmp_path, rows)
+    binding = desktop_meter.StudyBinding(Path(HIDDEN), [HIDDEN, HIDDEN])
+    result = desktop_meter.measure(ID, 2, home=tmp_path, binding=binding)
+    assert result["complete"] and result["noncached"] == 135
+    base = datetime.fromisoformat("2026-12-01T04:30:00Z").timestamp()
+    assert binding.turn_for(base + 2) is None
+    assert binding.turn_for(base + 24) == 2
+
+
 def test_active_time_and_delta_billing_skip_duplicate_and_idle_time(tmp_path):
     write(tmp_path, sample())
     result = desktop_meter.measure(ID, 2, home=tmp_path)
@@ -186,6 +220,14 @@ def test_last_response_must_agree_with_cumulative_difference(tmp_path, mismatch)
     ("script", "status", "calls", "failures", "unknown"),
     [
         ("python -m atr.workbench plan", "completed", 1, 0, 0),
+        ("python -m atr.workbench delivery --help", "completed", 0, 0, 0),
+        (
+            "python -m atr.workbench split --help; python -m atr.workbench split x g k n 1 q",
+            "failed",
+            1,
+            1,
+            0,
+        ),
         (
             "Get-ChildItem | Select-Object Name\n& 'D:\\tool\\python.exe' -I -B -m atr.workbench cost a.json x y audit",
             "completed",
@@ -445,6 +487,32 @@ def test_desktop_receipts_link_child_costs_once_without_adding_overlap(tmp_path,
             )
         subpath.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf8")
     result = desktop_meter.measure(ID, 2 if scenario == "child_interaction" else 1, home=tmp_path)
+    if scenario == "complete":
+        from atr import adaptive
+        from scripts.desktop_study import _attach_operations
+
+        binding = desktop_meter.StudyBinding(tmp_path, ["sample"])
+        bill = desktop_meter.measure(ID, 1, home=tmp_path, binding=binding)
+        child_start = datetime.fromisoformat("2026-12-01T04:30:02Z").timestamp()
+        with adaptive.connect(tmp_path / "control") as db:
+            db.execute(
+                "INSERT INTO runs(thread,turn,operation,outcome,started) VALUES (?,?,?,?,?)",
+                (adaptive.key(child), "one", "delivery.costs", "computed", child_start),
+            )
+        row = {"meter": bill}
+        rec = dict(
+            id=ID,
+            dir="outputs/case-123456ab",
+            mode="auto",
+            children=getattr(binding, "children", ()),
+            binding=binding,
+        )
+        assert _attach_operations(tmp_path / "control", rec, row)
+        assert [x["operation"] for x in row["local_operations"]] == ["delivery.costs"]
+        assert row["local_operations"][0]["turn"] == 1
+        assert row["delegated_operations"] == 1
+        assert str(int(child_start)) not in json.dumps(row)
+        assert child not in json.dumps(row)
     if scenario in ("complete", "reply_to_parent"):
         assert result["complete"], result
         assert result["noncached"] == 47 and result["turns"][0]["agent_noncached"] == 19

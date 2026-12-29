@@ -504,6 +504,80 @@ def _home() -> Path | None:
         return None
 
 
+def _workbench_marker(cwd: Path, data: dict[str, bytes], args: Any) -> str:
+    """Versioned local binding, never persist arguments, paths, or input values."""
+    # Renaming a destination does not change the calculation.
+    inputs = sorted(hashlib.sha256(raw).hexdigest() for raw in data.values())
+    params = {
+        k: v
+        for k, v in vars(args).items()
+        if not k.startswith("_") and k not in ("file", "sources", "q", "o")
+    }
+    # Inspection uses the request to select queries and window details. The
+    # separate --check path uses its explicit labels and ignores the request.
+    if args.kind == "sql" and not args.check:
+        params["q"] = key(args.q)
+    return (
+        "wb3:"
+        + key(os.path.normcase(str(cwd)))
+        + ":"
+        + key(inputs, params, bool(getattr(args, "o", None)))
+    )
+
+
+def _combination(
+    db: sqlite3.Connection, thread: str, cwd: Path, candidate: tuple[str, str] | None = None
+) -> tuple[str, list[str]] | None:
+    """Exact observed path within one delivery, including attempts and retries.
+
+    Paths from earlier installations have no directory binding and cannot
+    participate. A later workflow must use the same ordered inputs and settings.
+    """
+    rows = db.execute(
+        "SELECT route,operation,started,closed,outcome,expected FROM runs "
+        "WHERE thread=? ORDER BY started,rowid LIMIT 33",
+        (thread,),
+    ).fetchall()
+    if not rows or len(rows) + int(candidate is not None) > 32:
+        return None
+    prefix = "wb3:" + key(os.path.normcase(str(cwd))) + ":"
+    if any(
+        not r["closed"]
+        or r["outcome"] not in ("computed", "failed")
+        or not r["expected"].startswith(prefix)
+        for r in rows
+    ):
+        return None
+    stop = time.time() if candidate else rows[-1]["started"]
+    if not 0 <= stop - rows[0]["started"] <= LEASE:
+        return None
+    steps = [(r["route"], r["expected"][len(prefix) :]) for r in rows]
+    if candidate:
+        steps.append((candidate[0], candidate[1][len(prefix) :]))
+    if len(steps) < 2:
+        return None
+    # At execution time the terminal outcome is still unknown. Separate
+    # recovery paths from clean runs without conditioning on that outcome.
+    history = rows if candidate else rows[:-1]
+    failed = [i for i, r in enumerate(history) if r["outcome"] == "failed"]
+    identity = key(REVISION, steps, failed) if failed else key(REVISION, steps)
+    return "flow:" + identity, [r["operation"] for r in rows]
+
+
+def _workflow_decision(db: sqlite3.Connection, route: str, now: float) -> Row:
+    choice = policy(db, route, now)
+    if choice["reason"] == "noncached_cost":
+        # A single cache fluctuation must not disable a useful calculation.
+        recent = db.execute(
+            "SELECT baseline,cost FROM reviews WHERE route=? AND at BETWEEN ? AND ? "
+            "ORDER BY at DESC,rowid DESC LIMIT 2",
+            (route, now - WINDOW, now),
+        ).fetchall()
+        if len(recent) < 2 or any(r["cost"] <= r["baseline"] for r in recent):
+            return dict(choice, state="observe")
+    return choice
+
+
 def workbench_start(args: Any, data: dict[str, bytes]) -> bool:
     """Meter the actual command. Reuse a host-reviewed veto, never a file grant."""
     try:
@@ -513,8 +587,17 @@ def workbench_start(args: Any, data: dict[str, bytes]) -> bool:
         op = args.kind + ("." + args.mode if getattr(args, "mode", None) else "")
         if args.kind == "sql":
             op += ".check" if args.check else ".inspect"
+        from atr.desktop_trial import withheld
+
+        ablated = withheld(home, Path.cwd(), op)
+        marker = _workbench_marker(Path.cwd(), data, args)
         size = sum(len(v) for v in data.values())
-        route = route_key(Path.cwd(), "workbench", op, size)
+        route = route_key(
+            Path.cwd(),
+            "workbench",
+            op + (".common" if getattr(args, "common", False) else ""),
+            size,
+        )
         thread = key(os.environ["CODEX_THREAD_ID"])
         # Delivery reviews generalize across a workload. A failed calculation does
         # not: bind retries to the same input versions, arguments, and thread.
@@ -529,17 +612,52 @@ def workbench_start(args: Any, data: dict[str, bytes]) -> bool:
         with connect(home) as db:
             db.execute("BEGIN IMMEDIATE")
             _maintain(db, now)
-            if (
-                policy(db, route, now)["state"] == "direct"
+            flow = _combination(db, thread, Path.cwd(), (route, marker))
+            retry_key = key("workflow-retry", thread, route, marker)
+            state = "candidate"
+            if flow:
+                from atr.marginal import advice
+
+                whole = _workflow_decision(db, flow[0], now)
+                state = whole["state"]
+                marginal = advice(db, flow[0], op, now)
+                # The prefix is already paid. A matched alternative can resolve
+                # a cost conflict here, never override a delivery or tool veto.
+                if marginal == "direct" or (
+                    marginal == "prefer" and whole["reason"] == "noncached_cost"
+                ):
+                    state = marginal
+            direct = (
+                state == "direct"
+                or policy(db, route, now)["state"] == "direct"
                 or db.execute(
-                    "SELECT 1 FROM circuits WHERE route=? AND until>?", (scope, now)
+                    "SELECT 1 FROM circuits WHERE route IN (?,?) AND until>?",
+                    (scope, retry_key, now),
                 ).fetchone()
-            ):
-                return False
+            )
             identity = key(thread, os.getenv("CODEX_TOOL_CALL_ID"), time.time_ns())
+            if ablated or direct:
+                if not ablated and state == "direct":
+                    _trip(db, retry_key, now, "workflow_retry")
+                db.execute(
+                    "INSERT INTO runs(thread,turn,scope,route,operation,started,outcome,expected,incomplete,closed) VALUES(?,?,?,?,?,?,?,?,1,1)",
+                    (
+                        thread,
+                        identity,
+                        scope,
+                        route,
+                        op,
+                        now,
+                        "withheld" if ablated else "direct",
+                        marker,
+                    ),
+                )
+                return False
+            if db.execute("SELECT 1 FROM runs WHERE thread=? AND closed=0", (thread,)).fetchone():
+                marker = "concurrent"
             db.execute(
                 "INSERT INTO runs(thread,turn,scope,route,operation,started,outcome,expected,incomplete) VALUES(?,?,?,?,?,?,?,?,1)",
-                (thread, identity, scope, route, op, now, "running", ""),
+                (thread, identity, scope, route, op, now, "running", marker),
             )
             args._receipt = home, thread, identity, scope
     except (sqlite3.Error, OSError, ValueError):
@@ -601,6 +719,7 @@ def review_study(
     control = {ident(x): x for x in off}
     candidates = {ident(x): x for x in auto}
     ids = {(ident(x), x["mode"]): key(x["id"]) for x in manifest}
+    locations = {(ident(x), x["mode"]): root / x["dir"] for x in manifest}
     if (
         len(control) != len(off)
         or len(candidates) != len(auto)
@@ -610,6 +729,7 @@ def review_study(
     ):
         raise ValueError("require distinct paired observations")
     reviewed = 0
+    workflows = []
     with connect(home.resolve()) as db:
         now = time.time()
         db.execute("BEGIN IMMEDIATE")
@@ -635,22 +755,46 @@ def review_study(
                     or before.get("diagnostics", {}).keys() != after.get("diagnostics", {}).keys()
                     or before["meter"].get("atr_mcp")
                     or before["meter"].get("workbench_calls")
+                    or before["meter"].get("workbench_help")
+                    or before.get("delegated_operations")
+                    or after.get("delegated_operations")
                     or db.execute("SELECT 1 FROM runs WHERE thread=?", (a,)).fetchone()
                 ):
                     continue
                 rows = db.execute(
-                    "SELECT DISTINCT route FROM runs WHERE thread=?",
+                    "SELECT route FROM runs WHERE thread=? ORDER BY started,rowid",
                     (b,),
                 ).fetchall()
-                # A mixed workflow cannot establish marginal savings for any one tool.
-                if len(rows) != 1:
+                if not rows or after["meter"].get("workbench_calls", 0) > len(rows):
                     continue
                 events = {r[0] for r in db.execute("SELECT outcome FROM runs WHERE thread=?", (b,))}
-                if events & {"corrected", "running", "interrupted"} or (
+                if events & {"corrected", "running", "interrupted", "withheld", "direct"} or (
                     passed and not events & {"computed", "adopted"}
                 ):
                     continue
                 route = rows[0][0]
+                trace = None
+                if len(rows) > 1:
+                    if not all(
+                        row.get("assignment", {}).get("isolated") is True
+                        and row["assignment"].get("prompts_matched") is True
+                        and row["assignment"].get("guide_events")
+                        and all(g is on for g in row["assignment"]["guide_events"])
+                        and not row["meter"].get("atr_mcp")
+                        for row, on in ((before, False), (after, True))
+                    ):
+                        continue
+                    cwd = locations[pair, "auto"]
+                    if (
+                        cwd == locations[pair, "off"]
+                        or not cwd.is_relative_to(root)
+                        or cwd.resolve() != cwd
+                    ):
+                        continue
+                    trace = _combination(db, b, cwd)
+                    if not trace or not after["meter"].get("workbench_calls", 0):
+                        continue
+                    route = trace[0]
                 if db.execute(
                     "SELECT 1 FROM reviews WHERE control IN (?,?) OR candidate IN (?,?)",
                     (a, b, a, b),
@@ -660,16 +804,45 @@ def review_study(
                     "INSERT INTO reviews VALUES(?,?,?,?,?,?,?,?)",
                     (route, a, b, now, direct, spent, usable, passed),
                 )
+                if trace:
+                    workflows.append(
+                        dict(
+                            name=pair[0],
+                            trial=pair[1],
+                            operations=trace[1],
+                            baseline=direct,
+                            assisted=spent,
+                            baseline_passed=usable,
+                            passed=passed,
+                            decision=_workflow_decision(db, route, now),
+                        )
+                    )
                 reviewed += 1
             except (KeyError, ValueError, TypeError):
                 continue
-    return dict(reviewed=reviewed, skipped=len(control) - reviewed)
+    return dict(reviewed=reviewed, skipped=len(control) - reviewed, workflows=workflows)
 
 
 def status(home: Path) -> Row:
     """Read local aggregate evidence. Raw event totals are not a promotion signal."""
+    workflows: Row = dict(
+        pairs=0,
+        paths=0,
+        control=0,
+        assisted=0,
+        control_passed=0,
+        assisted_passed=0,
+        interventions=0,
+        advice={},
+    )
     result: Row = dict(
-        outcomes={}, incomplete=0, observed_noncached=None, matched_pairs=0, policies={}, designs=0
+        outcomes={},
+        incomplete=0,
+        observed_noncached=None,
+        matched_pairs=0,
+        policies={},
+        designs=0,
+        workflows=workflows,
     )
     if not (home / DB).is_file():
         return result
@@ -692,6 +865,28 @@ def status(home: Path) -> Row:
         result["matched_pairs"] = db.execute(
             "SELECT COUNT(*) FROM reviews WHERE at>=?", (now - WINDOW,)
         ).fetchone()[0]
+        totals = db.execute(
+            """SELECT COUNT(*) AS pairs, COUNT(DISTINCT route) AS paths,
+            SUM(baseline) AS control,SUM(cost) AS assisted,SUM(usable) AS control_passed,
+            SUM(passed) AS assisted_passed FROM reviews WHERE route LIKE 'flow:%' AND at BETWEEN ? AND ?""",
+            (now - WINDOW, now),
+        ).fetchone()
+        workflows.update({field: totals[field] or 0 for field in totals.keys()})
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='marginals'"
+        ).fetchone():
+            from atr.marginal import advice
+
+            for flow, operation, n in db.execute(
+                """SELECT m.flow,m.operation,COUNT(*) FROM marginals m JOIN reviews r
+                ON m.candidate=r.candidate AND m.control=r.control AND m.at=r.at AND m.flow=r.route
+                WHERE m.at BETWEEN ? AND ? GROUP BY m.flow,m.operation""",
+                (now - WINDOW, now),
+            ):
+                workflows["interventions"] += n
+                recommendation = advice(db, flow, operation, now)
+                counts = workflows["advice"]
+                counts[recommendation] = counts.get(recommendation, 0) + 1
         result["designs"] = db.execute(
             "SELECT COUNT(*) FROM (SELECT profile FROM designs WHERE at>=? GROUP BY profile HAVING COUNT(DISTINCT design)=1 AND COUNT(*)>=2)",
             (now - WINDOW,),
@@ -701,6 +896,8 @@ def status(home: Path) -> Row:
             "SELECT route FROM reviews WHERE at>=? UNION SELECT route FROM circuits WHERE until>?",
             (now - WINDOW, now),
         ):
-            state = policy(db, row[0], now)["state"]
+            state = (_workflow_decision if row[0].startswith("flow:") else policy)(db, row[0], now)[
+                "state"
+            ]
             states[state] = states.get(state, 0) + 1
     return result

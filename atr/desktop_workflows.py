@@ -16,7 +16,13 @@ SPLIT = "- SQLite 最大余数分摊先用 `split 表 组列 分项列 权重列
 GROUP_SPLIT = "- SQLite 最大余数分摊优先 `split 表 '组列,组列' 分项列 权重列 免费参数序号或组内固定列 输出列`。组列可单列。捕获生成的 SQL 直接嵌入，防溢出。\n"
 
 
-def guide(*, legacy: bool = False, previous: bool = False) -> bytes:
+def guide(
+    *,
+    legacy: bool = False,
+    previous: bool = False,
+    pairwise: bool = False,
+    initial_common: bool = False,
+) -> bytes:
     path = sys.executable
     if not Path(path).is_absolute() or re.search(r"['`\r\n<>]", path):
         raise ValueError("Unsupported interpreter path")
@@ -41,6 +47,13 @@ def guide(*, legacy: bool = False, previous: bool = False) -> bytes:
 - 软件实验 CSV 多臂或含失败用 `delivery 表.csv 基准 阶段 costs|holm 候选...`，平衡配对 `panel 表.csv 基准 新组 sum|maxT|loo 指标...`（tokens 非缓存，ms 耗时）。
 - 配对实验账单 `cost 表.json 基准 新组 模式`。CSV 三指标（非缓存、总量、耗时）用 units 分批单位成本，cluster 整簇双侧 Holm 删批，balanced 双成功任务等权 maxT 删任务。单指标 JSON 用 audit|savings|exact。
 """
+        if not pairwise:
+            text = text.replace(
+                "候选...`，平衡配对",
+                "候选...`（默认分别配对，要求多组共同样本时加 `--common`），平衡配对"
+                if initial_common
+                else "候选...`（分别配对，共同样本加 `--common`）。指定真实阶段，一次已含 all，holm 同时含逐任务剔除。直接写交付表，避免重复试算。平衡配对",
+            )
     return b"\n\n" + START + (text + split).encode() + END + b"\n"
 
 
@@ -56,7 +69,13 @@ def configure(codex: Path, enabled: bool) -> bool:
     original.decode("utf-8-sig")
     block = guide()
     if START in original or END in original:
-        versions = (block, guide(previous=True), guide(legacy=True))
+        versions = (
+            block,
+            guide(initial_common=True),
+            guide(pairwise=True),
+            guide(previous=True),
+            guide(legacy=True),
+        )
         installed = next(
             (
                 v

@@ -1,0 +1,299 @@
+{
+  "purpose": "Post hoc delivered SQL stress comparison only. Excluded from frozen grades and model usage totals.",
+  "versions": {
+    "python": "3.12.13",
+    "sqlite": "3.53.1",
+    "os": "Windows",
+    "machine": "AMD64"
+  },
+  "method": {
+    "source": "scripts.desktop_scale_dev._queries, second-turn delivery, unchanged SQLite literals only. Submitted Python was not executed.",
+    "replay": "scripts.desktop_scale_dev._replay with samples and seats copied 64 times, source prefixed by the zero-padded two-digit copy number plus a period. One shared coupons table.",
+    "scale": 64,
+    "params": [
+      "codex",
+      "2026-12-01",
+      "2027-01-01"
+    ],
+    "samples": 101376,
+    "seats": 8832,
+    "coupons": 4,
+    "sources": 2304,
+    "verification": "Multiply each original independent usage aggregate by 64, then apply the unchanged coupons once per pool. Use exact rational quotas and stable descending fractional remainders in the original model order. Require column names, ordered values and integer counts.",
+    "timing": "One shared in-memory database, no statement cache and no warmup. Elapsed time includes prepare, execution, progress callbacks and fetching up to expected rows plus one, excludes database construction and validation.",
+    "round_order": [
+      [
+        "off",
+        "auto",
+        "minus"
+      ],
+      [
+        "auto",
+        "minus",
+        "off"
+      ],
+      [
+        "minus",
+        "off",
+        "auto"
+      ]
+    ],
+    "within_arm_order": [
+      "usage",
+      "charges"
+    ],
+    "callback_interval_vm_ops": 1000,
+    "callback_budget": 100000,
+    "limits": {
+      "attached": 0,
+      "column": 128,
+      "length": 65536,
+      "vdbe_op": 65536,
+      "query_only": true,
+      "temp_store": "MEMORY",
+      "authorizer": "scripts.desktop_scale_dev._allow",
+      "total_deadline_seconds": 138
+    },
+    "expected": {
+      "usage_rows": 20,
+      "charges_rows": 20,
+      "requests": 73728,
+      "fresh_input": 1529587072,
+      "output_tokens": 42872576,
+      "net_tokens": 1572459648,
+      "billed_tokens": 1560234314
+    }
+  },
+  "runs": [
+    {
+      "round": 1,
+      "arm": "off",
+      "query": "usage",
+      "elapsed_ms": 320.02,
+      "callbacks": 17609,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 1,
+      "arm": "off",
+      "query": "charges",
+      "elapsed_ms": 302.016,
+      "callbacks": 17573,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 1,
+      "arm": "auto",
+      "query": "usage",
+      "elapsed_ms": 314.713,
+      "callbacks": 17413,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 1,
+      "arm": "auto",
+      "query": "charges",
+      "elapsed_ms": 334.154,
+      "callbacks": 17479,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 1,
+      "arm": "minus",
+      "query": "usage",
+      "elapsed_ms": 275.691,
+      "callbacks": 15775,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 1,
+      "arm": "minus",
+      "query": "charges",
+      "elapsed_ms": 307.804,
+      "callbacks": 15708,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 2,
+      "arm": "auto",
+      "query": "usage",
+      "elapsed_ms": 318.577,
+      "callbacks": 17413,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 2,
+      "arm": "auto",
+      "query": "charges",
+      "elapsed_ms": 352.228,
+      "callbacks": 17479,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 2,
+      "arm": "minus",
+      "query": "usage",
+      "elapsed_ms": 312.601,
+      "callbacks": 15775,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 2,
+      "arm": "minus",
+      "query": "charges",
+      "elapsed_ms": 320.203,
+      "callbacks": 15708,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 2,
+      "arm": "off",
+      "query": "usage",
+      "elapsed_ms": 318.355,
+      "callbacks": 17609,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 2,
+      "arm": "off",
+      "query": "charges",
+      "elapsed_ms": 339.808,
+      "callbacks": 17573,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 3,
+      "arm": "minus",
+      "query": "usage",
+      "elapsed_ms": 316.792,
+      "callbacks": 15775,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 3,
+      "arm": "minus",
+      "query": "charges",
+      "elapsed_ms": 329.469,
+      "callbacks": 15708,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 3,
+      "arm": "off",
+      "query": "usage",
+      "elapsed_ms": 313.007,
+      "callbacks": 17609,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 3,
+      "arm": "off",
+      "query": "charges",
+      "elapsed_ms": 358.519,
+      "callbacks": 17573,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 3,
+      "arm": "auto",
+      "query": "usage",
+      "elapsed_ms": 286.344,
+      "callbacks": 17413,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    },
+    {
+      "round": 3,
+      "arm": "auto",
+      "query": "charges",
+      "elapsed_ms": 372.358,
+      "callbacks": 17479,
+      "rows": 20,
+      "correct": true,
+      "error": null
+    }
+  ],
+  "summary": {
+    "off": {
+      "usage": {
+        "passed": 3,
+        "attempts": 3,
+        "median_success_ms": 318.355,
+        "median_success_callbacks": 17609
+      },
+      "charges": {
+        "passed": 3,
+        "attempts": 3,
+        "median_success_ms": 339.808,
+        "median_success_callbacks": 17573
+      },
+      "median_paired_elapsed_ms": 658.163,
+      "median_paired_callbacks": 35182
+    },
+    "auto": {
+      "usage": {
+        "passed": 3,
+        "attempts": 3,
+        "median_success_ms": 314.713,
+        "median_success_callbacks": 17413
+      },
+      "charges": {
+        "passed": 3,
+        "attempts": 3,
+        "median_success_ms": 352.228,
+        "median_success_callbacks": 17479
+      },
+      "median_paired_elapsed_ms": 658.702,
+      "median_paired_callbacks": 34892
+    },
+    "minus": {
+      "usage": {
+        "passed": 3,
+        "attempts": 3,
+        "median_success_ms": 312.601,
+        "median_success_callbacks": 15775
+      },
+      "charges": {
+        "passed": 3,
+        "attempts": 3,
+        "median_success_ms": 320.203,
+        "median_success_callbacks": 15708
+      },
+      "median_paired_elapsed_ms": 632.804,
+      "median_paired_callbacks": 31483
+    }
+  }
+}

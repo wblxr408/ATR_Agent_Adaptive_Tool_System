@@ -30,6 +30,25 @@ def test_attempts_are_matched_per_arm_before_pooling():
     ]
 
 
+def test_common_costs_keep_failures_and_match_all_four_raw_fields():
+    raw = (
+        UNBALANCED
+        + b"""active,01,alpha,x,old,1,100,0,0,10
+active,01,alpha,x,red,1,100,0,0,10
+active,1,alpha,x,blue,1,100,0,0,10
+active,,alpha,"x ",blue,1,100,0,0,10
+active,,beta,x,other,1,5,0,0,5
+"""
+    )
+    result = analyze(raw, "old", ["red", "blue"], "active", "costs", common=True)
+    assert result[1:] == [
+        ["active", "red", 1, 1, 1, 1, -1, -3, 0.5],
+        ["active", "blue", 1, 1, 1, 1, 3 / 5, 0.5, 0.25],
+        ["all", "red", 2, 1, 2, 1, -47 / 35, -57 / 25, -0.75],
+        ["all", "blue", 2, 1, 2, 2, 1 / 5, 0, 0.5],
+    ]
+
+
 def experiment(first, second, third, fourth):
     rows = []
     for i, (a, b, c, d) in enumerate(zip(first, second, third, fourth, strict=True)):
@@ -84,6 +103,51 @@ def test_distinct_intersections_and_shared_case_omission():
     assert result[2][4:6] == [1 / 256, 1 / 256]
     assert result[5][0:2] == ["T0", "b"]
     assert result[5][4:6] == result[6][4:6] == [1 / 128, 1 / 128]
+
+
+def test_common_holm_restricts_the_family_and_recomputes_each_omission():
+    raw = experiment(*([[1] * 8] * 4)).replace(b"T0,x,b,", b'T0,"x ",b,')
+    # A repeated task adds costs but not a new exchangeable unit.
+    raw += b"""pilot,again,T1,x,base,1,100,0,0,100
+pilot,again,T1,x,b,1,90,0,0,90
+pilot,again,T1,x,r,1,80,0,0,80
+"""
+    result = analyze(raw, "base", ["b", "r"], "active", "holm", common=True)
+    assert [row[:2] for row in result[1:]] == [
+        [scenario, arm]
+        for scenario in ["active", "all", *(f"T{i}" for i in range(1, 8))]
+        for arm in ("b", "r")
+    ]
+    assert result[3][2] == 17 / 240
+    assert result[4][2] == 27 / 240
+    assert result[5][2] == result[6][2] == 1 / 20
+    for row in result[1:5]:
+        assert row[4:] == [1 / 128, 1 / 128, 1 / 32, 1 / 32, 1]
+    for row in result[5:]:
+        assert row[4:] == [1 / 64, 1 / 64, 1 / 16, 1 / 16, 0]
+
+
+@pytest.mark.parametrize("mode", ["costs", "holm"])
+def test_common_rejects_duplicate_keys_empty_support_and_no_success(mode):
+    raw = experiment(*([[1] * 4] * 4))
+    # Each arm shares two valid cases with base but none with each other.
+    disjoint = raw.replace(b"T0,x,b,", b"T0,y,b,").replace(b"T1,x,b,", b"T1,y,b,")
+    disjoint = disjoint.replace(b"T2,x,r,", b"T2,y,r,").replace(b"T3,x,r,", b"T3,y,r,")
+    assert analyze(disjoint, "base", ["r", "b"], "active", mode)
+    for invalid in [
+        disjoint,
+        raw + raw.splitlines(keepends=True)[1],
+        raw.replace(b",r,1,", b",r,0,"),
+        raw.replace(b",base,1,", b",base,0,"),
+    ]:
+        assert not analyze(invalid, "base", ["r", "b"], "active", mode, common=True)
+
+
+def test_common_holm_refuses_an_undefined_deletion():
+    raw = experiment(*([[1] * 4] * 4)).replace(b"once,T0,x,b,", b"once,T0,y,b,")
+    raw = raw.replace(b"T2,x,r,1,", b"T2,x,r,0,").replace(b"T3,x,r,1,", b"T3,x,r,0,")
+    assert analyze(raw, "base", ["r", "b"], "active", "costs", common=True)
+    assert not analyze(raw, "base", ["r", "b"], "active", "holm", common=True)
 
 
 def test_four_arms_large_joint_exchange_and_nested_limits():

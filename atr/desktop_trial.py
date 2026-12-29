@@ -9,6 +9,46 @@ from pathlib import Path
 from typing import Any
 
 TICKET = re.compile(r"(?<![\w./\\])outputs/(case-[a-f0-9]{8})(?![\w-])")
+OPERATIONS = (
+    "split",
+    "sql.inspect",
+    "sql.check",
+    "delivery.costs",
+    "delivery.holm",
+    "panel.sum",
+    "panel.maxT",
+    "panel.loo",
+    "cost.audit",
+    "cost.savings",
+    "cost.exact",
+    "cost.units",
+    "cost.cluster",
+    "cost.balanced",
+)
+
+
+def withheld(home: Path, cwd: Path, operation: str) -> bool:
+    """A short-lived host-only ablation can only turn an operation off."""
+    if operation not in OPERATIONS or not TICKET.fullmatch("/".join(cwd.parts[-2:])):
+        return False
+    path = home / "desktop-meter" / (cwd.name + ".json")
+    try:
+        if (
+            path.resolve() != path
+            or not path.is_file()
+            or path.stat().st_nlink != 1
+            or path.stat().st_size > 2048
+        ):
+            return False
+        config = json.loads(path.read_text(encoding="utf8"))
+        return bool(
+            config["mode"] == "auto"
+            and Path(config["cwd"]) == cwd.parents[1]
+            and 0 < config["until"] - time.time() <= 7200
+            and config.get("without") == operation
+        )
+    except (OSError, KeyError, TypeError, ValueError, OverflowError):
+        return False
 
 
 def active(home: Path, event: dict[str, Any]) -> tuple[Path, str] | None:

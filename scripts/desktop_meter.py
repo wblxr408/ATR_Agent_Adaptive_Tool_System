@@ -31,6 +31,7 @@ ACTIONS = (
     "command_failures",
     "mcp_failures",
     "workbench_calls",
+    "workbench_help",
     "workbench_failures",
     "workbench_unknown",
     "receipts",
@@ -265,6 +266,20 @@ class StudyBinding:
         self.trigger: str | None = None
         self._origin: str | None = None
         self.guides: list[bool] = []
+        self.children: set[str] = set()
+        self._windows: list[tuple[int, float, float]] = []
+
+    def close_window(self, turn: int, start: datetime, end: datetime) -> None:
+        """Retain UTC instants only in memory. Elapsed durations may exclude idle time."""
+        if start.tzinfo is not None and end.tzinfo is not None and start < end:
+            self._windows.append((turn, start.timestamp(), end.timestamp()))
+
+    def turn_for(self, started: Any) -> int | None:
+        """Never guess between overlapping turns, including a shared endpoint."""
+        if type(started) not in (int, float):
+            return None
+        matches = [turn for turn, begin, end in self._windows if begin <= started <= end]
+        return matches[0] if len(matches) == 1 else None
 
     def check_root(self, cwd: Any) -> None:
         # Treat paths in transcripts as data. Do not follow them.
@@ -484,9 +499,8 @@ def _read(
                 "task_aborted",
             }:
                 assert start is not None
-                elapsed = round(
-                    (datetime.fromisoformat(event["timestamp"]) - start).total_seconds() * 1000
-                )
+                end = datetime.fromisoformat(event["timestamp"])
+                elapsed = round((end - start).total_seconds() * 1000)
                 if elapsed < 0:
                     issues.append("invalid_time")
                 duration = payload.get("duration_ms")
@@ -494,6 +508,8 @@ def _read(
                     duration if type(duration) is int and duration >= 0 else elapsed
                 )
                 current["done"] = kind in {"task_complete", "turn_completed"}
+                if binding and current["done"]:
+                    binding.close_window(current["turn"], start, end)
                 current = None
     if not modern:
         if any(t["agents"] for t in turns):
@@ -501,7 +517,10 @@ def _read(
         return
     for row in turns:
         row.update(commands=0, mcp=0, atr_mcp=0, agent_turns=0, agent_usage=ZERO.copy())
-    _linked(home, None, key, by_id, issues, set())
+    visited: set[str] = set()
+    _linked(home, None, key, by_id, issues, visited)
+    if binding and not issues:
+        binding.children = visited - {key}
     for row in turns:
         if row["agents"] and not row["agent_turns"]:
             issues.append("agent_usage_unknown")
@@ -537,6 +556,8 @@ def measure(
         issues.append("unfinished")
     if not all(t["usage"] and t["usage"]["input_tokens"] > 0 for t in turns):
         issues.append("missing_usage")
+    if binding and issues:
+        binding.children.clear()
     output: Row = dict(
         complete=not issues,
         issues=sorted(set(issues)),

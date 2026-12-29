@@ -1,7 +1,7 @@
 """Exact paired delivery costs for unbalanced multi-arm software trials.
 
-Match raw phase, round, case and control cells separately for each arm. Keep
-all attempts in cost sums. A case is one exchangeable cluster even across
+Match raw phase, round, case and control cells per contrast or across all
+requested arms. Keep failed attempts in cost sums. A case is one cluster across
 phases. Condition each right tail on swaps with successes on both sides.
 """
 
@@ -197,9 +197,12 @@ def analyze(
     mode: str,
     *,
     decision: Decision = DEFAULT_DECISION,
+    common: bool = False,
 ) -> list[list[Any]]:
     """Return a header and rows or no table for malformed or undefined contrasts.
 
+    By default each challenger is paired separately with the baseline. Set common
+    to restrict all comparisons to keys observed in every requested arm.
     In costs mode compare the selected phase and all phases. In holm mode also
     omit each case in the union of paired cases from all phases, restoring all
     other cases before the next omission. Reject missing observed denominators.
@@ -214,6 +217,12 @@ def analyze(
             return []
         arms = _read(raw)
         base = arms[baseline]
+        if common:
+            # Freeze support before forming clusters or computing any omissions.
+            # An unsuccessful run still supplies a valid paired observation.
+            base = {k: v for k, v in base.items() if all(k in arms[a] for a in challengers)}
+            if not base:
+                return []
         pools = {
             arm: {k: (v, arms[arm][k]) for k, v in base.items() if k in arms[arm]}
             for arm in challengers

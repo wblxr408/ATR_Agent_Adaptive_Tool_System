@@ -84,6 +84,11 @@ def count_workbench(row: Row, item: Row, failed: bool) -> None:
     for i, segment in enumerate(segments):
         if not _is_workbench(segment):
             continue
+        # argparse exits before the workbench starts a calculation. Keep this
+        # in the command count and bill, but it cannot have an execution receipt.
+        if "workbench_help" in row and any(x in ("--help", "-h") for x in segment):
+            row["workbench_help"] += 1
+            continue
         row["workbench_calls"] += 1
         if i != len(segments) - 1 or item.get("status") not in ("completed", "failed"):
             row["workbench_unknown"] += 1
