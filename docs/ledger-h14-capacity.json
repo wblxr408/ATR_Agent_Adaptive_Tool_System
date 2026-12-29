@@ -1,0 +1,139 @@
+{
+  "sqlite": "3.53.1",
+  "layout": "different_contracts",
+  "report": "models",
+  "budget_vm_steps": 100000000,
+  "progress_interval": 1000,
+  "complete": true,
+  "all_correct": false,
+  "runs": [
+    {
+      "copies": 128,
+      "rows": 178560,
+      "eligible": 102400,
+      "expected": 15872,
+      "due": 913552128,
+      "observations": [
+        {
+          "arm": "off",
+          "executed": true,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 593.6915,
+          "sql_ms": 223.9487,
+          "progress_calls": 13510,
+          "vm_steps_estimate": 13510000
+        },
+        {
+          "arm": "auto",
+          "executed": true,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 581.6043,
+          "sql_ms": 205.1609,
+          "progress_calls": 11908,
+          "vm_steps_estimate": 11908000
+        }
+      ]
+    },
+    {
+      "copies": 256,
+      "rows": 357120,
+      "eligible": 204800,
+      "expected": 31744,
+      "due": 1827104256,
+      "observations": [
+        {
+          "arm": "auto",
+          "executed": true,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 1174.8259,
+          "sql_ms": 429.1473,
+          "progress_calls": 23817,
+          "vm_steps_estimate": 23817000
+        },
+        {
+          "arm": "off",
+          "executed": true,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 1207.1512,
+          "sql_ms": 451.312,
+          "progress_calls": 27020,
+          "vm_steps_estimate": 27020000
+        }
+      ]
+    },
+    {
+      "copies": 512,
+      "rows": 714240,
+      "eligible": 409600,
+      "expected": 63488,
+      "due": 3654208512,
+      "observations": [
+        {
+          "arm": "off",
+          "executed": true,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 2462.9409,
+          "sql_ms": 945.5846,
+          "progress_calls": 54040,
+          "vm_steps_estimate": 54040000
+        },
+        {
+          "arm": "auto",
+          "executed": true,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 2365.0964,
+          "sql_ms": 874.214,
+          "progress_calls": 47634,
+          "vm_steps_estimate": 47634000
+        }
+      ]
+    },
+    {
+      "copies": 1024,
+      "rows": 1428480,
+      "eligible": 819200,
+      "expected": 126976,
+      "due": 7308417024,
+      "observations": [
+        {
+          "arm": "auto",
+          "executed": true,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 4869.0656,
+          "sql_ms": 1840.9517,
+          "progress_calls": 95268,
+          "vm_steps_estimate": 95268000
+        },
+        {
+          "arm": "off",
+          "executed": true,
+          "correct": false,
+          "issue": "SQLITE_INTERRUPT",
+          "elapsed_ms": 4724.9416,
+          "sql_ms": 1739.9936,
+          "progress_calls": 100001,
+          "vm_steps_estimate": 100001000
+        }
+      ]
+    }
+  ],
+  "off": {
+    "executed": 4,
+    "passed": 3,
+    "max_copies": 512,
+    "max_rows": 714240
+  },
+  "auto": {
+    "executed": 4,
+    "passed": 4,
+    "max_copies": 1024,
+    "max_rows": 1428480
+  }
+}

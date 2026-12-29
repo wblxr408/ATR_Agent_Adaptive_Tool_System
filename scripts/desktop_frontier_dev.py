@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import time
 from collections import defaultdict
 from contextlib import closing
 from fractions import Fraction
@@ -301,7 +302,7 @@ def _expected(data: Ledger, name: str) -> list[Row]:
     return result
 
 
-def _grade(data: Ledger, query: str, name: str) -> bool:
+def _grade(data: Ledger, query: str, name: str, *, meter: dict[str, Any] | None = None) -> bool:
     rows, params = data
     expected = _expected(data, name)
     columns = (
@@ -335,7 +336,7 @@ def _grade(data: Ledger, query: str, name: str) -> bool:
             return _allow(op, a, b, db, src)
 
         db.set_authorizer(authorize)
-        budget = 100000 if len(rows) > 100 else 5000
+        initial = budget = 100000 if len(rows) > 100 else 5000
 
         def halt() -> int:
             nonlocal budget
@@ -343,10 +344,19 @@ def _grade(data: Ledger, query: str, name: str) -> bool:
             return int(budget < 0)
 
         db.set_progress_handler(halt, 1000)
-        result = db.execute(query, params)
-        if not result.description or [c[0] for c in result.description] != columns:
-            return False
-        actual = result.fetchmany(len(expected) + 1)
+        start = time.perf_counter_ns() if meter is not None else 0
+        try:
+            result = db.execute(query, params)
+            if not result.description or [c[0] for c in result.description] != columns:
+                return False
+            actual = result.fetchmany(len(expected) + 1)
+        finally:
+            if meter is not None:
+                meter.update(
+                    sql_ms=(time.perf_counter_ns() - start) / 1e6,
+                    progress_calls=initial - budget,
+                    vm_steps_estimate=(initial - budget) * 1000,
+                )
         return actual == expected and all(type(v) is int for row in actual for v in row[-2:])
 
 

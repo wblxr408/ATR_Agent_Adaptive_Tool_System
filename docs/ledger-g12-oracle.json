@@ -1,0 +1,907 @@
+{
+  "sqlite": "3.53.1",
+  "repetitions": 4,
+  "input_copies": 64,
+  "budget_vm_steps": 100000000,
+  "progress_interval": 1000,
+  "all_correct": true,
+  "improved": false,
+  "runs": [
+    {
+      "layout": "same_contracts",
+      "report": "projects",
+      "rows": 89280,
+      "eligible": 51200,
+      "expected": 42,
+      "due": 1175520552,
+      "observations": [
+        {
+          "arm": "off",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 206.6619,
+          "sql_ms": 59.1394,
+          "progress_calls": 2315,
+          "vm_steps_estimate": 2315000
+        },
+        {
+          "arm": "auto",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 227.6566,
+          "sql_ms": 76.0991,
+          "progress_calls": 2364,
+          "vm_steps_estimate": 2364000
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 211.7912,
+          "sql_ms": 59.8474,
+          "progress_calls": 2364,
+          "vm_steps_estimate": 2364000
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 205.432,
+          "sql_ms": 53.3243,
+          "progress_calls": 2315,
+          "vm_steps_estimate": 2315000
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 194.1706,
+          "sql_ms": 55.264,
+          "progress_calls": 2315,
+          "vm_steps_estimate": 2315000
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 226.053,
+          "sql_ms": 71.2956,
+          "progress_calls": 2364,
+          "vm_steps_estimate": 2364000
+        },
+        {
+          "arm": "auto",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 259.8749,
+          "sql_ms": 77.4891,
+          "progress_calls": 2364,
+          "vm_steps_estimate": 2364000
+        },
+        {
+          "arm": "off",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 254.7333,
+          "sql_ms": 85.0716,
+          "progress_calls": 2315,
+          "vm_steps_estimate": 2315000
+        }
+      ],
+      "saving": {
+        "elapsed_ms": -0.10098596460661047,
+        "sql_ms": -0.2883769188677958,
+        "vm_steps_estimate": -0.021166306695464376
+      },
+      "faster": false,
+      "off": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 206.04694999999998,
+          "sql_ms": 57.2017,
+          "vm_steps_estimate": 2315000.0
+        }
+      },
+      "auto": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 226.8548,
+          "sql_ms": 73.69735,
+          "vm_steps_estimate": 2364000.0
+        }
+      }
+    },
+    {
+      "layout": "same_contracts",
+      "report": "models",
+      "rows": 89280,
+      "eligible": 51200,
+      "expected": 124,
+      "due": 1169255118,
+      "observations": [
+        {
+          "arm": "auto",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 378.722,
+          "sql_ms": 164.5578,
+          "progress_calls": 2861,
+          "vm_steps_estimate": 2861000
+        },
+        {
+          "arm": "off",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 386.4227,
+          "sql_ms": 128.7218,
+          "progress_calls": 2824,
+          "vm_steps_estimate": 2824000
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 258.7356,
+          "sql_ms": 83.7902,
+          "progress_calls": 2824,
+          "vm_steps_estimate": 2824000
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 240.6485,
+          "sql_ms": 82.5843,
+          "progress_calls": 2861,
+          "vm_steps_estimate": 2861000
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 256.3707,
+          "sql_ms": 86.7875,
+          "progress_calls": 2861,
+          "vm_steps_estimate": 2861000
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 266.5694,
+          "sql_ms": 92.8203,
+          "progress_calls": 2824,
+          "vm_steps_estimate": 2824000
+        },
+        {
+          "arm": "off",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 261.8467,
+          "sql_ms": 97.272,
+          "progress_calls": 2824,
+          "vm_steps_estimate": 2824000
+        },
+        {
+          "arm": "auto",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 286.7869,
+          "sql_ms": 113.7541,
+          "progress_calls": 2861,
+          "vm_steps_estimate": 2861000
+        }
+      ],
+      "saving": {
+        "elapsed_ms": -0.027897522425982313,
+        "sql_ms": -0.05496961213052809,
+        "vm_steps_estimate": -0.01310198300283294
+      },
+      "faster": false,
+      "off": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 264.20804999999996,
+          "sql_ms": 95.04615000000001,
+          "vm_steps_estimate": 2824000.0
+        }
+      },
+      "auto": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 271.5788,
+          "sql_ms": 100.2708,
+          "vm_steps_estimate": 2861000.0
+        }
+      }
+    },
+    {
+      "layout": "different_contracts",
+      "report": "projects",
+      "rows": 89280,
+      "eligible": 51200,
+      "expected": 2688,
+      "due": 790666432,
+      "observations": [
+        {
+          "arm": "off",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 286.8561,
+          "sql_ms": 88.8193,
+          "progress_calls": 3258,
+          "vm_steps_estimate": 3258000
+        },
+        {
+          "arm": "auto",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 254.9828,
+          "sql_ms": 78.1101,
+          "progress_calls": 3189,
+          "vm_steps_estimate": 3189000
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 268.0251,
+          "sql_ms": 97.3419,
+          "progress_calls": 3189,
+          "vm_steps_estimate": 3189000
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 241.7783,
+          "sql_ms": 78.5057,
+          "progress_calls": 3258,
+          "vm_steps_estimate": 3258000
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 240.1188,
+          "sql_ms": 78.2125,
+          "progress_calls": 3258,
+          "vm_steps_estimate": 3258000
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 224.7352,
+          "sql_ms": 72.6071,
+          "progress_calls": 3189,
+          "vm_steps_estimate": 3189000
+        },
+        {
+          "arm": "auto",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 228.5194,
+          "sql_ms": 58.9238,
+          "progress_calls": 3189,
+          "vm_steps_estimate": 3189000
+        },
+        {
+          "arm": "off",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 255.3842,
+          "sql_ms": 78.4589,
+          "progress_calls": 3258,
+          "vm_steps_estimate": 3258000
+        }
+      ],
+      "saving": {
+        "elapsed_ms": 0.02747652930379907,
+        "sql_ms": 0.03980133100074812,
+        "vm_steps_estimate": 0.02117863720073665
+      },
+      "faster": true,
+      "off": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 248.58125,
+          "sql_ms": 78.48230000000001,
+          "vm_steps_estimate": 3258000.0
+        }
+      },
+      "auto": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 241.7511,
+          "sql_ms": 75.3586,
+          "vm_steps_estimate": 3189000.0
+        }
+      }
+    },
+    {
+      "layout": "different_contracts",
+      "report": "models",
+      "rows": 89280,
+      "eligible": 51200,
+      "expected": 7936,
+      "due": 456776064,
+      "observations": [
+        {
+          "arm": "auto",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 341.1312,
+          "sql_ms": 144.3322,
+          "progress_calls": 5954,
+          "vm_steps_estimate": 5954000
+        },
+        {
+          "arm": "off",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 410.9824,
+          "sql_ms": 200.0308,
+          "progress_calls": 6752,
+          "vm_steps_estimate": 6752000
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 363.926,
+          "sql_ms": 169.8205,
+          "progress_calls": 6752,
+          "vm_steps_estimate": 6752000
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 416.8918,
+          "sql_ms": 192.2016,
+          "progress_calls": 5954,
+          "vm_steps_estimate": 5954000
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 437.0601,
+          "sql_ms": 185.5439,
+          "progress_calls": 5954,
+          "vm_steps_estimate": 5954000
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 398.6694,
+          "sql_ms": 190.1057,
+          "progress_calls": 6752,
+          "vm_steps_estimate": 6752000
+        },
+        {
+          "arm": "off",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 460.9478,
+          "sql_ms": 212.5974,
+          "progress_calls": 6752,
+          "vm_steps_estimate": 6752000
+        },
+        {
+          "arm": "auto",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 528.3761,
+          "sql_ms": 265.7507,
+          "progress_calls": 5954,
+          "vm_steps_estimate": 5954000
+        }
+      ],
+      "saving": {
+        "elapsed_ms": -0.05471500217747938,
+        "sql_ms": 0.0317606786342729,
+        "vm_steps_estimate": 0.11818720379146919
+      },
+      "faster": false,
+      "off": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 404.8259,
+          "sql_ms": 195.06825,
+          "vm_steps_estimate": 6752000.0
+        }
+      },
+      "auto": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 426.97595,
+          "sql_ms": 188.87275,
+          "vm_steps_estimate": 5954000.0
+        }
+      }
+    },
+    {
+      "layout": "mixed_wide",
+      "report": "projects",
+      "rows": 89536,
+      "eligible": 51456,
+      "expected": 2880,
+      "due": 505967837451109794400,
+      "observations": [
+        {
+          "arm": "off",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 359.8778,
+          "sql_ms": 111.0711,
+          "progress_calls": 4506,
+          "vm_steps_estimate": 4506000
+        },
+        {
+          "arm": "auto",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 333.2254,
+          "sql_ms": 124.4174,
+          "progress_calls": 4446,
+          "vm_steps_estimate": 4446000
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 325.5327,
+          "sql_ms": 119.2856,
+          "progress_calls": 4446,
+          "vm_steps_estimate": 4446000
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 306.5192,
+          "sql_ms": 113.967,
+          "progress_calls": 4506,
+          "vm_steps_estimate": 4506000
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 288.5375,
+          "sql_ms": 109.0613,
+          "progress_calls": 4506,
+          "vm_steps_estimate": 4506000
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 294.6577,
+          "sql_ms": 109.2134,
+          "progress_calls": 4446,
+          "vm_steps_estimate": 4446000
+        },
+        {
+          "arm": "auto",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 304.6961,
+          "sql_ms": 122.9023,
+          "progress_calls": 4446,
+          "vm_steps_estimate": 4446000
+        },
+        {
+          "arm": "off",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 331.3033,
+          "sql_ms": 116.4441,
+          "progress_calls": 4506,
+          "vm_steps_estimate": 4506000
+        }
+      ],
+      "saving": {
+        "elapsed_ms": 0.011905663409490952,
+        "sql_ms": -0.07620842870607247,
+        "vm_steps_estimate": 0.013315579227696439
+      },
+      "faster": false,
+      "off": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 318.91125,
+          "sql_ms": 112.51905,
+          "vm_steps_estimate": 4506000.0
+        }
+      },
+      "auto": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 315.1144,
+          "sql_ms": 121.09395,
+          "vm_steps_estimate": 4446000.0
+        }
+      }
+    },
+    {
+      "layout": "mixed_wide",
+      "report": "models",
+      "rows": 89536,
+      "eligible": 51456,
+      "expected": 8192,
+      "due": 337311891634002859317,
+      "observations": [
+        {
+          "arm": "auto",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 524.7218,
+          "sql_ms": 267.2485,
+          "progress_calls": 8333,
+          "vm_steps_estimate": 8333000
+        },
+        {
+          "arm": "off",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 487.3292,
+          "sql_ms": 244.1575,
+          "progress_calls": 9135,
+          "vm_steps_estimate": 9135000
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 471.8318,
+          "sql_ms": 244.992,
+          "progress_calls": 9135,
+          "vm_steps_estimate": 9135000
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 514.3107,
+          "sql_ms": 257.0187,
+          "progress_calls": 8333,
+          "vm_steps_estimate": 8333000
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 466.1509,
+          "sql_ms": 250.8564,
+          "progress_calls": 8333,
+          "vm_steps_estimate": 8333000
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 427.9659,
+          "sql_ms": 202.9056,
+          "progress_calls": 9135,
+          "vm_steps_estimate": 9135000
+        },
+        {
+          "arm": "off",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 416.0548,
+          "sql_ms": 234.3947,
+          "progress_calls": 9135,
+          "vm_steps_estimate": 9135000
+        },
+        {
+          "arm": "auto",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 498.2282,
+          "sql_ms": 259.8097,
+          "progress_calls": 8333,
+          "vm_steps_estimate": 8333000
+        }
+      ],
+      "saving": {
+        "elapsed_ms": -0.1252961637932617,
+        "sql_ms": -0.07998333306168082,
+        "vm_steps_estimate": 0.08779419813902567
+      },
+      "faster": false,
+      "off": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 449.89885,
+          "sql_ms": 239.27609999999999,
+          "vm_steps_estimate": 9135000.0
+        }
+      },
+      "auto": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 506.26945,
+          "sql_ms": 258.41420000000005,
+          "vm_steps_estimate": 8333000.0
+        }
+      }
+    },
+    {
+      "layout": "late_conflict",
+      "report": "projects",
+      "rows": 89537,
+      "eligible": 51457,
+      "expected": 2880,
+      "due": 505967837451109794400,
+      "observations": [
+        {
+          "arm": "off",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 336.8297,
+          "sql_ms": 118.3772,
+          "progress_calls": 4506,
+          "vm_steps_estimate": 4506000
+        },
+        {
+          "arm": "auto",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 396.834,
+          "sql_ms": 143.8239,
+          "progress_calls": 4446,
+          "vm_steps_estimate": 4446000
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 422.0846,
+          "sql_ms": 141.8321,
+          "progress_calls": 4446,
+          "vm_steps_estimate": 4446000
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 341.6037,
+          "sql_ms": 120.8517,
+          "progress_calls": 4506,
+          "vm_steps_estimate": 4506000
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 326.5939,
+          "sql_ms": 109.8982,
+          "progress_calls": 4506,
+          "vm_steps_estimate": 4506000
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 299.9127,
+          "sql_ms": 112.1242,
+          "progress_calls": 4446,
+          "vm_steps_estimate": 4446000
+        },
+        {
+          "arm": "auto",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 290.9894,
+          "sql_ms": 99.9031,
+          "progress_calls": 4446,
+          "vm_steps_estimate": 4446000
+        },
+        {
+          "arm": "off",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 283.5409,
+          "sql_ms": 101.0903,
+          "progress_calls": 4506,
+          "vm_steps_estimate": 4506000
+        }
+      ],
+      "saving": {
+        "elapsed_ms": -0.05022899396403724,
+        "sql_ms": -0.11249963859443457,
+        "vm_steps_estimate": 0.013315579227696439
+      },
+      "faster": false,
+      "off": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 331.71180000000004,
+          "sql_ms": 114.1377,
+          "vm_steps_estimate": 4506000.0
+        }
+      },
+      "auto": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 348.37334999999996,
+          "sql_ms": 126.97815,
+          "vm_steps_estimate": 4446000.0
+        }
+      }
+    },
+    {
+      "layout": "late_conflict",
+      "report": "models",
+      "rows": 89537,
+      "eligible": 51457,
+      "expected": 0,
+      "due": 0,
+      "observations": [
+        {
+          "arm": "auto",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 284.4497,
+          "sql_ms": 102.0925,
+          "progress_calls": 3728,
+          "vm_steps_estimate": 3728000
+        },
+        {
+          "arm": "off",
+          "trial": 1,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 263.6122,
+          "sql_ms": 91.3203,
+          "progress_calls": 3626,
+          "vm_steps_estimate": 3626000
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 260.2825,
+          "sql_ms": 76.1753,
+          "progress_calls": 3626,
+          "vm_steps_estimate": 3626000
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 255.2491,
+          "sql_ms": 103.2486,
+          "progress_calls": 3728,
+          "vm_steps_estimate": 3728000
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 256.5537,
+          "sql_ms": 86.7428,
+          "progress_calls": 3728,
+          "vm_steps_estimate": 3728000
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 293.9341,
+          "sql_ms": 117.4647,
+          "progress_calls": 3626,
+          "vm_steps_estimate": 3626000
+        },
+        {
+          "arm": "off",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 296.1425,
+          "sql_ms": 109.0189,
+          "progress_calls": 3626,
+          "vm_steps_estimate": 3626000
+        },
+        {
+          "arm": "auto",
+          "trial": 4,
+          "correct": true,
+          "issue": null,
+          "elapsed_ms": 323.529,
+          "sql_ms": 104.7595,
+          "progress_calls": 3728,
+          "vm_steps_estimate": 3728000
+        }
+      ],
+      "saving": {
+        "elapsed_ms": 0.02967089908048881,
+        "sql_ms": -0.024967155703925936,
+        "vm_steps_estimate": -0.02813017098731385
+      },
+      "faster": false,
+      "off": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 278.77315,
+          "sql_ms": 100.1696,
+          "vm_steps_estimate": 3626000.0
+        }
+      },
+      "auto": {
+        "correct": 4,
+        "median": {
+          "elapsed_ms": 270.5017,
+          "sql_ms": 102.67054999999999,
+          "vm_steps_estimate": 3728000.0
+        }
+      }
+    }
+  ]
+}

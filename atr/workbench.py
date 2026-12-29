@@ -66,6 +66,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         print("ATR selected direct analysis for this operation.", file=sys.stderr)
         return {}
     if args.kind == "sql":
+        if getattr(args, "layout", False):
+            from atr.sql_layout import project
+
+            return project(data, compact=getattr(args, "_sample_compact", False))
         if args.check:
             from atr.sql_preview import preview
 
@@ -152,6 +156,12 @@ def main() -> int:
     )
     split.add_argument("output", help="Name of the allocated amount column")
     split.add_argument(
+        "--after-cte",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Append stdout, including its leading comma, to WITH RECURSIVE source AS (detail SELECT).",
+    )
+    split.add_argument(
         "--nulls-last",
         action="store_true",
         help="Sort a NULL part last in ties and results. Group keys keep their own ordering.",
@@ -161,11 +171,30 @@ def main() -> int:
         action="store_true",
         help="Sum detail weights by part. Use one distinct non-NULL allowance per group, default zero. Conflicts suppress all rows.",
     )
+    split.add_argument(
+        "--integer-source",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="With --sparse-credit only, rely on an upstream guarantee of nonnegative integer amounts. Keep group credit conflict checks.",
+    )
+    split.add_argument(
+        "--subsplit",
+        metavar=("PART", "CREDIT"),
+        nargs=2,
+        default=argparse.SUPPRESS,
+        help="With --sparse-credit, deduct a credit from each allocated integer share and divide by original subpart weights. NULLS LAST applies to subparts only.",
+    )
     sql = actions.add_parser(
         "sql", help="Read-only projection of literal SQL and optional sample data"
     )
     sql.add_argument("sources", nargs="+")
     sql.add_argument("-q", default="", help="Requested query labels and analysis")
+    sql.add_argument(
+        "--layout",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Static schema, documentation lines and row counts from one Python export, without its records.",
+    )
     sql.add_argument(
         "--check",
         nargs="+",
@@ -232,6 +261,12 @@ def main() -> int:
             "--strict", action="store_true", help="Use p < alpha instead of p <= alpha"
         )
     args = parser.parse_args()
+    if getattr(args, "layout", False) and (len(args.sources) != 1 or args.q or args.check):
+        parser.error("--layout requires a single source and no query")
+    if hasattr(args, "subsplit") and (not args.sparse_credit or not isinstance(args.index, str)):
+        parser.error("--subsplit requires --sparse-credit with a credit column")
+    if getattr(args, "integer_source", False) and not args.sparse_credit:
+        parser.error("--integer-source requires --sparse-credit")
     if getattr(args, "brief", False) and not args.o:
         parser.error("--brief requires delivery with -o")
     try:
@@ -241,18 +276,20 @@ def main() -> int:
             if not adaptive.workbench_start(args, {}):
                 print("ATR selected direct analysis.", file=sys.stderr)
                 return 2
-            print(
-                statement(
-                    args.source,
-                    args.group,
-                    args.part,
-                    args.weight,
-                    args.index,
-                    args.output,
-                    nulls_last=args.nulls_last,
-                    sparse_credit=args.sparse_credit,
-                )
+            query = statement(
+                args.source,
+                args.group,
+                args.part,
+                args.weight,
+                args.index,
+                args.output,
+                nulls_last=args.nulls_last,
+                sparse_credit=args.sparse_credit,
+                integer_source=getattr(args, "integer_source", False),
+                subsplit=tuple(args.subsplit) if hasattr(args, "subsplit") else None,
+                after_cte=getattr(args, "after_cte", False),
             )
+            print(query)
             adaptive.workbench_end(args, True)
             return 0
         result = run(args)

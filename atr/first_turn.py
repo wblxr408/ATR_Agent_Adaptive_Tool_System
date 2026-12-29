@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from atr import adaptive
+from atr.delivery_metrics import COUNTERS, noncached
 from atr.marginal import _grade, _Step, _trace, _window
 
 Row = dict[str, Any]
@@ -110,6 +111,102 @@ def status(db: sqlite3.Connection, now: float) -> Row:
     )
 
 
+def sample_status(db: sqlite3.Connection, cwd: Path, now: float) -> Row:
+    """Only vary detail in explicitly requested sample layouts in this project.
+
+    Choose the latest reviewed split workflow, not the latest *loss*. A missing
+    or ambiguous breakdown therefore supersedes earlier positive evidence.
+    """
+    empty = dict(compact=False, reason="unreviewed")
+    if not _exists(db, "sample_costs"):
+        return empty
+    route = adaptive.route_key(cwd, "workbench", "split", 0)
+    row = db.execute(
+        """SELECT s.delta,s.cold_delta,s.agent_delta,s.repeated,r.usable,r.passed,
+                  s.steps,(SELECT COUNT(*) FROM runs y WHERE y.thread=r.candidate)
+           FROM runs x JOIN reviews r ON r.candidate=x.thread
+           LEFT JOIN sample_costs s ON s.candidate=r.candidate AND s.control=r.control
+             AND s.review=r.route AND s.at=r.at AND s.route=x.route
+           WHERE x.route=? AND x.operation='split' AND r.route LIKE 'flow:%'
+             AND r.at BETWEEN ? AND ?
+           ORDER BY x.started DESC,r.at DESC,r.rowid DESC LIMIT 1""",
+        (route, now - adaptive.WINDOW, now),
+    ).fetchone()
+    if row is None or row[0] is None or row[6] != row[7]:
+        return empty
+    delta, cold, agent, repeated, usable, passed = row[:6]
+    parent = cold - agent
+    if not (usable and passed):
+        reason = "quality"
+    elif delta * cold < 0:
+        reason = "cache_reversal"
+    elif max(delta, cold) >= 0:
+        reason = "no_overrun"
+    elif agent < min(0, parent):
+        # Children account for more of the cold overrun than the parent.
+        reason = "delegation"
+    elif repeated:
+        reason = "repeated"
+    else:
+        reason = "unattributed"
+    return dict(
+        compact=reason in ("delegation", "repeated"),
+        reason=reason,
+        delta=delta,
+        cold_delta=cold,
+        agent_delta=agent,
+        parent_cold_delta=parent,
+        repeated=repeated,
+    )
+
+
+def sample_advice(db: sqlite3.Connection, cwd: Path, now: float) -> bool:
+    return sample_status(db, cwd, now)["compact"] is True
+
+
+def _children(item: Row) -> tuple[int, int]:
+    """Reconcile child charges and bound initial cache hits by the parent bill."""
+    meter = item["meter"]
+    charges = []
+    for turn in meter["turns"]:
+        child = turn["agent_usage"]
+        cost = noncached(child)
+        parent = {k: turn["usage"].get(k, 0) - child.get(k, 0) for k in COUNTERS}
+        hit = turn["first_request_cached"]
+        first = turn["first_request_input"]
+        if (
+            type(turn["agent_noncached"]) is not int
+            or cost != turn["agent_noncached"]
+            or type(turn["agent_turns"]) is not int
+            or turn["agent_turns"] < 0
+            or (not turn["agent_turns"] and any(child.get(k, 0) for k in COUNTERS))
+            or (turn["agent_turns"] and child["input_tokens"] <= 0)
+            or noncached(parent) + cost != turn["noncached"]
+            or type(first) is not int
+            or not 0 < first <= parent["input_tokens"]
+            or type(hit) is not int
+            or not 0 <= hit <= min(first, parent["cached_input_tokens"])
+            or first - hit > parent["input_tokens"] - parent["cached_input_tokens"]
+        ):
+            raise ValueError
+        charges.append(cost)
+    if type(meter["agent_noncached"]) is not int or sum(charges) != meter["agent_noncached"]:
+        raise ValueError
+    return charges[0], sum(charges)
+
+
+def _sample_bill(item: Row) -> bool:
+    meter = item["meter"]
+    for key in ("delegated_operations", "submit_receipts"):
+        if type(item[key]) is not int or item[key] != 0:
+            return False
+    for key in ("receipts", "atr_mcp", "workbench_calls", "workbench_help"):
+        counts = [part[key] for part in (meter, *meter["turns"])]
+        if any(type(n) is not int or n < 0 for n in counts) or counts[0] != sum(counts[1:]):
+            return False
+    return True
+
+
 def _first(item: Row, cost: int, cold: int) -> tuple[int, int, bool]:
     if _window(item, 1) != (cost, cold) or item.get("delegated_operations"):
         raise ValueError
@@ -168,26 +265,29 @@ def _verified_preview(db: sqlite3.Connection, thread: str, steps: list[_Step], a
 def _insert(
     db: sqlite3.Connection, off: Row, auto: Row, a: str, b: str, cwd: Path, now: float
 ) -> Row | None:
-    # A launcher-only trace identifies the whole workflow, not its first step.
     calls = auto["meter"]["workbench_calls"]
-    if type(calls) is not int or calls <= 0:
+    if type(calls) is not int or calls < 0:
         return None
     native, full = _grade(off, False), _grade(auto, True)
     if native[3] != full[3] or db.execute("SELECT 1 FROM runs WHERE thread=?", (a,)).fetchone():
         return None
     steps = _trace(db, b, cwd, auto, "", False, now)
     first = steps[0]
-    if (
-        first.turn != 1
-        or first.outcome != "computed"
-        or not first.operation.startswith("delivery.")
+    if first.turn != 1 or calls > len(steps):
+        return None
+    splits = [
+        s for s in steps if s.turn == 1 and s.operation == "split" and s.outcome == "computed"
+    ]
+    sample = bool(
+        splits
+        and len(steps) > 1
+        and all(s.operation in ("sql.inspect", "sql.check", "split") for s in steps)
+    )
+    # A launcher-only trace identifies the whole workflow, not its first step.
+    if not sample and (
+        not calls or first.outcome != "computed" or not first.operation.startswith("delivery.")
     ):
         return None
-    preview = _verified_preview(db, b, steps, auto)
-    if preview:
-        if not (native[1] and full[1]) or auto["meter"].get("workbench_help"):
-            return None
-        first = steps[1]
     review = first.route
     if len(steps) > 1:
         flow = adaptive._combination(db, b, cwd)
@@ -205,6 +305,35 @@ def _insert(
     after = _first(auto, full[0], full[2])
     delta, cold = before[0] - after[0], before[1] - after[1]
     total, total_cold = native[0] - full[0], native[2] - full[2]
+    try:
+        left, left_all = _children(off)
+        right, right_all = _children(auto)
+    except (ValueError, KeyError, TypeError):
+        if sample:
+            return None
+        children = None
+    else:
+        children = left - right, left_all - right_all
+    if sample:
+        # No standalone reward, even when only one split ran on the first turn.
+        route = adaptive.route_key(cwd, "workbench", "split", 0)
+        if children is None or any(s.route != route for s in splits):
+            return None
+        if not _sample_bill(off) or not _sample_bill(auto) or off["meter"]["workbench_help"]:
+            return None
+        repeated = len(splits) - len({s.contract for s in splits})
+        db.execute(
+            """INSERT OR IGNORE INTO sample_costs
+               (route,review,control,candidate,at,steps,delta,cold_delta,agent_delta,repeated)
+               VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            (route, review, a, b, match[0], len(steps), delta, cold, children[0], repeated),
+        )
+        return None
+    preview = _verified_preview(db, b, steps, auto)
+    if preview:
+        if not (native[1] and full[1]) or auto["meter"].get("workbench_help") or children is None:
+            return None
+        first = steps[1]
     vote = "observe"
     reason = "comparable"
     if preview:
@@ -217,9 +346,13 @@ def _insert(
         reason = "cache_reversal" if delta * cold < 0 else "tie"
     elif auto["meter"].get("workbench_help"):
         reason = "extra_help"
+    elif children is None:
+        reason = "unverified_agents"
+    elif delta * (delta - children[0]) <= 0 or cold * (cold - children[0]) <= 0:
+        reason = "agent_reversal"
     elif delta > 0:
         vote = "retain"
-    elif total < 0 and total_cold < 0:
+    elif total < min(0, children[1]) and total_cold < min(0, children[1]):
         vote = "prefer_compact"
     else:
         reason = "protect_followup"
@@ -274,6 +407,16 @@ def record(home: Path, rows: dict[str, list[Row]], manifest: list[Row]) -> list[
         db.execute("""CREATE TABLE IF NOT EXISTS first_turns(
             route TEXT, contract TEXT, review TEXT, control TEXT UNIQUE, candidate TEXT PRIMARY KEY,
             at REAL, profile TEXT, vote TEXT, reason TEXT, delta INTEGER, cold_delta INTEGER)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS sample_costs(
+            route TEXT, review TEXT, control TEXT UNIQUE, candidate TEXT PRIMARY KEY,
+            at REAL, steps INTEGER, delta INTEGER, cold_delta INTEGER,
+            agent_delta INTEGER, repeated INTEGER)""")
+        db.execute(
+            """DELETE FROM sample_costs AS s WHERE NOT EXISTS
+          (SELECT 1 FROM reviews r WHERE r.route=s.review AND r.control=s.control
+             AND r.candidate=s.candidate AND r.at=s.at AND r.at BETWEEN ? AND ?)""",
+            (now - adaptive.WINDOW, now),
+        )
         db.execute("DELETE FROM first_turns WHERE at<? OR at>?", (now - adaptive.WINDOW, now))
         for row in rows["auto"]:
             pair = (row["name"], row["trial"])

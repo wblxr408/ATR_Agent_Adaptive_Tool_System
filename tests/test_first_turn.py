@@ -34,6 +34,15 @@ def trial(project, monkeypatch):
             "off": [observation("off", native, name="study", trial=i)],
             "auto": [observation("auto", full, name="study", trial=i)],
         }
+        for entries in rows.values():
+            meter = entries[0]["meter"]
+            meter["agent_noncached"] = 0
+            for turn in meter["turns"]:
+                turn.update(
+                    agent_turns=0,
+                    agent_noncached=0,
+                    agent_usage=dict(input_tokens=0, cached_input_tokens=0, output_tokens=0),
+                )
         rec = manifest[1]
         opts = ["--common"] if common else []
         folder = rec["dir"].split("/")[-1]

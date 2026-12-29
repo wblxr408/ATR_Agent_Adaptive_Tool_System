@@ -1,0 +1,930 @@
+[
+  {
+    "name": "frontier_dev",
+    "mode": "off",
+    "trial": 9,
+    "command_output": [
+      {
+        "chars": 5137,
+        "longest_line": 592
+      },
+      {
+        "chars": 11192,
+        "longest_line": 657
+      },
+      {
+        "chars": 1787,
+        "longest_line": 603
+      },
+      {
+        "chars": 768,
+        "longest_line": 64
+      },
+      {
+        "chars": 331,
+        "longest_line": 119
+      },
+      {
+        "chars": 427,
+        "longest_line": 171
+      },
+      {
+        "chars": 1004,
+        "longest_line": 156
+      },
+      {
+        "chars": 197,
+        "longest_line": 195
+      },
+      {
+        "chars": 4716,
+        "longest_line": 326
+      },
+      {
+        "chars": 474,
+        "longest_line": 142
+      },
+      {
+        "chars": 453,
+        "longest_line": 132
+      },
+      {
+        "chars": 3046,
+        "longest_line": 89
+      },
+      {
+        "chars": 2799,
+        "longest_line": 120
+      },
+      {
+        "chars": 256,
+        "longest_line": 117
+      }
+    ],
+    "final_generator_body": {
+      "models": null,
+      "projects": null
+    }
+  },
+  {
+    "name": "frontier_dev",
+    "mode": "off",
+    "trial": 10,
+    "command_output": [
+      {
+        "chars": 5197,
+        "longest_line": 592
+      },
+      {
+        "chars": 64662,
+        "longest_line": 30086
+      },
+      {
+        "chars": 447,
+        "longest_line": 154
+      },
+      {
+        "chars": 258,
+        "longest_line": 100
+      },
+      {
+        "chars": 167,
+        "longest_line": 86
+      },
+      {
+        "chars": 438,
+        "longest_line": 174
+      },
+      {
+        "chars": 146,
+        "longest_line": 144
+      },
+      {
+        "chars": 4345,
+        "longest_line": 326
+      },
+      {
+        "chars": 639,
+        "longest_line": 360
+      },
+      {
+        "chars": 483,
+        "longest_line": 217
+      },
+      {
+        "chars": 93,
+        "longest_line": 39
+      },
+      {
+        "chars": 729,
+        "longest_line": 265
+      },
+      {
+        "chars": 106,
+        "longest_line": 104
+      }
+    ],
+    "final_generator_body": {
+      "models": null,
+      "projects": null
+    }
+  },
+  {
+    "name": "stress_sci",
+    "mode": "off",
+    "trial": 9,
+    "command_output": [
+      {
+        "chars": 2261,
+        "longest_line": 200
+      },
+      {
+        "chars": 3647,
+        "longest_line": 265
+      },
+      {
+        "chars": 6075,
+        "longest_line": 207
+      },
+      {
+        "chars": 5008,
+        "longest_line": 205
+      },
+      {
+        "chars": 1856,
+        "longest_line": 133
+      },
+      {
+        "chars": 1283,
+        "longest_line": 197
+      },
+      {
+        "chars": 2574,
+        "longest_line": 193
+      },
+      {
+        "chars": 3773,
+        "longest_line": 233
+      },
+      {
+        "chars": 504,
+        "longest_line": 216
+      }
+    ]
+  },
+  {
+    "name": "frontier_dev",
+    "mode": "auto",
+    "trial": 9,
+    "command_output": [
+      {
+        "chars": 5137,
+        "longest_line": 592
+      },
+      {
+        "chars": 13342,
+        "longest_line": 657
+      },
+      {
+        "chars": 613,
+        "longest_line": 199
+      },
+      {
+        "chars": 837,
+        "longest_line": 150
+      },
+      {
+        "chars": 1314,
+        "longest_line": 78
+      },
+      {
+        "chars": 1661,
+        "longest_line": 153
+      },
+      {
+        "chars": 671,
+        "longest_line": 144
+      },
+      {
+        "chars": 519,
+        "longest_line": 356
+      },
+      {
+        "chars": 122,
+        "longest_line": 120
+      },
+      {
+        "chars": 4045,
+        "longest_line": 103
+      },
+      {
+        "chars": 679,
+        "longest_line": 132
+      },
+      {
+        "chars": 3104,
+        "longest_line": 274
+      },
+      {
+        "chars": 307,
+        "longest_line": 88
+      },
+      {
+        "chars": 232,
+        "longest_line": 71
+      },
+      {
+        "chars": 1017,
+        "longest_line": 91
+      },
+      {
+        "chars": 417,
+        "longest_line": 132
+      },
+      {
+        "chars": 202,
+        "longest_line": 100
+      },
+      {
+        "chars": 113,
+        "longest_line": 111
+      }
+    ],
+    "final_generator_body": {
+      "models": null,
+      "projects": null
+    }
+  },
+  {
+    "name": "frontier_dev",
+    "mode": "auto",
+    "trial": 10,
+    "command_output": [
+      {
+        "chars": 137,
+        "longest_line": 25
+      },
+      {
+        "chars": 8056,
+        "longest_line": 592
+      },
+      {
+        "chars": 10549,
+        "longest_line": 657
+      },
+      {
+        "chars": 214,
+        "longest_line": 136
+      },
+      {
+        "chars": 321,
+        "longest_line": 102
+      },
+      {
+        "chars": 129,
+        "longest_line": 100
+      },
+      {
+        "chars": 130,
+        "longest_line": 128
+      },
+      {
+        "chars": 522,
+        "longest_line": 171
+      },
+      {
+        "chars": 3193,
+        "longest_line": 110
+      },
+      {
+        "chars": 444,
+        "longest_line": 128
+      },
+      {
+        "chars": 289,
+        "longest_line": 170
+      },
+      {
+        "chars": 214,
+        "longest_line": 96
+      },
+      {
+        "chars": 413,
+        "longest_line": 108
+      },
+      {
+        "chars": 1004,
+        "longest_line": 117
+      },
+      {
+        "chars": 379,
+        "longest_line": 156
+      }
+    ],
+    "final_generator_body": {
+      "models": null,
+      "projects": null
+    }
+  },
+  {
+    "name": "stress_sci",
+    "mode": "auto",
+    "trial": 9,
+    "command_output": [
+      {
+        "chars": 1689,
+        "longest_line": 707
+      },
+      {
+        "chars": 1287,
+        "longest_line": 366
+      },
+      {
+        "chars": 955,
+        "longest_line": 953
+      },
+      {
+        "chars": 2466,
+        "longest_line": 157
+      },
+      {
+        "chars": 542,
+        "longest_line": 153
+      },
+      {
+        "chars": 1009,
+        "longest_line": 875
+      },
+      {
+        "chars": 1455,
+        "longest_line": 190
+      }
+    ]
+  },
+  {
+    "name": "frontier_dev",
+    "mode": "off",
+    "trial": 11,
+    "command_output": [
+      {
+        "chars": 5137,
+        "longest_line": 592
+      },
+      {
+        "chars": 64662,
+        "longest_line": 30086
+      },
+      {
+        "chars": 1070,
+        "longest_line": 411
+      },
+      {
+        "chars": 419,
+        "longest_line": 332
+      },
+      {
+        "chars": 1129,
+        "longest_line": 402
+      },
+      {
+        "chars": 195,
+        "longest_line": 193
+      },
+      {
+        "chars": 4489,
+        "longest_line": 326
+      },
+      {
+        "chars": 986,
+        "longest_line": 254
+      },
+      {
+        "chars": 928,
+        "longest_line": 274
+      },
+      {
+        "chars": 1954,
+        "longest_line": 218
+      },
+      {
+        "chars": 195,
+        "longest_line": 42
+      },
+      {
+        "chars": 380,
+        "longest_line": 256
+      }
+    ],
+    "final_generator_body": {
+      "models": null,
+      "projects": null
+    }
+  },
+  {
+    "name": "frontier_dev",
+    "mode": "off",
+    "trial": 12,
+    "command_output": [
+      {
+        "chars": 201,
+        "longest_line": 41
+      },
+      {
+        "chars": 2293,
+        "longest_line": 250
+      },
+      {
+        "chars": 1670,
+        "longest_line": 1117
+      },
+      {
+        "chars": 565,
+        "longest_line": 120
+      },
+      {
+        "chars": 1312,
+        "longest_line": 170
+      },
+      {
+        "chars": 0,
+        "longest_line": 0
+      },
+      {
+        "chars": 190,
+        "longest_line": 71
+      },
+      {
+        "chars": 351,
+        "longest_line": 119
+      },
+      {
+        "chars": 4279,
+        "longest_line": 326
+      },
+      {
+        "chars": 1442,
+        "longest_line": 185
+      },
+      {
+        "chars": 0,
+        "longest_line": 0
+      },
+      {
+        "chars": 680,
+        "longest_line": 225
+      },
+      {
+        "chars": 428,
+        "longest_line": 156
+      },
+      {
+        "chars": 37,
+        "longest_line": 12
+      }
+    ],
+    "final_generator_body": {
+      "models": null,
+      "projects": null
+    }
+  },
+  {
+    "name": "stress_sci",
+    "mode": "off",
+    "trial": 11,
+    "command_output": [
+      {
+        "chars": 2179,
+        "longest_line": 200
+      },
+      {
+        "chars": 5035,
+        "longest_line": 1293
+      },
+      {
+        "chars": 4789,
+        "longest_line": 247
+      },
+      {
+        "chars": 5957,
+        "longest_line": 99
+      },
+      {
+        "chars": 1501,
+        "longest_line": 181
+      },
+      {
+        "chars": 652,
+        "longest_line": 272
+      },
+      {
+        "chars": 2087,
+        "longest_line": 193
+      },
+      {
+        "chars": 2676,
+        "longest_line": 826
+      }
+    ]
+  },
+  {
+    "name": "frontier_dev",
+    "mode": "auto",
+    "trial": 11,
+    "command_output": [
+      {
+        "chars": 5195,
+        "longest_line": 592
+      },
+      {
+        "chars": 11028,
+        "longest_line": 657
+      },
+      {
+        "chars": 2280,
+        "longest_line": 78
+      },
+      {
+        "chars": 363,
+        "longest_line": 79
+      },
+      {
+        "chars": 241,
+        "longest_line": 102
+      },
+      {
+        "chars": 102,
+        "longest_line": 100
+      },
+      {
+        "chars": 144,
+        "longest_line": 60
+      },
+      {
+        "chars": 309,
+        "longest_line": 88
+      },
+      {
+        "chars": 394,
+        "longest_line": 92
+      },
+      {
+        "chars": 184,
+        "longest_line": 91
+      },
+      {
+        "chars": 169,
+        "longest_line": 112
+      },
+      {
+        "chars": 73,
+        "longest_line": 71
+      }
+    ],
+    "final_generator_body": {
+      "models": "integer_source",
+      "projects": "integer_source"
+    }
+  },
+  {
+    "name": "frontier_dev",
+    "mode": "auto",
+    "trial": 12,
+    "command_output": [
+      {
+        "chars": 137,
+        "longest_line": 25
+      },
+      {
+        "chars": 1085,
+        "longest_line": 482
+      },
+      {
+        "chars": 64662,
+        "longest_line": 31274
+      },
+      {
+        "chars": 5019,
+        "longest_line": 592
+      },
+      {
+        "chars": 10221,
+        "longest_line": 657
+      },
+      {
+        "chars": 745,
+        "longest_line": 89
+      },
+      {
+        "chars": 90,
+        "longest_line": 64
+      },
+      {
+        "chars": 536,
+        "longest_line": 109
+      },
+      {
+        "chars": 307,
+        "longest_line": 88
+      },
+      {
+        "chars": 286,
+        "longest_line": 77
+      },
+      {
+        "chars": 79,
+        "longest_line": 77
+      },
+      {
+        "chars": 561,
+        "longest_line": 124
+      },
+      {
+        "chars": 248,
+        "longest_line": 134
+      }
+    ],
+    "final_generator_body": {
+      "models": "integer_source",
+      "projects": "integer_source"
+    }
+  },
+  {
+    "name": "stress_sci",
+    "mode": "auto",
+    "trial": 11,
+    "command_output": [
+      {
+        "chars": 1970,
+        "longest_line": 183
+      },
+      {
+        "chars": 2080,
+        "longest_line": 953
+      },
+      {
+        "chars": 3576,
+        "longest_line": 881
+      },
+      {
+        "chars": 720,
+        "longest_line": 168
+      },
+      {
+        "chars": 2281,
+        "longest_line": 875
+      },
+      {
+        "chars": 926,
+        "longest_line": 154
+      }
+    ]
+  },
+  {
+    "name": "frontier_dev",
+    "mode": "off",
+    "trial": 13,
+    "command_output": [
+      {
+        "chars": 5158,
+        "longest_line": 592
+      },
+      {
+        "chars": 64662,
+        "longest_line": 30086
+      },
+      {
+        "chars": 1058,
+        "longest_line": 100
+      },
+      {
+        "chars": 152,
+        "longest_line": 74
+      },
+      {
+        "chars": 968,
+        "longest_line": 88
+      },
+      {
+        "chars": 145,
+        "longest_line": 91
+      },
+      {
+        "chars": 4070,
+        "longest_line": 326
+      },
+      {
+        "chars": 902,
+        "longest_line": 153
+      },
+      {
+        "chars": 454,
+        "longest_line": 78
+      },
+      {
+        "chars": 580,
+        "longest_line": 110
+      },
+      {
+        "chars": 134,
+        "longest_line": 132
+      }
+    ],
+    "final_generator_body": {
+      "models": null,
+      "projects": null
+    }
+  },
+  {
+    "name": "frontier_dev",
+    "mode": "off",
+    "trial": 14,
+    "command_output": [
+      {
+        "chars": 5261,
+        "longest_line": 592
+      },
+      {
+        "chars": 64662,
+        "longest_line": 30086
+      },
+      {
+        "chars": 895,
+        "longest_line": 162
+      },
+      {
+        "chars": 373,
+        "longest_line": 332
+      },
+      {
+        "chars": 0,
+        "longest_line": 0
+      },
+      {
+        "chars": 284,
+        "longest_line": 49
+      },
+      {
+        "chars": 475,
+        "longest_line": 85
+      },
+      {
+        "chars": 4502,
+        "longest_line": 326
+      },
+      {
+        "chars": 1216,
+        "longest_line": 222
+      },
+      {
+        "chars": 701,
+        "longest_line": 215
+      },
+      {
+        "chars": 0,
+        "longest_line": 0
+      },
+      {
+        "chars": 567,
+        "longest_line": 58
+      },
+      {
+        "chars": 728,
+        "longest_line": 95
+      },
+      {
+        "chars": 108,
+        "longest_line": 56
+      }
+    ],
+    "final_generator_body": {
+      "models": null,
+      "projects": null
+    }
+  },
+  {
+    "name": "frontier_dev",
+    "mode": "auto",
+    "trial": 13,
+    "command_output": [
+      {
+        "chars": 139,
+        "longest_line": 25
+      },
+      {
+        "chars": 837,
+        "longest_line": 545
+      },
+      {
+        "chars": 2649,
+        "longest_line": 326
+      },
+      {
+        "chars": 5058,
+        "longest_line": 592
+      },
+      {
+        "chars": 7316,
+        "longest_line": 590
+      },
+      {
+        "chars": 415,
+        "longest_line": 103
+      },
+      {
+        "chars": 214,
+        "longest_line": 136
+      },
+      {
+        "chars": 194,
+        "longest_line": 96
+      },
+      {
+        "chars": 396,
+        "longest_line": 146
+      },
+      {
+        "chars": 446,
+        "longest_line": 88
+      },
+      {
+        "chars": 604,
+        "longest_line": 132
+      },
+      {
+        "chars": 268,
+        "longest_line": 67
+      },
+      {
+        "chars": 452,
+        "longest_line": 113
+      },
+      {
+        "chars": 491,
+        "longest_line": 123
+      }
+    ],
+    "final_generator_body": {
+      "models": "integer_source",
+      "projects": "integer_source"
+    }
+  },
+  {
+    "name": "frontier_dev",
+    "mode": "auto",
+    "trial": 14,
+    "command_output": [
+      {
+        "chars": 5156,
+        "longest_line": 592
+      },
+      {
+        "chars": 11058,
+        "longest_line": 657
+      },
+      {
+        "chars": 2649,
+        "longest_line": 326
+      },
+      {
+        "chars": 197,
+        "longest_line": 82
+      },
+      {
+        "chars": 249,
+        "longest_line": 171
+      },
+      {
+        "chars": 162,
+        "longest_line": 142
+      },
+      {
+        "chars": 355,
+        "longest_line": 171
+      },
+      {
+        "chars": 307,
+        "longest_line": 88
+      },
+      {
+        "chars": 435,
+        "longest_line": 244
+      },
+      {
+        "chars": 107,
+        "longest_line": 105
+      },
+      {
+        "chars": 231,
+        "longest_line": 229
+      },
+      {
+        "chars": 855,
+        "longest_line": 259
+      }
+    ],
+    "final_generator_body": {
+      "models": "integer_source",
+      "projects": "integer_source"
+    }
+  }
+]

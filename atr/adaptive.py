@@ -520,7 +520,8 @@ def _workbench_marker(
         for k, v in vars(args).items()
         if not k.startswith("_")
         and k not in ("file", "sources", "q", "o", "brief")
-        and not (k in ("nulls_last", "sparse_credit") and v is False)
+        and not (k in ("nulls_last", "sparse_credit", "layout") and v is False)
+        and not (k == "subsplit" and v is None)
     }
     # Inspection uses the request to select queries and window details. The
     # separate --check path uses its explicit labels and ignores the request.
@@ -560,9 +561,11 @@ def _combination(
     stop = time.time() if candidate else rows[-1]["started"]
     if not 0 <= stop - rows[0]["started"] <= LEASE:
         return None
-    steps = [(r["route"], r["expected"][len(prefix) :]) for r in rows]
+    # The contract already includes layout=True. Preserve the identity of
+    # reviewed combinations when splitting the single-operation policy below.
+    steps = [(r["route"].removeprefix("layout:"), r["expected"][len(prefix) :]) for r in rows]
     if candidate:
-        steps.append((candidate[0], candidate[1][len(prefix) :]))
+        steps.append((candidate[0].removeprefix("layout:"), candidate[1][len(prefix) :]))
     if len(steps) < 2:
         return None
     # At execution time the terminal outcome is still unknown. Separate
@@ -607,6 +610,8 @@ def workbench_start(args: Any, data: dict[str, bytes]) -> bool:
             op + (".common" if getattr(args, "common", False) else ""),
             size,
         )
+        if args.kind == "sql" and getattr(args, "layout", False):
+            route = "layout:" + route
         thread = key(os.environ["CODEX_THREAD_ID"])
         # Delivery reviews generalize across a workload. A failed calculation does
         # not: bind retries to the same input versions, arguments, and thread.
@@ -664,6 +669,10 @@ def workbench_start(args: Any, data: dict[str, bytes]) -> bool:
                 return False
             if db.execute("SELECT 1 FROM runs WHERE thread=? AND closed=0", (thread,)).fetchone():
                 marker = "concurrent"
+            elif args.kind == "sql" and getattr(args, "layout", False):
+                from atr import first_turn
+
+                args._sample_compact = first_turn.sample_advice(db, Path.cwd(), now)
             elif args.kind == "delivery" and args.o and not getattr(args, "brief", False):
                 from atr import first_turn
 
@@ -921,6 +930,7 @@ def status(home: Path) -> Row:
         designs=0,
         workflows=workflows,
         first_turn=dict(pairs=0, contracts=0, advice={}),
+        sample_status=dict(compact=False, reason="unreviewed"),
     )
     if not (home / DB).is_file():
         return result
@@ -929,6 +939,7 @@ def status(home: Path) -> Row:
         from atr import first_turn
 
         result["first_turn"] = first_turn.status(db, now)
+        result["sample_status"] = first_turn.sample_status(db, Path.cwd(), now)
         result["outcomes"] = dict(
             db.execute(
                 "SELECT outcome,COUNT(*) FROM runs WHERE started>=? GROUP BY outcome",
