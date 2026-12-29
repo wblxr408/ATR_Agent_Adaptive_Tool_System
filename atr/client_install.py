@@ -7,6 +7,7 @@ import copy
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -97,30 +98,84 @@ def _usage_hooks(config: dict[str, Any], home: Path, client: str) -> dict[str, A
 
 
 def _merge_codex(original: str, server: Json) -> str:
-    # TOML need not be reformatted; remove only the exact ATR server tables.
-    pattern = r"(?ms)^\[mcp_servers\.atr(?:\.[^\]\r\n]+)?\][^\r\n]*\r?\n.*?(?=^\[|\Z)"
-    cleaned = re.sub(pattern, "", original).rstrip()
-    value = (
-        cleaned
-        + ("\n\n" if cleaned else "")
-        + "[mcp_servers.atr]\n"
-        + "command = "
-        + json.dumps(server["command"])
-        + "\nargs = "
-        + json.dumps(server["args"])
-        + ('\nenabled_tools = ["atr_execute", "atr_inspect", "atr_discover"]'
-           if "--desk" in server["args"] else "")
-        + "\nstartup_timeout_sec = 30\n"
+    """Edit owned launcher fields in place. Never replace a server's policy tables."""
+    expected = tomllib.loads(original)
+    servers = expected.setdefault("mcp_servers", {})
+    if not isinstance(servers, dict):
+        raise ValueError("invalid MCP server table")
+    old = servers.get("atr", {})
+    if not isinstance(old, dict) or "url" in old:
+        raise ValueError("existing ATR server is not a managed local launcher")
+    desk = "--desk" in server["args"]
+    previous = old.get("args", [])
+    extra: list[str] = []
+    if "command" in old or "args" in old:
+        if not isinstance(previous, list) or previous[:2] != ["-m", "atr.mcp_server"]:
+            raise ValueError("cannot replace an unrecognized ATR command")
+        i = 2
+        while i < len(previous):
+            flag = previous[i]
+            if flag == "--desk":
+                i += 1
+                continue
+            if i + 1 >= len(previous) or not isinstance(previous[i + 1], str):
+                raise ValueError("invalid ATR launcher arguments")
+            if desk and flag in ("--workspace", "--read", "--project-key"):
+                extra.extend(previous[i : i + 2])
+            elif flag not in ("--home", "--client", "--package"):
+                raise ValueError("cannot preserve custom ATR launcher arguments")
+            i += 2
+    target = {**old, "command": server["command"], "args": [*server["args"], *extra]}
+    if not {"startup_timeout_sec", "startup_timeout_ms"} & old.keys():
+        target["startup_timeout_sec"] = 30
+    daily_tools = ["atr_execute", "atr_inspect", "atr_discover"]
+    if desk:
+        target.setdefault("enabled_tools", daily_tools)
+    elif "--desk" in previous and old.get("enabled_tools") == daily_tools:
+        # A package exposes atr_run alone. Remove only the daily installer default.
+        del target["enabled_tools"]
+    servers["atr"] = target
+    if old == target:
+        return original
+
+    header = re.search(r"(?m)^[ \t]*\[mcp_servers\.atr\][^\r\n]*", original)
+    if not header:
+        if old:
+            raise ValueError("cannot safely edit this ATR table layout")
+        head, body, rest = original.rstrip() + ("\n\n" if original.strip() else ""), "", ""
+        head += "[mcp_servers.atr]\n"
+    else:
+        head = original[: header.end()] + "\n"
+        body = original[header.end() :].removeprefix("\r").removeprefix("\n")
+        boundary = re.search(r"(?m)^[ \t]*\[", body)
+        end = boundary.start() if boundary else len(body)
+        body, rest = body[:end], body[end:]
+
+    # Parse the original binding before replacing it, including multiline args.
+    for key in ("command", "args", "enabled_tools"):
+        if key not in old or old[key] == target.get(key):
+            continue
+        match = re.search(rf"(?m)^[ \t]*{key}[ \t]*=", body)
+        if not match:
+            raise ValueError("cannot safely locate ATR launcher field")
+        start = end = match.start()
+        for line in body[start:].splitlines(keepends=True):
+            end += len(line)
+            try:
+                binding = tomllib.loads(body[start:end])
+            except tomllib.TOMLDecodeError:
+                continue
+            if binding == {key: old[key]}:
+                break
+        else:
+            raise ValueError("cannot safely replace ATR launcher field")
+        replacement = f"{key} = {json.dumps(target[key])}\n" if key in target else ""
+        body = body[:start] + replacement + body[end:]
+    additions = "".join(
+        f"{key} = {json.dumps(value)}\n" for key, value in target.items() if key not in old
     )
-    parsed = tomllib.loads(value)
-    before = tomllib.loads(original)
-    before.get("mcp_servers", {}).pop("atr", None)
-    preserved = dict(parsed)
-    preserved["mcp_servers"] = dict(parsed["mcp_servers"])
-    preserved["mcp_servers"].pop("atr")
-    if not preserved["mcp_servers"] and "mcp_servers" not in before:
-        preserved.pop("mcp_servers")
-    if preserved != before:
+    value = head + additions + body + rest
+    if tomllib.loads(value) != expected:
         raise ValueError("cannot edit ATR TOML table while preserving other settings")
     return value
 
@@ -132,11 +187,54 @@ def _server(home: Path | str, client: str, package: str | None = None) -> Json:
     return {"command": sys.executable, "args": [*args, "--package", package] if package else args}
 
 
+def _codex_hook(hooks: Json, home: Path) -> Json:
+    args = ["-m", "atr.hook", "--home", str(home.resolve()), "--client", "codex"]
+    quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
+    command = quote([sys.executable, "-I", "-B", *args])
+    legacy = quote([sys.executable, *args])
+    groups = hooks.setdefault("hooks", {}).setdefault("UserPromptSubmit", [])
+    current = [
+        entry
+        for group in groups
+        for entry in group.get("hooks", [])
+        if re.search(r"(?:^|\s)-m\s+atr\.hook(?:\s|$)", entry.get("command", ""))
+        and not re.search(r"\s--client(?:\s+|=)claude(?:\s|$)", entry["command"])
+    ]
+    # Keep the position, timeout and disabled state of a matching reviewed definition.
+    if not current:
+        groups.append({"hooks": [{"type": "command", "command": command, "timeout": 3}]})
+    elif len(current) != 1:
+        raise ValueError("multiple ATR submit hooks, cannot choose which to update")
+    elif current[0]["command"] not in (legacy, command):
+        existing = current[0]
+        parts = shlex.split(existing["command"], posix=os.name != "nt")
+        if (
+            existing.get("type") != "command"
+            or len(parts) not in (7, 9)
+            or not re.fullmatch(
+                r"python(?:\d+(?:\.\d+)?)?(?:\.exe)?",
+                Path(parts[0].strip('"')).name,
+                re.I,
+            )
+            or parts[1:-6] not in ([], ["-I", "-B"])
+            or parts[-6:-3] != ["-m", "atr.hook", "--home"]
+            or parts[-2:] != ["--client", "codex"]
+        ):
+            raise ValueError("cannot replace a customized ATR submit hook")
+        existing["command"] = command
+    return hooks
+
+
 def install_codex(home: Path, codex: Path) -> None:
-    """Install just the Codex server, preserving hook trust and all other clients."""
+    """Install the daily server and submit hook. Only Codex manages trust records."""
     config = codex / "config.toml"
     original = config.read_text(encoding="utf-8-sig") if config.exists() else ""
+    path = codex / "hooks.json"
+    prior = _read(path)
+    hooks = _codex_hook(copy.deepcopy(prior), home)
     write_file(config, _merge_codex(original, _server(home.resolve(), "codex")))
+    if hooks != prior:
+        write_file(path, json.dumps(hooks, ensure_ascii=False, indent=2) + "\n")
 
 
 def install_clients(home: Path, codex: Path, claude: Path, claude_config: Path) -> list[str]:
@@ -151,7 +249,7 @@ def install_clients(home: Path, codex: Path, claude: Path, claude_config: Path) 
     value = _merge_codex(original, _server(home, "codex"))
     # Parse everything before making changes; malformed input cannot cause a partial config write.
     codex_hooks = _usage_hooks(
-        _hook(_read(codex / "hooks.json"), command + " --client codex"), home, "codex"
+        _codex_hook(_read(codex / "hooks.json"), home), home, "codex"
     )
     claude_hooks = _usage_hooks(
         _hook(_read(claude / "settings.json"), command + " --client claude"), home, "claude"
@@ -287,7 +385,7 @@ def main() -> int:
     result: dict[str, Any] = {"home": str(args.home), "ready": True}
     if args.command == "install-codex":
         install_codex(args.home, Path(os.getenv("CODEX_HOME", str(Path.home() / ".codex"))))
-        result["activation"] = "Reload MCP in Codex or start a new session."
+        result["activation"] = "Review any new hook in Codex /hooks or Settings > Hooks and reload MCP."
     if args.command == "install-clients":
         result["configured"] = install_clients(
             args.home, Path.home() / ".codex", Path.home() / ".claude", Path.home() / ".claude.json"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -85,7 +86,17 @@ def main() -> int:
     try:
         raw = sys.stdin.buffer.read(262145)
         event = json.loads(raw) if len(raw) <= 262144 else {}
-        response = hint(event if isinstance(event, dict) else {}, args.home)
+        event = event if isinstance(event, dict) else {}
+        if args.client == "codex":
+            from atr.prompt_hook import automatic, measure_hook
+
+            enabled = os.getenv("ATR_NATIVE_MODE") != "off"
+            response = automatic(event) if enabled else {}
+            if not response and enabled:
+                response = hint(event, args.home)
+            measure_hook(response, enabled, started)
+        else:
+            response = hint(event, args.home)
     except (ValueError, OSError):
         response = {}
     try:

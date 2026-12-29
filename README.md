@@ -2,14 +2,18 @@
 
 ATR 是单用户、本地部署的 Agent 工具运行时，提供受控执行、工具注册与复用、固定版本工作流、生命周期管理和费用记录。
 
-**需要减少 Codex 的重复读文件和计算开销时，先用 [ATR Desk](docs/atr-desk.md)。** 在项目根目录执行下面的命令即可验证源码定位。默认由本机计算，显式选择 `--present` 和 `--codex` 才把小结果交给 Codex 整理。文档包含筛选统计、工作流、增量报表、复用审批和[实测对照](docs/atr-desk.md#实测对照)。
+**日常直接使用原生 Codex。** 已接入的机器上，照常提问即可。比如“在当前仓库定位函数 evaluate_roi 的定义和调用，说明改动的影响。”或“分析 observations.csv，按 arm 分组汇总 elapsed_ms 的均值和样本标准差。”匹配时，本机把代码位置或统计结果随本轮请求交给 Codex。无需运行 `atr-desk`、换入口或点名工具。见[原生模式、适用范围和非缓存用量对照](docs/native-codex.md)。
+
+新机器只安装 Codex 接入时，在本仓库执行一次以下命令，然后在 Codex 审阅新增的 hook 并重载 MCP。只在信任的项目中启用。
 
 ```powershell
 uv sync --locked --extra integration --extra research
-& .\.venv\Scripts\atr-desk.exe --read atr/roi_gate.py "定位函数 evaluate_roi 的定义，给出起始行号。"
+& .\.venv\Scripts\atr-native.exe install-codex
 ```
 
-**0.3.0 可直接接入 Codex 和 Claude Code，无需镜像。** MCP 复用已受信的 JSON/CSV/文本工具，hook 只在匹配时提示。未知生成代码仍需独立审批；本机执行限操作者受信程序，隔离执行可选原有 Docker 后端。
+若需要自己运行固定工作流、导出或做复用审批，可另用 [ATR Desk](docs/atr-desk.md)。其中宿主直接计算或只交给模型整理的节省率不适用于原生会话。
+
+**也可同时接入 Codex 和 Claude Code，无需镜像。** MCP 复用已受信的 JSON/CSV/文本工具。Claude Code 沿用原有提示。未知生成代码仍需独立审批，本机执行限操作者受信程序，隔离执行可选原有 Docker 后端。
 
 ```powershell
 uv sync --locked --extra integration --extra research

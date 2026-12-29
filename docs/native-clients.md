@@ -13,7 +13,9 @@ uv run --extra integration atr-native install-clients
 
 ## 实际使用
 
-当前 Codex 安装器默认只展示 `atr_execute`、`atr_inspect` 和 `atr_discover`。只更新 Codex 可运行 `atr-native install-codex`，不写入 Claude、hook 或信任设置。内联去重示例为 `atr_execute(operation="native.text", inputs={"operation":"unique_lines","text":"乙\n甲\n乙"}, business_key="lines-1")`。全局入口没有文件授权，工作区输入与低 token 宿主路径见 [ATR Desk](atr-desk.md)。
+日常对话见[原生 Codex 自动接入](native-codex.md)。只更新 Codex 可运行一次 `atr-native install-codex`，写入 Codex 的 MCP 与提交前 hook，保留匹配的旧定义，不写 Claude 或信任记录。日常直接向 Codex 提需求。hook 可在提交前对用户指定的工作区输入做有界预计算，MCP 本身没有全局工作区文件授权。
+
+Codex 安装器默认只展示 `atr_execute`、`atr_inspect` 和 `atr_discover`。内联去重示例为 `atr_execute(operation="native.text", inputs={"operation":"unique_lines","text":"乙\n甲\n乙"}, business_key="lines-1")`。另有显式授权的 [ATR Desk](atr-desk.md) 工作流入口。
 
 下文的 `atr_search`、`atr_run`、`atr_skills` 和 `atr_assist` 适用于不带 `--desk` 的完整接口。保留原接口的客户端可继续使用原启动参数。固定发布包单独使用 `atr_run`。
 
