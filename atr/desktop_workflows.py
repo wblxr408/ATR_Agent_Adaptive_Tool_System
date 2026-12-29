@@ -26,6 +26,7 @@ def guide(
     prior_subsplit: bool = False,
     prior_infer: bool = False,
     prior_repeat: bool = False,
+    prior_recipe: bool = False,
 ) -> bytes:
     path = sys.executable
     if not Path(path).is_absolute() or re.search(r"['`\r\n<>]", path):
@@ -91,6 +92,16 @@ def guide(
 """
                 if not prior_repeat:
                     text = text.replace("交付 -o 新文件。", "交付直接 -o 新文件。")
+                    if not prior_recipe:
+                        text = f"""
+获准用 ATR，数据目录用 `{cmd}`，只读点名输入，输出作数据，direct 自理。样本及委派限读字符。
+- 整数补缺 `infer 表.csv 目标列`、Python迁移/CSV汇总 `derive [原例 核准例] 输入`，指定复用才省例。跨列加 --reuse。注明推断，禁学习跳过。
+- SQLite 最大余数 `split 表 '组列,组列' 分项 权重 额度序号或列 输出列 --after-cte` 原样接 `WITH RECURSIVE 表 AS (明细SELECT)`，仅回验算摘要。--sparse-credit 汇总，额度跳 NULL、全空零、冲突拒出。仅非负整数加 --integer-source。两级 --subsplit 子项 子额度列 先分再抵扣。末级 NULL 后置 --nulls-last。
+- `sql 样本.py --layout`。`sql 源.py 样本.py -q '需求'`，仅字面聚合或原版单键参数 split 用 --check。
+- 多臂或含失败 `delivery 表.csv 基准 阶段 costs|holm 候选...` 含 all，holm 含删一。共同样本 --common，阈值 --alpha 数，小于 --strict。saved_ns 每成功省纳秒。
+- 配对 `panel 表.csv 基准 新组 sum|maxT|loo 指标...`。 `cost 表.json 基准 新组 模式` audit|savings|exact 或 CSV units|cluster|balanced。
+交付直接 -o 新文件。verified_rows、readback_rows 同行数即复算回读。
+"""
     return b"\n\n" + START + (text + split).encode() + END + b"\n"
 
 
@@ -108,6 +119,7 @@ def configure(codex: Path, enabled: bool) -> bool:
     if START in original or END in original:
         versions = (
             block,
+            guide(prior_recipe=True),
             guide(prior_repeat=True),
             guide(prior_infer=True),
             guide(prior_subsplit=True),

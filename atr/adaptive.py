@@ -129,6 +129,9 @@ def _maintain(db: sqlite3.Connection, now: float) -> None:
     acceptance.prune(db)
     adoption.prune(db)
     live_cost.prune(db)
+    from atr import recipe_store
+
+    recipe_store.prune(db, now)
 
 
 def policy(db: sqlite3.Connection, route: str, now: float) -> Row:
@@ -220,6 +223,10 @@ def feedback(home: Path, event: Row) -> None:
                     from atr.formula_store import retract_vote
 
                     retract_vote(db, thread, turn, time.time())
+                if row["operation"].startswith("derive."):
+                    from atr.recipe_store import retract
+
+                    retract(db, thread, turn)
             elif row["expected"]:
                 try:
                     message = event.get("last_assistant_message")
@@ -253,18 +260,33 @@ def _cost_guard(db: sqlite3.Connection, route: str, now: float, current: tuple[s
         _trip(db, route, now, "observed_overrun")
 
 
-def _correction(db: sqlite3.Connection, scope: str, turn: str, now: float) -> None:
+def _correction(db: sqlite3.Connection, scope: str, turn: str, now: float, thread: str) -> None:
     row = db.execute(
         "SELECT rowid,* FROM runs WHERE scope=? AND turn<>? AND started>? ORDER BY started DESC LIMIT 1",
         (scope, turn, now - LEASE),
     ).fetchone()
-    if not row or row["outcome"] not in ("offered", "ungraded", "adopted"):
+    recent = db.execute(
+        "SELECT rowid,* FROM runs WHERE thread=? AND started>? ORDER BY started DESC LIMIT 1",
+        (thread, now - LEASE),
+    ).fetchone()
+    if (
+        recent
+        and recent["operation"].startswith("derive.")
+        and recent["outcome"] == "computed"
+        and recent["expected"].startswith("wb3:" + key(os.path.normcase(str(Path.cwd()))) + ":")
+    ):
+        row = recent
+    elif not row or row["outcome"] not in ("offered", "ungraded", "adopted"):
         return
     db.execute("UPDATE runs SET closed=1,outcome='corrected' WHERE rowid=?", (row["rowid"],))
     if row["operation"] == "infer":
         from atr.formula_store import retract_vote
 
         retract_vote(db, row["thread"], row["turn"], now)
+    if row["operation"].startswith("derive."):
+        from atr.recipe_store import retract
+
+        retract(db, row["thread"], row["turn"])
     failures = db.execute(
         "SELECT COUNT(*) FROM runs WHERE route=? AND started>? AND outcome='corrected'",
         (row["route"], now - LEASE),
@@ -274,6 +296,10 @@ def _correction(db: sqlite3.Connection, scope: str, turn: str, now: float) -> No
 
 
 def _operation(text: str, files: dict[str, bytes], kind: str = "") -> str:
+    from atr import recipe_flow
+
+    if not kind and recipe_flow.requested(text):
+        return "derive." + recipe_flow.domain(files, text)
     if kind == "python" or all(n.endswith((".py", ".pyi")) for n in files):
         if len(files) > 1 and re.search("影响|牵连|impact", text, re.I):
             return "python.impact"
@@ -333,7 +359,7 @@ def submit(home: Path, event: Row, enabled: bool) -> tuple[Row, bool]:
         if db.execute("SELECT 1 FROM runs WHERE thread=? AND turn=?", (thread, turn)).fetchone():
             return {}, True
         if correction:
-            _correction(db, scope, turn, now)
+            _correction(db, scope, turn, now, thread)
         if resume:
             prior = db.execute(
                 "SELECT plan FROM plans WHERE scope=? AND touched>=?", (scope, now - LEASE)
@@ -359,8 +385,26 @@ def submit(home: Path, event: Row, enabled: bool) -> tuple[Row, bool]:
             return {}, True
     # Never run a calculation while holding a writer lock.
     trial = None
+    recipe = None
     if plan:
         response = follow.resume(text, plan)
+    elif operation.startswith("derive."):
+        from atr import recipe_flow
+
+        recipe = recipe_flow.evaluate(home, files, text=text)
+        if not recipe or list(hook._named_files(Path.cwd(), names).values()) != list(
+            files.values()
+        ):
+            return {}, True
+        response = hook.present("derive", recipe.report(True))
+        if recipe.evidence.rejected:
+            with connect(home, create=False) as db:
+                db.execute("BEGIN IMMEDIATE")
+                if db.execute(
+                    "SELECT 1 FROM plans WHERE scope=? AND turn=?", (scope, turn)
+                ).fetchone():
+                    recipe.commit(db, time.time(), thread=thread, turn=turn)
+            return {}, True
     elif operation == "infer":
         from atr.formula_flow import evaluate
 
@@ -428,6 +472,8 @@ def submit(home: Path, event: Row, enabled: bool) -> tuple[Row, bool]:
         if not changed.rowcount:
             return {}, True
         if trial and not trial.commit(db, time.time(), thread=thread, turn=turn):
+            return {}, True
+        if recipe and not recipe.commit(db, time.time(), thread=thread, turn=turn):
             return {}, True
         if sample:
             _learn(db, sample[0], sample[1], sample[2], sample[3], now)
@@ -547,7 +593,9 @@ def _workbench_marker(
 ) -> str:
     """Versioned local binding, never persist arguments, paths, or input values."""
     # Renaming a destination does not change the calculation.
-    inputs = sorted(hashlib.sha256(raw).hexdigest() for raw in data.values())
+    inputs = [hashlib.sha256(raw).hexdigest() for raw in data.values()]
+    if args.kind != "derive":
+        inputs.sort()
     params = {
         k: v
         for k, v in vars(args).items()
@@ -632,6 +680,10 @@ def workbench_start(args: Any, data: dict[str, bytes]) -> bool:
         if not home:
             return True
         op = args.kind + ("." + args.mode if getattr(args, "mode", None) else "")
+        if args.kind == "derive":
+            from atr.recipe_flow import domain
+
+            op += "." + domain(data)
         if args.kind == "sql":
             op += ".check" if args.check else ".inspect"
         from atr.desktop_trial import withheld
@@ -702,7 +754,13 @@ def workbench_start(args: Any, data: dict[str, bytes]) -> bool:
                     ),
                 )
                 return False
-            if db.execute("SELECT 1 FROM runs WHERE thread=? AND closed=0", (thread,)).fetchone():
+            # A derive preview can precede its file delivery in this same turn.
+            # An open workbench call still prevents independent attribution.
+            if db.execute(
+                """SELECT 1 FROM runs WHERE thread=? AND closed=0 AND
+                   (?<>'derive' OR operation<>? OR outcome<>'offered')""",
+                (thread, args.kind, op),
+            ).fetchone():
                 marker = "concurrent"
             elif args.kind == "sql" and getattr(args, "layout", False):
                 from atr import first_turn
@@ -1026,6 +1084,7 @@ def status(home: Path) -> Row:
         sample_status=dict(compact=False, reason="unreviewed"),
         live_cost={},
         formula={},
+        recipes={},
         acceptance=dict(pairs=0, counts={}, actions=[]),
     )
     if not (home / DB).is_file():
@@ -1042,6 +1101,9 @@ def status(home: Path) -> Row:
         from atr import formula_store
 
         result["formula"] = formula_store.summary(db, _project(Path.cwd()), now)
+        from atr import recipe_store
+
+        result["recipes"] = recipe_store.summary(db, _project(Path.cwd()), now)
         result["sample_status"] = first_turn.sample_status(db, Path.cwd(), now)
         result["outcomes"] = dict(
             db.execute(

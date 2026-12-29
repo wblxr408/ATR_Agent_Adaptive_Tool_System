@@ -1,0 +1,665 @@
+{
+  "scope": "One temporary Codex installation, one fresh local workbench process and thread per event. No desktop UI or model calls. No new token measurement. Single elapsed observations include startup. Only stored evidence persists. Decoys for early and withdrawn probes. The research transfer target is replayed after revision to test the sign reversal.",
+  "development": {
+    "sources": "Four authored labels. Full scripts/formula_repeat_study.py and scripts/formula_search_study.py. Change import and all 2 then 1 calls, median_low then median_high. No execution of project code as a migration target.",
+    "events": [
+      {
+        "thread": "development-1",
+        "stage": "first_label",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "before0.py",
+          "after0.py",
+          "target0.py",
+          "-o",
+          "answer0.py"
+        ],
+        "target_only": false,
+        "example_rows": 2,
+        "target_rows": 2,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "synthesized",
+          "program": {
+            "v": 1,
+            "level": 3,
+            "module": "statistics",
+            "target": "statistics",
+            "rules": [
+              [
+                "median",
+                "median_low",
+                []
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 65
+        },
+        "stderr": "",
+        "elapsed_ns": 301543200,
+        "expected_basis": "synthesized",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": null
+      },
+      {
+        "thread": "development-2",
+        "stage": "too_early",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "target1.py",
+          "-o",
+          "answer1.py"
+        ],
+        "target_only": true,
+        "example_rows": 0,
+        "target_rows": 2,
+        "returncode": 2,
+        "receipt": {},
+        "stderr": "No safe result. Check fields, pairing, scope and destination. Use normal local analysis.",
+        "elapsed_ns": 211371400,
+        "expected_basis": null,
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": null
+      },
+      {
+        "thread": "development-3",
+        "stage": "second_label",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "before2.py",
+          "after2.py",
+          "target2.py",
+          "-o",
+          "answer2.py"
+        ],
+        "target_only": false,
+        "example_rows": 2,
+        "target_rows": 2,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "synthesized",
+          "program": {
+            "v": 1,
+            "level": 3,
+            "module": "statistics",
+            "target": "statistics",
+            "rules": [
+              [
+                "median",
+                "median_low",
+                []
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 65
+        },
+        "stderr": "",
+        "elapsed_ns": 219573600,
+        "expected_basis": "synthesized",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": null
+      },
+      {
+        "thread": "development-4",
+        "stage": "held_out",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "target3.py",
+          "-o",
+          "answer3.py"
+        ],
+        "target_only": true,
+        "example_rows": 0,
+        "target_rows": 69,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "transferred",
+          "program": {
+            "v": 1,
+            "level": 3,
+            "module": "statistics",
+            "target": "statistics",
+            "rules": [
+              [
+                "median",
+                "median_low",
+                []
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 2883
+        },
+        "stderr": "",
+        "elapsed_ns": 237066900,
+        "expected_basis": "transferred",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": null
+      },
+      {
+        "thread": "development-5",
+        "stage": "revision",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "before4.py",
+          "after4.py",
+          "target4.py",
+          "-o",
+          "answer4.py"
+        ],
+        "target_only": false,
+        "example_rows": 2,
+        "target_rows": 2,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "revised",
+          "program": {
+            "v": 1,
+            "level": 3,
+            "module": "statistics",
+            "target": "statistics",
+            "rules": [
+              [
+                "median",
+                "median_high",
+                []
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 66
+        },
+        "stderr": "",
+        "elapsed_ns": 230782700,
+        "expected_basis": "revised",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": null
+      },
+      {
+        "thread": "development-6",
+        "stage": "withdrawn",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "target5.py",
+          "-o",
+          "answer5.py"
+        ],
+        "target_only": true,
+        "example_rows": 0,
+        "target_rows": 2,
+        "returncode": 2,
+        "receipt": {},
+        "stderr": "No safe result. Check fields, pairing, scope and destination. Use normal local analysis.",
+        "elapsed_ns": 191798100,
+        "expected_basis": null,
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": null
+      },
+      {
+        "thread": "development-7",
+        "stage": "confirmed",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "before6.py",
+          "after6.py",
+          "target6.py",
+          "-o",
+          "answer6.py"
+        ],
+        "target_only": false,
+        "example_rows": 2,
+        "target_rows": 2,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "synthesized",
+          "program": {
+            "v": 1,
+            "level": 3,
+            "module": "statistics",
+            "target": "statistics",
+            "rules": [
+              [
+                "median",
+                "median_high",
+                []
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 66
+        },
+        "stderr": "",
+        "elapsed_ns": 213070000,
+        "expected_basis": "synthesized",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": null
+      },
+      {
+        "thread": "development-8",
+        "stage": "replacement",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "target7.py",
+          "-o",
+          "answer7.py"
+        ],
+        "target_only": true,
+        "example_rows": 0,
+        "target_rows": 111,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "transferred",
+          "program": {
+            "v": 1,
+            "level": 3,
+            "module": "statistics",
+            "target": "statistics",
+            "rules": [
+              [
+                "median",
+                "median_high",
+                []
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 4122
+        },
+        "stderr": "",
+        "elapsed_ns": 226333800,
+        "expected_basis": "transferred",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": null
+      }
+    ],
+    "passed": 8,
+    "total": 8
+  },
+  "research": {
+    "sources": "docs/formula-store.json validation.interleaved split into four disjoint groups of 32 SQLite contracts (256 pairs each), then docs/formula-repeat.json 32 fresh/repeated pairs by order, columns reordered. Compute latest minus initial mean in ms, then reverse the sign. Decimal oracle from integer ns.",
+    "events": [
+      {
+        "thread": "research-1",
+        "stage": "first_label",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "before0.csv",
+          "after0.csv",
+          "target0.csv",
+          "-o",
+          "answer0.csv"
+        ],
+        "target_only": false,
+        "example_rows": 257,
+        "target_rows": 2,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "synthesized",
+          "program": {
+            "kind": "summary/v1",
+            "group": "batch",
+            "key": "batch",
+            "metrics": [
+              [
+                "shift",
+                "mean_delta",
+                "latest_ms",
+                "initial_ms"
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 26
+        },
+        "stderr": "",
+        "elapsed_ns": 226201800,
+        "expected_basis": "synthesized",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": "batch,shift\nfixture,-1.38\n"
+      },
+      {
+        "thread": "research-2",
+        "stage": "too_early",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "target1.csv",
+          "-o",
+          "answer1.csv"
+        ],
+        "target_only": true,
+        "example_rows": 0,
+        "target_rows": 2,
+        "returncode": 2,
+        "receipt": {},
+        "stderr": "No safe result. Check fields, pairing, scope and destination. Use normal local analysis.",
+        "elapsed_ns": 191627300,
+        "expected_basis": null,
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": null
+      },
+      {
+        "thread": "research-3",
+        "stage": "second_label",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "before2.csv",
+          "after2.csv",
+          "target2.csv",
+          "-o",
+          "answer2.csv"
+        ],
+        "target_only": false,
+        "example_rows": 257,
+        "target_rows": 2,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "synthesized",
+          "program": {
+            "kind": "summary/v1",
+            "group": "batch",
+            "key": "batch",
+            "metrics": [
+              [
+                "shift",
+                "mean_delta",
+                "latest_ms",
+                "initial_ms"
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 26
+        },
+        "stderr": "",
+        "elapsed_ns": 224152300,
+        "expected_basis": "synthesized",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": "batch,shift\nfixture,-1.37\n"
+      },
+      {
+        "thread": "research-4",
+        "stage": "held_out",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "target3.csv",
+          "-o",
+          "answer3.csv"
+        ],
+        "target_only": true,
+        "example_rows": 0,
+        "target_rows": 33,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "transferred",
+          "program": {
+            "kind": "summary/v1",
+            "group": "batch",
+            "key": "batch",
+            "metrics": [
+              [
+                "shift",
+                "mean_delta",
+                "latest_ms",
+                "initial_ms"
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 58
+        },
+        "stderr": "",
+        "elapsed_ns": 239311000,
+        "expected_basis": "transferred",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": "batch,shift\nfresh-first,-96.673575\nrepeat-first,-95.99775\n"
+      },
+      {
+        "thread": "research-5",
+        "stage": "revision",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "before4.csv",
+          "after4.csv",
+          "target4.csv",
+          "-o",
+          "answer4.csv"
+        ],
+        "target_only": false,
+        "example_rows": 257,
+        "target_rows": 2,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "revised",
+          "program": {
+            "kind": "summary/v1",
+            "group": "batch",
+            "key": "batch",
+            "metrics": [
+              [
+                "shift",
+                "mean_delta",
+                "initial_ms",
+                "latest_ms"
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 25
+        },
+        "stderr": "",
+        "elapsed_ns": 238824800,
+        "expected_basis": "revised",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": "batch,shift\nfixture,1.36\n"
+      },
+      {
+        "thread": "research-6",
+        "stage": "withdrawn",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "target5.csv",
+          "-o",
+          "answer5.csv"
+        ],
+        "target_only": true,
+        "example_rows": 0,
+        "target_rows": 2,
+        "returncode": 2,
+        "receipt": {},
+        "stderr": "No safe result. Check fields, pairing, scope and destination. Use normal local analysis.",
+        "elapsed_ns": 197281100,
+        "expected_basis": null,
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": null
+      },
+      {
+        "thread": "research-7",
+        "stage": "confirmed",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "before6.csv",
+          "after6.csv",
+          "target6.csv",
+          "-o",
+          "answer6.csv"
+        ],
+        "target_only": false,
+        "example_rows": 257,
+        "target_rows": 2,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "synthesized",
+          "program": {
+            "kind": "summary/v1",
+            "group": "batch",
+            "key": "batch",
+            "metrics": [
+              [
+                "shift",
+                "mean_delta",
+                "initial_ms",
+                "latest_ms"
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 25
+        },
+        "stderr": "",
+        "elapsed_ns": 224198600,
+        "expected_basis": "synthesized",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": "batch,shift\nfixture,1.35\n"
+      },
+      {
+        "thread": "research-8",
+        "stage": "replacement",
+        "command": [
+          "-I",
+          "-B",
+          "-m",
+          "atr.workbench",
+          "derive",
+          "target7.csv",
+          "-o",
+          "answer7.csv"
+        ],
+        "target_only": true,
+        "example_rows": 0,
+        "target_rows": 33,
+        "returncode": 0,
+        "receipt": {
+          "inferred": true,
+          "basis": "transferred",
+          "program": {
+            "kind": "summary/v1",
+            "group": "batch",
+            "key": "batch",
+            "metrics": [
+              [
+                "shift",
+                "mean_delta",
+                "initial_ms",
+                "latest_ms"
+              ]
+            ]
+          },
+          "verified": true,
+          "readback_bytes": 56
+        },
+        "stderr": "",
+        "elapsed_ns": 189294100,
+        "expected_basis": "transferred",
+        "oracle_match": true,
+        "inputs_preserved": true,
+        "passed": true,
+        "artifact": "batch,shift\nfresh-first,96.673575\nrepeat-first,95.99775\n"
+      }
+    ],
+    "passed": 8,
+    "total": 8
+  }
+}

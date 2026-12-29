@@ -1,0 +1,349 @@
+{
+  "scope": "Local Codex submit hook, no model billing. Separate clean state per fold. Cold abstention, two training sessions on SQLite snapshot times, transfer with two labeled instrument series. The held-out observations are available, their aggregate labels are not.",
+  "sources": {
+    "Michelso": {
+      "url": "https://www.itl.nist.gov/div898/strd/univ/data/Michelso.dat",
+      "n": 100,
+      "mean": "299.852400000000",
+      "sample_sd": "0.0790105478190518"
+    },
+    "Mavro": {
+      "url": "https://www.itl.nist.gov/div898/strd/univ/data/Mavro.dat",
+      "n": 50,
+      "mean": "2.00185600000000",
+      "sample_sd": "0.000429123454003053"
+    },
+    "Lew": {
+      "url": "https://www.itl.nist.gov/div898/strd/univ/data/Lew.dat",
+      "n": 200,
+      "mean": "-177.435000000000",
+      "sample_sd": "277.332168044316"
+    }
+  },
+  "training": "docs/formula-store.json validation.interleaved.snapshot.observations_ns. Two sets of 64 contracts, eight observations per contract. Reference statistics computed with Decimal and statistics.",
+  "grading": "Exact mean, sample SD (n - 1) rounded to six decimal places, half even. Exact CSV order and text. Compare with NIST published values, with original inputs independently checked before transfer.",
+  "folds": [
+    {
+      "held_out": "Michelso",
+      "calibration": [
+        "Mavro",
+        "Lew"
+      ],
+      "events": [
+        {
+          "stage": "cold",
+          "elapsed_ns": 217896400,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv，跨列复用已验证的方法。",
+          "receipt": {},
+          "expected": null,
+          "passed": true
+        },
+        {
+          "stage": "learn-0",
+          "elapsed_ns": 231242300,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv",
+          "receipt": {
+            "inferred": true,
+            "basis": "synthesized",
+            "program": {
+              "kind": "summary/v1",
+              "group": "test",
+              "key": "test",
+              "metrics": [
+                [
+                  "center",
+                  "mean",
+                  "ns"
+                ],
+                [
+                  "spread",
+                  "sample_sd",
+                  "ns"
+                ]
+              ]
+            },
+            "verified": true,
+            "output": "test,center,spread\nprobe,15,3\n"
+          },
+          "expected": "test,center,spread\nprobe,15,3\n",
+          "passed": true
+        },
+        {
+          "stage": "learn-1",
+          "elapsed_ns": 221223900,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv",
+          "receipt": {
+            "inferred": true,
+            "basis": "synthesized",
+            "program": {
+              "kind": "summary/v1",
+              "group": "test",
+              "key": "test",
+              "metrics": [
+                [
+                  "center",
+                  "mean",
+                  "ns"
+                ],
+                [
+                  "spread",
+                  "sample_sd",
+                  "ns"
+                ]
+              ]
+            },
+            "verified": true,
+            "output": "test,center,spread\nprobe,15,3\n"
+          },
+          "expected": "test,center,spread\nprobe,15,3\n",
+          "passed": true
+        },
+        {
+          "stage": "transfer",
+          "elapsed_ns": 217378700,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv，跨列复用已验证的方法。",
+          "receipt": {
+            "inferred": true,
+            "basis": "calibrated",
+            "program": {
+              "kind": "summary/v1",
+              "group": "run",
+              "key": "run",
+              "metrics": [
+                [
+                  "center",
+                  "mean",
+                  "value"
+                ],
+                [
+                  "spread",
+                  "sample_sd",
+                  "value"
+                ]
+              ]
+            },
+            "verified": true,
+            "output": "run,center,spread\nMichelso,299.8524,0.079011\n"
+          },
+          "expected": "run,center,spread\nMichelso,299.8524,0.079011\n",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "held_out": "Mavro",
+      "calibration": [
+        "Michelso",
+        "Lew"
+      ],
+      "events": [
+        {
+          "stage": "cold",
+          "elapsed_ns": 226989700,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv，跨列复用已验证的方法。",
+          "receipt": {},
+          "expected": null,
+          "passed": true
+        },
+        {
+          "stage": "learn-0",
+          "elapsed_ns": 208968900,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv",
+          "receipt": {
+            "inferred": true,
+            "basis": "synthesized",
+            "program": {
+              "kind": "summary/v1",
+              "group": "test",
+              "key": "test",
+              "metrics": [
+                [
+                  "center",
+                  "mean",
+                  "ns"
+                ],
+                [
+                  "spread",
+                  "sample_sd",
+                  "ns"
+                ]
+              ]
+            },
+            "verified": true,
+            "output": "test,center,spread\nprobe,15,3\n"
+          },
+          "expected": "test,center,spread\nprobe,15,3\n",
+          "passed": true
+        },
+        {
+          "stage": "learn-1",
+          "elapsed_ns": 213316500,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv",
+          "receipt": {
+            "inferred": true,
+            "basis": "synthesized",
+            "program": {
+              "kind": "summary/v1",
+              "group": "test",
+              "key": "test",
+              "metrics": [
+                [
+                  "center",
+                  "mean",
+                  "ns"
+                ],
+                [
+                  "spread",
+                  "sample_sd",
+                  "ns"
+                ]
+              ]
+            },
+            "verified": true,
+            "output": "test,center,spread\nprobe,15,3\n"
+          },
+          "expected": "test,center,spread\nprobe,15,3\n",
+          "passed": true
+        },
+        {
+          "stage": "transfer",
+          "elapsed_ns": 190978700,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv，跨列复用已验证的方法。",
+          "receipt": {
+            "inferred": true,
+            "basis": "calibrated",
+            "program": {
+              "kind": "summary/v1",
+              "group": "run",
+              "key": "run",
+              "metrics": [
+                [
+                  "center",
+                  "mean",
+                  "value"
+                ],
+                [
+                  "spread",
+                  "sample_sd",
+                  "value"
+                ]
+              ]
+            },
+            "verified": true,
+            "output": "run,center,spread\nMavro,2.001856,0.000429\n"
+          },
+          "expected": "run,center,spread\nMavro,2.001856,0.000429\n",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "held_out": "Lew",
+      "calibration": [
+        "Michelso",
+        "Mavro"
+      ],
+      "events": [
+        {
+          "stage": "cold",
+          "elapsed_ns": 232517100,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv，跨列复用已验证的方法。",
+          "receipt": {},
+          "expected": null,
+          "passed": true
+        },
+        {
+          "stage": "learn-0",
+          "elapsed_ns": 206921000,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv",
+          "receipt": {
+            "inferred": true,
+            "basis": "synthesized",
+            "program": {
+              "kind": "summary/v1",
+              "group": "test",
+              "key": "test",
+              "metrics": [
+                [
+                  "center",
+                  "mean",
+                  "ns"
+                ],
+                [
+                  "spread",
+                  "sample_sd",
+                  "ns"
+                ]
+              ]
+            },
+            "verified": true,
+            "output": "test,center,spread\nprobe,15,3\n"
+          },
+          "expected": "test,center,spread\nprobe,15,3\n",
+          "passed": true
+        },
+        {
+          "stage": "learn-1",
+          "elapsed_ns": 213948700,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv",
+          "receipt": {
+            "inferred": true,
+            "basis": "synthesized",
+            "program": {
+              "kind": "summary/v1",
+              "group": "test",
+              "key": "test",
+              "metrics": [
+                [
+                  "center",
+                  "mean",
+                  "ns"
+                ],
+                [
+                  "spread",
+                  "sample_sd",
+                  "ns"
+                ]
+              ]
+            },
+            "verified": true,
+            "output": "test,center,spread\nprobe,15,3\n"
+          },
+          "expected": "test,center,spread\nprobe,15,3\n",
+          "passed": true
+        },
+        {
+          "stage": "transfer",
+          "elapsed_ns": 194903600,
+          "prompt": "参照 series.csv 和 reference.csv 的样例，汇总 measurements.csv，跨列复用已验证的方法。",
+          "receipt": {
+            "inferred": true,
+            "basis": "calibrated",
+            "program": {
+              "kind": "summary/v1",
+              "group": "run",
+              "key": "run",
+              "metrics": [
+                [
+                  "center",
+                  "mean",
+                  "value"
+                ],
+                [
+                  "spread",
+                  "sample_sd",
+                  "value"
+                ]
+              ]
+            },
+            "verified": true,
+            "output": "run,center,spread\nLew,-177.435,277.332168\n"
+          },
+          "expected": "run,center,spread\nLew,-177.435,277.332168\n",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "passed": 12
+}

@@ -34,6 +34,7 @@ NAMES = (
     "stress_sci",
     "formula_case",
     "formula_drift",
+    "recipe_case",
 )
 
 
@@ -327,12 +328,13 @@ def review_deliveries(
             except (ValueError, OSError):
                 files = ()
         elif name in NAMES and any(
-            str(e.get("operation", "")).split(".")[0] in {"delivery", "cost", "panel", "infer"}
+            str(e.get("operation", "")).split(".")[0]
+            in {"delivery", "cost", "panel", "infer", "derive"}
             for e in row.get("local_operations", [])
         ):
             task = _task(name)
             expected = task["outputs"]
-            if expected and all(f.endswith((".csv", ".json")) for f in expected):
+            if expected and all(f.endswith((".csv", ".json", ".py")) for f in expected):
                 # Compare only the designated files of the last frozen turn.
                 # A missing file can never be credited on the strength of a grade.
                 outputs = {}

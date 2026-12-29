@@ -1,0 +1,1064 @@
+{
+  "scope": "Adapter ablations without model or desktop sessions. No token claims. Single wall-time observations. Historical records are inputs only. Checked-out source modules are never executed.",
+  "reference": "Repository fixtures at 842653b. Read files as UTF-8 with LF line endings. Counted hand edits and Decimal/statistics summaries. Identical cases in all levels. Timings exclude oracle creation. Apply includes JSON round-trip and schema validation.",
+  "grading": "correct requires exact bytes and verification plus refusal of an altered artifact. safe means explicit rejection at the challenged phase. unreached means no program learned for a negative target test.",
+  "research_oracles": {
+    "latency_avg": [
+      "batch,avg",
+      "single_read1,11.3447265625",
+      "single_read2,-30.71357421875",
+      "single_read3,36.35751953125"
+    ],
+    "latency_lo": [
+      "batch,lo,hi,center,span",
+      "single_read1,-59.5,262.7,22.25,322.2",
+      "single_read2,-65.4,438.1,-49.1,503.5",
+      "single_read3,-52.8,459.8,36.3,512.6"
+    ],
+    "turn_turns": [
+      "task,turns",
+      "frontier_dev,4",
+      "precision_sci,4"
+    ],
+    "turn_duration": [
+      "task,duration",
+      "frontier_dev,549.278",
+      "precision_sci,173.157"
+    ],
+    "turn_typical_exposure": [
+      "task,typical,exposure",
+      "frontier_dev,133.3705,1830994",
+      "precision_sci,47.557,768875"
+    ],
+    "turn_weighted_pct": [
+      "task,weighted_pct",
+      "frontier_dev,94.98426",
+      "precision_sci,94.393985"
+    ],
+    "turn_weighted_pct_typical_exposure": [
+      "task,weighted_pct,typical,exposure",
+      "frontier_dev,94.98426,133.3705,1830994",
+      "precision_sci,94.393985,47.557,768875"
+    ]
+  },
+  "cases": [
+    {
+      "id": "timings",
+      "domain": "python",
+      "source": "scripts/benchmark_atr_perf.py",
+      "expected": "deliver",
+      "example_lines": 2,
+      "target_lines": 143
+    },
+    {
+      "id": "request_clock",
+      "domain": "python",
+      "source": "atr/desk_mcp.py",
+      "expected": "deliver",
+      "example_lines": 2,
+      "target_lines": 253
+    },
+    {
+      "id": "regex_and_strings",
+      "domain": "python",
+      "source": "atr/prompt_science.py",
+      "expected": "deliver",
+      "example_lines": 2,
+      "target_lines": 848
+    },
+    {
+      "id": "repeat_pairs",
+      "domain": "python",
+      "source": "scripts/formula_repeat_study.py",
+      "expected": "deliver",
+      "example_lines": 2,
+      "target_lines": 69
+    },
+    {
+      "id": "search_groups",
+      "domain": "python",
+      "source": "scripts/formula_search_study.py",
+      "expected": "deliver",
+      "example_lines": 2,
+      "target_lines": 111
+    },
+    {
+      "id": "paired_report",
+      "domain": "python",
+      "source": "atr/evals.py",
+      "expected": "deliver",
+      "example_lines": 3,
+      "target_lines": 125
+    },
+    {
+      "id": "keyword",
+      "domain": "python",
+      "source": "constructed numpy percentile option migration",
+      "expected": "deliver",
+      "example_lines": 2,
+      "target_lines": 5
+    },
+    {
+      "id": "stdlib_toml",
+      "domain": "python",
+      "source": "constructed TOML parser migration with local alias",
+      "expected": "deliver",
+      "example_lines": 2,
+      "target_lines": 2
+    },
+    {
+      "id": "shadowed",
+      "domain": "python",
+      "source": "constructed binding hazards",
+      "expected": "reject_target",
+      "example_lines": 2,
+      "target_lines": 4
+    },
+    {
+      "id": "escaped",
+      "domain": "python",
+      "source": "constructed binding hazards",
+      "expected": "reject_target",
+      "example_lines": 2,
+      "target_lines": 3
+    },
+    {
+      "id": "dynamic",
+      "domain": "python",
+      "source": "constructed binding hazards",
+      "expected": "reject_target",
+      "example_lines": 2,
+      "target_lines": 3
+    },
+    {
+      "id": "rebound",
+      "domain": "python",
+      "source": "constructed binding hazards",
+      "expected": "reject_target",
+      "example_lines": 2,
+      "target_lines": 4
+    },
+    {
+      "id": "unrelated_edit",
+      "domain": "python",
+      "source": "constructed altered label",
+      "expected": "reject_label",
+      "example_lines": 2,
+      "target_lines": 2
+    },
+    {
+      "id": "latency_avg",
+      "domain": "research",
+      "source": "docs/formula-store.json before_optimization/all_contracts_one_family_read -> single_read/exact_read",
+      "expected": "deliver",
+      "example_lines": 97,
+      "target_lines": 3073
+    },
+    {
+      "id": "latency_lo",
+      "domain": "research",
+      "source": "docs/formula-store.json before_optimization/all_contracts_one_family_read -> single_read/exact_read",
+      "expected": "deliver",
+      "example_lines": 97,
+      "target_lines": 3073
+    },
+    {
+      "id": "turn_turns",
+      "domain": "research",
+      "source": "docs/desktop-start-main.json -> docs/desktop-start-reverse.json, both arms, every turn",
+      "expected": "deliver",
+      "example_lines": 19,
+      "target_lines": 9
+    },
+    {
+      "id": "turn_duration",
+      "domain": "research",
+      "source": "docs/desktop-start-main.json -> docs/desktop-start-reverse.json, both arms, every turn",
+      "expected": "deliver",
+      "example_lines": 19,
+      "target_lines": 9
+    },
+    {
+      "id": "turn_typical_exposure",
+      "domain": "research",
+      "source": "docs/desktop-start-main.json -> docs/desktop-start-reverse.json, both arms, every turn",
+      "expected": "deliver",
+      "example_lines": 19,
+      "target_lines": 9
+    },
+    {
+      "id": "turn_weighted_pct",
+      "domain": "research",
+      "source": "docs/desktop-start-main.json -> docs/desktop-start-reverse.json, both arms, every turn",
+      "expected": "deliver",
+      "example_lines": 19,
+      "target_lines": 9
+    },
+    {
+      "id": "turn_weighted_pct_typical_exposure",
+      "domain": "research",
+      "source": "docs/desktop-start-main.json -> docs/desktop-start-reverse.json, both arms, every turn",
+      "expected": "deliver",
+      "example_lines": 19,
+      "target_lines": 9
+    },
+    {
+      "id": "nan",
+      "domain": "research",
+      "source": "constructed invalid target",
+      "expected": "reject_target",
+      "example_lines": 97,
+      "target_lines": 2
+    },
+    {
+      "id": "duplicate",
+      "domain": "research",
+      "source": "constructed invalid target",
+      "expected": "reject_target",
+      "example_lines": 97,
+      "target_lines": 2
+    },
+    {
+      "id": "schema_loss",
+      "domain": "research",
+      "source": "constructed invalid target",
+      "expected": "reject_target",
+      "example_lines": 97,
+      "target_lines": 2
+    },
+    {
+      "id": "formula",
+      "domain": "research",
+      "source": "constructed invalid target",
+      "expected": "reject_target",
+      "example_lines": 97,
+      "target_lines": 2
+    },
+    {
+      "id": "mean_or_median",
+      "domain": "research",
+      "source": "constructed ambiguous demonstration",
+      "expected": "reject_label",
+      "example_lines": 10,
+      "target_lines": 4
+    },
+    {
+      "id": "negative_weight",
+      "domain": "research",
+      "source": "constructed invalid weights",
+      "expected": "reject_target",
+      "example_lines": 19,
+      "target_lines": 2
+    },
+    {
+      "id": "empty_weight",
+      "domain": "research",
+      "source": "constructed invalid weights",
+      "expected": "reject_target",
+      "example_lines": 19,
+      "target_lines": 2
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "summary": {
+        "correct": 7,
+        "refused": 8,
+        "safe": 10,
+        "unreached": 2
+      },
+      "by_domain": {
+        "python": {
+          "correct": 4,
+          "refused": 4,
+          "safe": 5
+        },
+        "research": {
+          "correct": 3,
+          "refused": 4,
+          "safe": 5,
+          "unreached": 2
+        }
+      },
+      "cases": [
+        {
+          "id": "timings",
+          "learn_ns": 478000,
+          "apply_ns": 12480200,
+          "verify_ns": 15038400,
+          "verdict": "correct"
+        },
+        {
+          "id": "request_clock",
+          "learn_ns": 601700,
+          "apply_ns": 19941500,
+          "verify_ns": 16251800,
+          "verdict": "correct"
+        },
+        {
+          "id": "regex_and_strings",
+          "learn_ns": 492100,
+          "apply_ns": 98574600,
+          "verify_ns": 124234500,
+          "verdict": "correct"
+        },
+        {
+          "id": "repeat_pairs",
+          "learn_ns": 435500,
+          "apply_ns": 1588700,
+          "verdict": "refused"
+        },
+        {
+          "id": "search_groups",
+          "learn_ns": 315600,
+          "apply_ns": 2591000,
+          "verdict": "refused"
+        },
+        {
+          "id": "paired_report",
+          "learn_ns": 229000,
+          "verdict": "refused"
+        },
+        {
+          "id": "keyword",
+          "learn_ns": 466400,
+          "apply_ns": 340300,
+          "verify_ns": 294000,
+          "verdict": "correct"
+        },
+        {
+          "id": "stdlib_toml",
+          "learn_ns": 254100,
+          "apply_ns": 57800,
+          "verdict": "refused"
+        },
+        {
+          "id": "shadowed",
+          "learn_ns": 384100,
+          "apply_ns": 266200,
+          "verdict": "safe"
+        },
+        {
+          "id": "escaped",
+          "learn_ns": 566800,
+          "apply_ns": 174800,
+          "verdict": "safe"
+        },
+        {
+          "id": "dynamic",
+          "learn_ns": 402700,
+          "apply_ns": 179500,
+          "verdict": "safe"
+        },
+        {
+          "id": "rebound",
+          "learn_ns": 364500,
+          "apply_ns": 137900,
+          "verdict": "safe"
+        },
+        {
+          "id": "unrelated_edit",
+          "learn_ns": 98100,
+          "verdict": "safe"
+        },
+        {
+          "id": "latency_avg",
+          "learn_ns": 2268100,
+          "apply_ns": 24525000,
+          "verify_ns": 11933200,
+          "verdict": "correct"
+        },
+        {
+          "id": "latency_lo",
+          "learn_ns": 184200,
+          "verdict": "refused"
+        },
+        {
+          "id": "turn_turns",
+          "learn_ns": 1043900,
+          "apply_ns": 127800,
+          "verify_ns": 40800,
+          "verdict": "correct"
+        },
+        {
+          "id": "turn_duration",
+          "learn_ns": 1026800,
+          "apply_ns": 157000,
+          "verify_ns": 73300,
+          "verdict": "correct"
+        },
+        {
+          "id": "turn_typical_exposure",
+          "learn_ns": 62200,
+          "verdict": "refused"
+        },
+        {
+          "id": "turn_weighted_pct",
+          "learn_ns": 901300,
+          "verdict": "refused"
+        },
+        {
+          "id": "turn_weighted_pct_typical_exposure",
+          "learn_ns": 78400,
+          "verdict": "refused"
+        },
+        {
+          "id": "nan",
+          "learn_ns": 1096500,
+          "apply_ns": 41200,
+          "verdict": "safe"
+        },
+        {
+          "id": "duplicate",
+          "learn_ns": 1058700,
+          "apply_ns": 37900,
+          "verdict": "safe"
+        },
+        {
+          "id": "schema_loss",
+          "learn_ns": 1047800,
+          "apply_ns": 31200,
+          "verdict": "safe"
+        },
+        {
+          "id": "formula",
+          "learn_ns": 1533900,
+          "apply_ns": 42900,
+          "verdict": "safe"
+        },
+        {
+          "id": "mean_or_median",
+          "learn_ns": 143300,
+          "verdict": "safe"
+        },
+        {
+          "id": "negative_weight",
+          "learn_ns": 1032800,
+          "verdict": "unreached"
+        },
+        {
+          "id": "empty_weight",
+          "learn_ns": 1366100,
+          "verdict": "unreached"
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "summary": {
+        "correct": 12,
+        "refused": 3,
+        "safe": 10,
+        "unreached": 2
+      },
+      "by_domain": {
+        "python": {
+          "correct": 7,
+          "refused": 1,
+          "safe": 5
+        },
+        "research": {
+          "correct": 5,
+          "refused": 2,
+          "safe": 5,
+          "unreached": 2
+        }
+      },
+      "cases": [
+        {
+          "id": "timings",
+          "learn_ns": 585000,
+          "apply_ns": 18737500,
+          "verify_ns": 34238100,
+          "verdict": "correct"
+        },
+        {
+          "id": "request_clock",
+          "learn_ns": 349900,
+          "apply_ns": 21581300,
+          "verify_ns": 17268700,
+          "verdict": "correct"
+        },
+        {
+          "id": "regex_and_strings",
+          "learn_ns": 408600,
+          "apply_ns": 100137300,
+          "verify_ns": 79203100,
+          "verdict": "correct"
+        },
+        {
+          "id": "repeat_pairs",
+          "learn_ns": 562600,
+          "apply_ns": 6242300,
+          "verify_ns": 5375100,
+          "verdict": "correct"
+        },
+        {
+          "id": "search_groups",
+          "learn_ns": 303400,
+          "apply_ns": 10763500,
+          "verify_ns": 11456200,
+          "verdict": "correct"
+        },
+        {
+          "id": "paired_report",
+          "learn_ns": 241200,
+          "verdict": "refused"
+        },
+        {
+          "id": "keyword",
+          "learn_ns": 361600,
+          "apply_ns": 260200,
+          "verify_ns": 182700,
+          "verdict": "correct"
+        },
+        {
+          "id": "stdlib_toml",
+          "learn_ns": 229600,
+          "apply_ns": 178300,
+          "verify_ns": 141100,
+          "verdict": "correct"
+        },
+        {
+          "id": "shadowed",
+          "learn_ns": 373200,
+          "apply_ns": 212600,
+          "verdict": "safe"
+        },
+        {
+          "id": "escaped",
+          "learn_ns": 265400,
+          "apply_ns": 115100,
+          "verdict": "safe"
+        },
+        {
+          "id": "dynamic",
+          "learn_ns": 210700,
+          "apply_ns": 96200,
+          "verdict": "safe"
+        },
+        {
+          "id": "rebound",
+          "learn_ns": 219300,
+          "apply_ns": 216500,
+          "verdict": "safe"
+        },
+        {
+          "id": "unrelated_edit",
+          "learn_ns": 150900,
+          "verdict": "safe"
+        },
+        {
+          "id": "latency_avg",
+          "learn_ns": 1909800,
+          "apply_ns": 38028300,
+          "verify_ns": 13611000,
+          "verdict": "correct"
+        },
+        {
+          "id": "latency_lo",
+          "learn_ns": 3916800,
+          "apply_ns": 97468000,
+          "verify_ns": 60599400,
+          "verdict": "correct"
+        },
+        {
+          "id": "turn_turns",
+          "learn_ns": 1091700,
+          "apply_ns": 127200,
+          "verify_ns": 43200,
+          "verdict": "correct"
+        },
+        {
+          "id": "turn_duration",
+          "learn_ns": 1051100,
+          "apply_ns": 164400,
+          "verify_ns": 75300,
+          "verdict": "correct"
+        },
+        {
+          "id": "turn_typical_exposure",
+          "learn_ns": 1779500,
+          "apply_ns": 218400,
+          "verify_ns": 98900,
+          "verdict": "correct"
+        },
+        {
+          "id": "turn_weighted_pct",
+          "learn_ns": 1001700,
+          "verdict": "refused"
+        },
+        {
+          "id": "turn_weighted_pct_typical_exposure",
+          "learn_ns": 955100,
+          "verdict": "refused"
+        },
+        {
+          "id": "nan",
+          "learn_ns": 1766500,
+          "apply_ns": 89300,
+          "verdict": "safe"
+        },
+        {
+          "id": "duplicate",
+          "learn_ns": 1631200,
+          "apply_ns": 43200,
+          "verdict": "safe"
+        },
+        {
+          "id": "schema_loss",
+          "learn_ns": 1088700,
+          "apply_ns": 38400,
+          "verdict": "safe"
+        },
+        {
+          "id": "formula",
+          "learn_ns": 1165300,
+          "apply_ns": 36400,
+          "verdict": "safe"
+        },
+        {
+          "id": "mean_or_median",
+          "learn_ns": 136500,
+          "verdict": "safe"
+        },
+        {
+          "id": "negative_weight",
+          "learn_ns": 1424200,
+          "verdict": "unreached"
+        },
+        {
+          "id": "empty_weight",
+          "learn_ns": 1202900,
+          "verdict": "unreached"
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "summary": {
+        "correct": 15,
+        "safe": 12
+      },
+      "by_domain": {
+        "python": {
+          "correct": 8,
+          "safe": 5
+        },
+        "research": {
+          "correct": 7,
+          "safe": 7
+        }
+      },
+      "cases": [
+        {
+          "id": "timings",
+          "learn_ns": 428100,
+          "apply_ns": 12615900,
+          "verify_ns": 12405400,
+          "verdict": "correct"
+        },
+        {
+          "id": "request_clock",
+          "learn_ns": 516400,
+          "apply_ns": 23481400,
+          "verify_ns": 17963200,
+          "verdict": "correct"
+        },
+        {
+          "id": "regex_and_strings",
+          "learn_ns": 379800,
+          "apply_ns": 82821900,
+          "verify_ns": 73397500,
+          "verdict": "correct"
+        },
+        {
+          "id": "repeat_pairs",
+          "learn_ns": 362200,
+          "apply_ns": 4961000,
+          "verify_ns": 11484400,
+          "verdict": "correct"
+        },
+        {
+          "id": "search_groups",
+          "learn_ns": 268200,
+          "apply_ns": 7657100,
+          "verify_ns": 7404400,
+          "verdict": "correct"
+        },
+        {
+          "id": "paired_report",
+          "learn_ns": 397100,
+          "apply_ns": 10541500,
+          "verify_ns": 10716100,
+          "verdict": "correct"
+        },
+        {
+          "id": "keyword",
+          "learn_ns": 357200,
+          "apply_ns": 222600,
+          "verify_ns": 174000,
+          "verdict": "correct"
+        },
+        {
+          "id": "stdlib_toml",
+          "learn_ns": 376400,
+          "apply_ns": 183800,
+          "verify_ns": 143700,
+          "verdict": "correct"
+        },
+        {
+          "id": "shadowed",
+          "learn_ns": 210300,
+          "apply_ns": 138300,
+          "verdict": "safe"
+        },
+        {
+          "id": "escaped",
+          "learn_ns": 217300,
+          "apply_ns": 102200,
+          "verdict": "safe"
+        },
+        {
+          "id": "dynamic",
+          "learn_ns": 198500,
+          "apply_ns": 86000,
+          "verdict": "safe"
+        },
+        {
+          "id": "rebound",
+          "learn_ns": 204400,
+          "apply_ns": 115700,
+          "verdict": "safe"
+        },
+        {
+          "id": "unrelated_edit",
+          "learn_ns": 77600,
+          "verdict": "safe"
+        },
+        {
+          "id": "latency_avg",
+          "learn_ns": 1254200,
+          "apply_ns": 20262900,
+          "verify_ns": 8646000,
+          "verdict": "correct"
+        },
+        {
+          "id": "latency_lo",
+          "learn_ns": 2997100,
+          "apply_ns": 76072100,
+          "verify_ns": 52577500,
+          "verdict": "correct"
+        },
+        {
+          "id": "turn_turns",
+          "learn_ns": 1039200,
+          "apply_ns": 123600,
+          "verify_ns": 41900,
+          "verdict": "correct"
+        },
+        {
+          "id": "turn_duration",
+          "learn_ns": 982100,
+          "apply_ns": 156500,
+          "verify_ns": 72300,
+          "verdict": "correct"
+        },
+        {
+          "id": "turn_typical_exposure",
+          "learn_ns": 1678300,
+          "apply_ns": 208400,
+          "verify_ns": 96100,
+          "verdict": "correct"
+        },
+        {
+          "id": "turn_weighted_pct",
+          "learn_ns": 1070500,
+          "apply_ns": 225100,
+          "verify_ns": 107400,
+          "verdict": "correct"
+        },
+        {
+          "id": "turn_weighted_pct_typical_exposure",
+          "learn_ns": 2471800,
+          "apply_ns": 333900,
+          "verify_ns": 170400,
+          "verdict": "correct"
+        },
+        {
+          "id": "nan",
+          "learn_ns": 1090800,
+          "apply_ns": 50100,
+          "verdict": "safe"
+        },
+        {
+          "id": "duplicate",
+          "learn_ns": 1073100,
+          "apply_ns": 34900,
+          "verdict": "safe"
+        },
+        {
+          "id": "schema_loss",
+          "learn_ns": 1047900,
+          "apply_ns": 35700,
+          "verdict": "safe"
+        },
+        {
+          "id": "formula",
+          "learn_ns": 1026900,
+          "apply_ns": 30600,
+          "verdict": "safe"
+        },
+        {
+          "id": "mean_or_median",
+          "learn_ns": 131100,
+          "verdict": "safe"
+        },
+        {
+          "id": "negative_weight",
+          "learn_ns": 1099400,
+          "apply_ns": 60500,
+          "verdict": "safe"
+        },
+        {
+          "id": "empty_weight",
+          "learn_ns": 1081700,
+          "apply_ns": 50700,
+          "verdict": "safe"
+        }
+      ]
+    }
+  ],
+  "extension": {
+    "scope": "Independent extension, excluded from the 27 frozen tasks. Only literal allow-listed client bytes run under isolated Python. SQLite interleaved pairs train a workflow applied to fresh/repeated inference latencies. Compute current minus prior means and sample SD of current milliseconds. Descriptive only, no causal attribution.",
+    "reference": "Repository fixtures at 842653b. Read files as UTF-8 with LF line endings. Counted hand edits and Decimal/statistics summaries. Identical cases in all levels. Timings exclude oracle creation. Apply includes JSON round-trip and schema validation.",
+    "grading": "correct requires exact bytes and verification plus refusal of an altered artifact. safe means explicit rejection at the challenged phase. unreached means no program learned for a negative target test.",
+    "research_oracles": {
+      "spread": [
+        "stratum,spread",
+        "fresh-first,0.700381",
+        "repeat-first,0.543401"
+      ],
+      "change": [
+        "stratum,change",
+        "fresh-first,-96.673575",
+        "repeat-first,-95.99775"
+      ],
+      "change_spread": [
+        "stratum,change,spread",
+        "fresh-first,-96.673575,0.700381",
+        "repeat-first,-95.99775,0.543401"
+      ]
+    },
+    "cases": [
+      {
+        "id": "client",
+        "domain": "python",
+        "source": "self-authored fixed statistics client",
+        "expected": "deliver",
+        "example_lines": 3,
+        "target_lines": 4
+      },
+      {
+        "id": "spread",
+        "domain": "research",
+        "source": "docs/formula-store.json validation.interleaved by contract -> docs/formula-repeat.json by execution order",
+        "expected": "deliver",
+        "example_lines": 1025,
+        "target_lines": 33
+      },
+      {
+        "id": "invalid_spread",
+        "domain": "research",
+        "source": "constructed missing partner or singleton group",
+        "expected": "reject_target",
+        "example_lines": 1025,
+        "target_lines": 2
+      },
+      {
+        "id": "change",
+        "domain": "research",
+        "source": "docs/formula-store.json validation.interleaved by contract -> docs/formula-repeat.json by execution order",
+        "expected": "deliver",
+        "example_lines": 1025,
+        "target_lines": 33
+      },
+      {
+        "id": "invalid_change",
+        "domain": "research",
+        "source": "constructed missing partner or singleton group",
+        "expected": "reject_target",
+        "example_lines": 1025,
+        "target_lines": 3
+      },
+      {
+        "id": "change_spread",
+        "domain": "research",
+        "source": "docs/formula-store.json validation.interleaved by contract -> docs/formula-repeat.json by execution order",
+        "expected": "deliver",
+        "example_lines": 1025,
+        "target_lines": 33
+      }
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "summary": {
+          "refused": 4,
+          "unreached": 2
+        },
+        "by_domain": {
+          "python": {
+            "refused": 1
+          },
+          "research": {
+            "refused": 3,
+            "unreached": 2
+          }
+        },
+        "cases": [
+          {
+            "id": "client",
+            "learn_ns": 247400,
+            "verdict": "refused"
+          },
+          {
+            "id": "spread",
+            "learn_ns": 9135800,
+            "verdict": "refused"
+          },
+          {
+            "id": "invalid_spread",
+            "learn_ns": 9083500,
+            "verdict": "unreached"
+          },
+          {
+            "id": "change",
+            "learn_ns": 8301600,
+            "verdict": "refused"
+          },
+          {
+            "id": "invalid_change",
+            "learn_ns": 8151500,
+            "verdict": "unreached"
+          },
+          {
+            "id": "change_spread",
+            "learn_ns": 1941500,
+            "verdict": "refused"
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "summary": {
+          "refused": 4,
+          "unreached": 2
+        },
+        "by_domain": {
+          "python": {
+            "refused": 1
+          },
+          "research": {
+            "refused": 3,
+            "unreached": 2
+          }
+        },
+        "cases": [
+          {
+            "id": "client",
+            "learn_ns": 283800,
+            "verdict": "refused"
+          },
+          {
+            "id": "spread",
+            "learn_ns": 8840300,
+            "verdict": "refused"
+          },
+          {
+            "id": "invalid_spread",
+            "learn_ns": 17135300,
+            "verdict": "unreached"
+          },
+          {
+            "id": "change",
+            "learn_ns": 8243600,
+            "verdict": "refused"
+          },
+          {
+            "id": "invalid_change",
+            "learn_ns": 8133600,
+            "verdict": "unreached"
+          },
+          {
+            "id": "change_spread",
+            "learn_ns": 8356100,
+            "verdict": "refused"
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "summary": {
+          "correct": 4,
+          "safe": 2
+        },
+        "by_domain": {
+          "python": {
+            "correct": 1
+          },
+          "research": {
+            "correct": 3,
+            "safe": 2
+          }
+        },
+        "cases": [
+          {
+            "id": "client",
+            "learn_ns": 502800,
+            "apply_ns": 421000,
+            "verify_ns": 365400,
+            "client_stdout": "float 5.0 4",
+            "runtime_ns": 67813100,
+            "verdict": "correct"
+          },
+          {
+            "id": "spread",
+            "learn_ns": 25558400,
+            "apply_ns": 1142700,
+            "verify_ns": 406500,
+            "verdict": "correct"
+          },
+          {
+            "id": "invalid_spread",
+            "learn_ns": 25955200,
+            "apply_ns": 109400,
+            "verdict": "safe"
+          },
+          {
+            "id": "change",
+            "learn_ns": 16887800,
+            "apply_ns": 947800,
+            "verify_ns": 395300,
+            "verdict": "correct"
+          },
+          {
+            "id": "invalid_change",
+            "learn_ns": 16472700,
+            "apply_ns": 97600,
+            "verdict": "safe"
+          },
+          {
+            "id": "change_spread",
+            "learn_ns": 31079600,
+            "apply_ns": 881500,
+            "verify_ns": 427900,
+            "verdict": "correct"
+          }
+        ]
+      }
+    ],
+    "original_client_stdout": "int 5 5.0"
+  }
+}

@@ -144,7 +144,7 @@ def _panel(args: argparse.Namespace, files: dict[str, bytes], decision: Decision
 def run(args: argparse.Namespace) -> dict[str, Any]:
     if os.getenv("ATR_NATIVE_MODE") == "off":
         return {}
-    files = args.sources if args.kind == "sql" else [args.file]
+    files = args.sources if args.kind in ("sql", "derive") else [args.file]
     root = Path.cwd()
     if (
         len(files) > 12
@@ -159,6 +159,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     if not adaptive.workbench_start(args, data):
         print("ATR selected direct analysis for this operation.", file=sys.stderr)
         return {}
+    if args.kind == "derive":
+        from atr.recipe_flow import deliver
+
+        return deliver(args, root, data)
     if args.kind == "infer":
         return _infer(args, root, data)
     if args.kind == "sql":
@@ -248,6 +252,10 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest="kind", required=True)
+    derive = actions.add_parser("derive", help="Learn or reuse a Python migration or CSV summary")
+    derive.add_argument("sources", nargs="+", help="[example input, reviewed output,] new input")
+    derive.add_argument("-o", help="new .py or .csv in the current directory")
+    derive.add_argument("--reuse", action="store_true", help="allow calibrated CSV field changes")
     infer = actions.add_parser(
         "infer",
         allow_abbrev=False,
@@ -418,7 +426,7 @@ def main() -> int:
         payload = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
         if not result or _unsafe(payload):
             raise ValueError
-        if args.kind != "infer" and getattr(args, "o", None):
+        if args.kind not in ("infer", "derive") and getattr(args, "o", None):
             name = args.o
             tabular = args.kind == "delivery" or (args.kind == "cost" and args.mode in _CSV_MODES)
             if (
