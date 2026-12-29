@@ -1,0 +1,732 @@
+[
+  {
+    "name": "scale_dev",
+    "trial": 4,
+    "mode": "off",
+    "noncached": 67958,
+    "agent_noncached": 8572,
+    "children": [
+      [
+        {
+          "input": 27394,
+          "cached": 26202,
+          "output": 444,
+          "noncached": 1636
+        },
+        {
+          "input": 28312,
+          "cached": 26384,
+          "output": 376,
+          "noncached": 2304
+        },
+        {
+          "input": 28700,
+          "cached": 28309,
+          "output": 52,
+          "noncached": 443
+        },
+        {
+          "input": 28962,
+          "cached": 28309,
+          "output": 670,
+          "noncached": 1323
+        },
+        {
+          "input": 30282,
+          "cached": 28309,
+          "output": 411,
+          "noncached": 2384
+        },
+        {
+          "input": 30705,
+          "cached": 30279,
+          "output": 56,
+          "noncached": 482
+        }
+      ]
+    ]
+  },
+  {
+    "name": "scale_sci",
+    "trial": 4,
+    "mode": "off",
+    "noncached": 65680,
+    "agent_noncached": 16969,
+    "children": [
+      [
+        {
+          "input": 23474,
+          "cached": 22502,
+          "output": 442,
+          "noncached": 1414
+        },
+        {
+          "input": 24600,
+          "cached": 22644,
+          "output": 276,
+          "noncached": 2232
+        },
+        {
+          "input": 25154,
+          "cached": 24597,
+          "output": 206,
+          "noncached": 763
+        },
+        {
+          "input": 27174,
+          "cached": 24597,
+          "output": 843,
+          "noncached": 3420
+        },
+        {
+          "input": 29549,
+          "cached": 27171,
+          "output": 541,
+          "noncached": 2919
+        },
+        {
+          "input": 30102,
+          "cached": 29546,
+          "output": 48,
+          "noncached": 604
+        },
+        {
+          "input": 30182,
+          "cached": 29546,
+          "output": 105,
+          "noncached": 741
+        },
+        {
+          "input": 30511,
+          "cached": 30179,
+          "output": 15,
+          "noncached": 347
+        },
+        {
+          "input": 31296,
+          "cached": 30179,
+          "output": 481,
+          "noncached": 1598
+        },
+        {
+          "input": 33282,
+          "cached": 31293,
+          "output": 423,
+          "noncached": 2412
+        },
+        {
+          "input": 33717,
+          "cached": 33279,
+          "output": 81,
+          "noncached": 519
+        }
+      ]
+    ]
+  },
+  {
+    "name": "precision_sci",
+    "trial": 4,
+    "mode": "off",
+    "noncached": 49564,
+    "agent_noncached": 8091,
+    "children": [
+      [
+        {
+          "input": 23618,
+          "cached": 22395,
+          "output": 420,
+          "noncached": 1643
+        },
+        {
+          "input": 24526,
+          "cached": 22593,
+          "output": 262,
+          "noncached": 2195
+        },
+        {
+          "input": 25096,
+          "cached": 24523,
+          "output": 715,
+          "noncached": 1288
+        },
+        {
+          "input": 26832,
+          "cached": 24523,
+          "output": 656,
+          "noncached": 2965
+        }
+      ]
+    ]
+  },
+  {
+    "name": "frontier_sci",
+    "trial": 4,
+    "mode": "off",
+    "noncached": 60351,
+    "agent_noncached": 13618,
+    "children": [
+      [
+        {
+          "input": 23907,
+          "cached": 22686,
+          "output": 333,
+          "noncached": 1554
+        },
+        {
+          "input": 25147,
+          "cached": 22871,
+          "output": 844,
+          "noncached": 3120
+        },
+        {
+          "input": 27408,
+          "cached": 25144,
+          "output": 52,
+          "noncached": 2316
+        },
+        {
+          "input": 27944,
+          "cached": 27405,
+          "output": 368,
+          "noncached": 907
+        },
+        {
+          "input": 28324,
+          "cached": 27941,
+          "output": 119,
+          "noncached": 502
+        },
+        {
+          "input": 28701,
+          "cached": 27941,
+          "output": 92,
+          "noncached": 852
+        },
+        {
+          "input": 28980,
+          "cached": 28698,
+          "output": 22,
+          "noncached": 304
+        },
+        {
+          "input": 29027,
+          "cached": 28698,
+          "output": 105,
+          "noncached": 434
+        },
+        {
+          "input": 31574,
+          "cached": 29024,
+          "output": 84,
+          "noncached": 2634
+        },
+        {
+          "input": 32086,
+          "cached": 31571,
+          "output": 480,
+          "noncached": 995
+        }
+      ]
+    ]
+  },
+  {
+    "name": "scale_dev",
+    "trial": 4,
+    "mode": "auto",
+    "noncached": 37267,
+    "agent_noncached": 3055,
+    "children": [
+      [
+        {
+          "input": 27987,
+          "cached": 27059,
+          "output": 269,
+          "noncached": 1197
+        },
+        {
+          "input": 28406,
+          "cached": 27189,
+          "output": 641,
+          "noncached": 1858
+        }
+      ]
+    ]
+  },
+  {
+    "name": "scale_sci",
+    "trial": 4,
+    "mode": "auto",
+    "noncached": 24149,
+    "agent_noncached": 6371,
+    "children": [
+      [
+        {
+          "input": 23898,
+          "cached": 22765,
+          "output": 295,
+          "noncached": 1428
+        },
+        {
+          "input": 24754,
+          "cached": 23022,
+          "output": 112,
+          "noncached": 1844
+        },
+        {
+          "input": 25009,
+          "cached": 24751,
+          "output": 365,
+          "noncached": 623
+        },
+        {
+          "input": 25639,
+          "cached": 24751,
+          "output": 135,
+          "noncached": 1023
+        },
+        {
+          "input": 25917,
+          "cached": 25636,
+          "output": 305,
+          "noncached": 586
+        },
+        {
+          "input": 26389,
+          "cached": 25636,
+          "output": 114,
+          "noncached": 867
+        }
+      ]
+    ]
+  },
+  {
+    "name": "precision_sci",
+    "trial": 4,
+    "mode": "auto",
+    "noncached": 42030,
+    "agent_noncached": 7679,
+    "children": [
+      [
+        {
+          "input": 23943,
+          "cached": 22826,
+          "output": 498,
+          "noncached": 1615
+        },
+        {
+          "input": 25343,
+          "cached": 23064,
+          "output": 293,
+          "noncached": 2572
+        },
+        {
+          "input": 25991,
+          "cached": 25340,
+          "output": 758,
+          "noncached": 1409
+        },
+        {
+          "input": 27183,
+          "cached": 25340,
+          "output": 240,
+          "noncached": 2083
+        }
+      ]
+    ]
+  },
+  {
+    "name": "frontier_sci",
+    "trial": 4,
+    "mode": "auto",
+    "noncached": 16682,
+    "agent_noncached": 2234,
+    "children": [
+      [
+        {
+          "input": 23774,
+          "cached": 22824,
+          "output": 156,
+          "noncached": 1106
+        },
+        {
+          "input": 24043,
+          "cached": 22985,
+          "output": 70,
+          "noncached": 1128
+        }
+      ]
+    ]
+  },
+  {
+    "name": "frontier_dev",
+    "trial": 5,
+    "mode": "off",
+    "noncached": 45883,
+    "agent_noncached": 3362,
+    "children": [
+      [
+        {
+          "input": 30244,
+          "cached": 29280,
+          "output": 378,
+          "noncached": 1342
+        },
+        {
+          "input": 31164,
+          "cached": 29426,
+          "output": 282,
+          "noncached": 2020
+        }
+      ]
+    ]
+  },
+  {
+    "name": "precision_sci",
+    "trial": 5,
+    "mode": "off",
+    "noncached": 39592,
+    "agent_noncached": 10129,
+    "children": [
+      [
+        {
+          "input": 23573,
+          "cached": 22402,
+          "output": 533,
+          "noncached": 1704
+        },
+        {
+          "input": 24816,
+          "cached": 22571,
+          "output": 254,
+          "noncached": 2499
+        },
+        {
+          "input": 25082,
+          "cached": 24813,
+          "output": 95,
+          "noncached": 364
+        },
+        {
+          "input": 25433,
+          "cached": 24813,
+          "output": 85,
+          "noncached": 705
+        },
+        {
+          "input": 25598,
+          "cached": 24813,
+          "output": 875,
+          "noncached": 1660
+        },
+        {
+          "input": 28015,
+          "cached": 25595,
+          "output": 346,
+          "noncached": 2766
+        },
+        {
+          "input": 28373,
+          "cached": 28012,
+          "output": 70,
+          "noncached": 431
+        }
+      ]
+    ]
+  },
+  {
+    "name": "frontier_dev",
+    "trial": 5,
+    "mode": "auto",
+    "noncached": 70852,
+    "agent_noncached": 9883,
+    "children": [
+      [
+        {
+          "input": 23430,
+          "cached": 22199,
+          "output": 169,
+          "noncached": 1400
+        },
+        {
+          "input": 24397,
+          "cached": 22431,
+          "output": 31,
+          "noncached": 1997
+        },
+        {
+          "input": 24989,
+          "cached": 24394,
+          "output": 258,
+          "noncached": 853
+        },
+        {
+          "input": 25259,
+          "cached": 24986,
+          "output": 66,
+          "noncached": 339
+        },
+        {
+          "input": 25515,
+          "cached": 24986,
+          "output": 54,
+          "noncached": 583
+        },
+        {
+          "input": 26539,
+          "cached": 24986,
+          "output": 855,
+          "noncached": 2408
+        },
+        {
+          "input": 27406,
+          "cached": 26536,
+          "output": 251,
+          "noncached": 1121
+        },
+        {
+          "input": 27669,
+          "cached": 26536,
+          "output": 49,
+          "noncached": 1182
+        }
+      ]
+    ]
+  },
+  {
+    "name": "precision_sci",
+    "trial": 5,
+    "mode": "auto",
+    "noncached": 12297,
+    "agent_noncached": 0,
+    "children": []
+  },
+  {
+    "name": "precision_sci",
+    "trial": 6,
+    "mode": "off",
+    "noncached": 49767,
+    "agent_noncached": 10131,
+    "children": [
+      [
+        {
+          "input": 23523,
+          "cached": 22504,
+          "output": 189,
+          "noncached": 1208
+        },
+        {
+          "input": 24741,
+          "cached": 22679,
+          "output": 504,
+          "noncached": 2566
+        },
+        {
+          "input": 25762,
+          "cached": 24738,
+          "output": 393,
+          "noncached": 1417
+        },
+        {
+          "input": 26512,
+          "cached": 25759,
+          "output": 766,
+          "noncached": 1519
+        },
+        {
+          "input": 28295,
+          "cached": 25759,
+          "output": 134,
+          "noncached": 2670
+        },
+        {
+          "input": 28576,
+          "cached": 28292,
+          "output": 467,
+          "noncached": 751
+        }
+      ]
+    ]
+  },
+  {
+    "name": "precision_sci",
+    "trial": 6,
+    "mode": "auto",
+    "noncached": 38081,
+    "agent_noncached": 6970,
+    "children": [
+      [
+        {
+          "input": 23864,
+          "cached": 22752,
+          "output": 461,
+          "noncached": 1573
+        },
+        {
+          "input": 24941,
+          "cached": 22990,
+          "output": 388,
+          "noncached": 2339
+        }
+      ],
+      [
+        {
+          "input": 26815,
+          "cached": 25747,
+          "output": 279,
+          "noncached": 1347
+        },
+        {
+          "input": 27385,
+          "cached": 25958,
+          "output": 284,
+          "noncached": 1711
+        }
+      ]
+    ]
+  },
+  {
+    "name": "frontier_dev",
+    "trial": 7,
+    "mode": "off",
+    "noncached": 62801,
+    "agent_noncached": 4367,
+    "children": [
+      [
+        {
+          "input": 27120,
+          "cached": 26000,
+          "output": 577,
+          "noncached": 1697
+        },
+        {
+          "input": 27835,
+          "cached": 26144,
+          "output": 979,
+          "noncached": 2670
+        }
+      ]
+    ]
+  },
+  {
+    "name": "stress_sci",
+    "trial": 7,
+    "mode": "off",
+    "noncached": 61288,
+    "agent_noncached": 14276,
+    "children": [
+      [
+        {
+          "input": 24965,
+          "cached": 23884,
+          "output": 101,
+          "noncached": 1182
+        },
+        {
+          "input": 25532,
+          "cached": 24093,
+          "output": 302,
+          "noncached": 1741
+        },
+        {
+          "input": 26334,
+          "cached": 25529,
+          "output": 765,
+          "noncached": 1570
+        },
+        {
+          "input": 28578,
+          "cached": 26331,
+          "output": 436,
+          "noncached": 2683
+        },
+        {
+          "input": 29026,
+          "cached": 28575,
+          "output": 121,
+          "noncached": 572
+        },
+        {
+          "input": 30468,
+          "cached": 28575,
+          "output": 149,
+          "noncached": 2042
+        },
+        {
+          "input": 30780,
+          "cached": 30465,
+          "output": 99,
+          "noncached": 414
+        },
+        {
+          "input": 31720,
+          "cached": 30465,
+          "output": 269,
+          "noncached": 1524
+        },
+        {
+          "input": 33444,
+          "cached": 31717,
+          "output": 357,
+          "noncached": 2084
+        },
+        {
+          "input": 33813,
+          "cached": 33441,
+          "output": 92,
+          "noncached": 464
+        }
+      ]
+    ]
+  },
+  {
+    "name": "frontier_dev",
+    "trial": 7,
+    "mode": "auto",
+    "noncached": 75215,
+    "agent_noncached": 23996,
+    "children": [
+      [
+        {
+          "input": 23467,
+          "cached": 22220,
+          "output": 110,
+          "noncached": 1357
+        },
+        {
+          "input": 41246,
+          "cached": 22492,
+          "output": 225,
+          "noncached": 18979
+        },
+        {
+          "input": 41483,
+          "cached": 41243,
+          "output": 60,
+          "noncached": 300
+        }
+      ],
+      [
+        {
+          "input": 33067,
+          "cached": 31867,
+          "output": 542,
+          "noncached": 1742
+        },
+        {
+          "input": 33621,
+          "cached": 32075,
+          "output": 72,
+          "noncached": 1618
+        }
+      ]
+    ]
+  },
+  {
+    "name": "stress_sci",
+    "trial": 7,
+    "mode": "auto",
+    "noncached": 29179,
+    "agent_noncached": 0,
+    "children": []
+  }
+]

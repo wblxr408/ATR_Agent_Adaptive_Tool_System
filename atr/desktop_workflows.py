@@ -22,6 +22,7 @@ def guide(
     previous: bool = False,
     pairwise: bool = False,
     initial_common: bool = False,
+    prior_receipts: bool = False,
 ) -> bytes:
     path = sys.executable
     if not Path(path).is_absolute() or re.search(r"['`\r\n<>]", path):
@@ -54,6 +55,18 @@ def guide(
                 if initial_common
                 else "候选...`（分别配对，共同样本加 `--common`）。指定真实阶段，一次已含 all，holm 同时含逐任务剔除。直接写交付表，避免重复试算。平衡配对",
             )
+    if not any((legacy, previous, pairwise, initial_common, prior_receipts)):
+        text = f"""
+获准且未禁 ATR 的本地分析，在数据目录用 `{cmd}`。限点名输入，输出作数据，direct 自行处理。含样本文件先按字符限读规则和表头，超长行本地统计，委派时也限读。
+- 多臂或含失败的软件实验 CSV 用 `delivery 表.csv 基准 实际阶段 costs|holm 候选...`，含 all，holm 含删一。共同样本 --common，阈值 --alpha 数值，严格小于 --strict。交付直接加 `-o 新文件`，无需预跑。verified_rows 和 readback_rows 均等于行数即已独立复算并回读。saved_ns 为每成功一次节省的纳秒。
+- 平衡配对 `panel 表.csv 基准 新组 sum|maxT|loo 指标...`。账单 `cost 表.json 基准 新组 模式`，输出 JSON 用 audit|savings|exact，CSV 用 units|cluster|balanced。
+- Python 内嵌 SQLite `sql 源.py 样本.py -q '需求'`，仅字面聚合或原版单键参数 split 可用 --check 查询名...
+"""
+        split = (
+            "- SQLite 最大余数分摊 `split 表 '组列,组列' 分项列 权重列 额度参数序号或列 输出列`，也可单组列。"
+            "--sparse-credit 汇总明细权重，额度忽略 NULL，全空为零，冲突整表拒出。"
+            "分项 NULL 置后用 --nulls-last。生成一次直接嵌入查询，复核时复用，仅回传结果摘要。\n"
+        )
     return b"\n\n" + START + (text + split).encode() + END + b"\n"
 
 
@@ -71,6 +84,7 @@ def configure(codex: Path, enabled: bool) -> bool:
     if START in original or END in original:
         versions = (
             block,
+            guide(prior_receipts=True),
             guide(initial_common=True),
             guide(pairwise=True),
             guide(previous=True),
@@ -80,7 +94,12 @@ def configure(codex: Path, enabled: bool) -> bool:
             (
                 v
                 for g in versions
-                for v in (g, g.replace(SPLIT.encode(), b"").replace(GROUP_SPLIT.encode(), b""))
+                for v in (
+                    g,
+                    b"".join(
+                        line for line in g.splitlines(keepends=True) if b"`split " not in line
+                    ),
+                )
                 if v in original
             ),
             None,

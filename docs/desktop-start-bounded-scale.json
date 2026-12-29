@@ -1,0 +1,240 @@
+{
+  "sqlite": "3.53.1",
+  "input_copies": 64,
+  "repetitions": 3,
+  "budget_vm_steps": 100000000,
+  "runs": [
+    {
+      "layout": "same_contracts",
+      "report": "projects",
+      "rows": 89280,
+      "eligible": 51200,
+      "expected": 42,
+      "due": 1175520552,
+      "observations": [
+        {
+          "arm": "off",
+          "trial": 1,
+          "elapsed_ms": 144.7325,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "auto",
+          "trial": 1,
+          "elapsed_ms": 181.0157,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "elapsed_ms": 188.0074,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "elapsed_ms": 162.2341,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "elapsed_ms": 147.1843,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "elapsed_ms": 261.805,
+          "correct": true,
+          "issue": null
+        }
+      ],
+      "off_bytes": 3566,
+      "auto_bytes": 2078,
+      "off_correct": 3,
+      "off_median_ms": 147.1843,
+      "auto_correct": 3,
+      "auto_median_ms": 188.0074
+    },
+    {
+      "layout": "same_contracts",
+      "report": "models",
+      "rows": 89280,
+      "eligible": 51200,
+      "expected": 124,
+      "due": 1169255118,
+      "observations": [
+        {
+          "arm": "auto",
+          "trial": 1,
+          "elapsed_ms": 310.6521,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "off",
+          "trial": 1,
+          "elapsed_ms": 205.0771,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "elapsed_ms": 187.1255,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "elapsed_ms": 284.7645,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "elapsed_ms": 267.3448,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "elapsed_ms": 144.9223,
+          "correct": true,
+          "issue": null
+        }
+      ],
+      "off_bytes": 7197,
+      "auto_bytes": 4009,
+      "off_correct": 3,
+      "off_median_ms": 187.1255,
+      "auto_correct": 3,
+      "auto_median_ms": 284.7645
+    },
+    {
+      "layout": "different_contracts",
+      "report": "projects",
+      "rows": 89280,
+      "eligible": 51200,
+      "expected": 2688,
+      "due": 790666432,
+      "observations": [
+        {
+          "arm": "off",
+          "trial": 1,
+          "elapsed_ms": 155.6807,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "auto",
+          "trial": 1,
+          "elapsed_ms": 194.6056,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "elapsed_ms": 194.2224,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "elapsed_ms": 153.4809,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "elapsed_ms": 153.07,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "elapsed_ms": 193.1243,
+          "correct": true,
+          "issue": null
+        }
+      ],
+      "off_bytes": 3566,
+      "auto_bytes": 2078,
+      "off_correct": 3,
+      "off_median_ms": 153.4809,
+      "auto_correct": 3,
+      "auto_median_ms": 194.2224
+    },
+    {
+      "layout": "different_contracts",
+      "report": "models",
+      "rows": 89280,
+      "eligible": 51200,
+      "expected": 7936,
+      "due": 456776064,
+      "observations": [
+        {
+          "arm": "auto",
+          "trial": 1,
+          "elapsed_ms": 385.5957,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "off",
+          "trial": 1,
+          "elapsed_ms": 254.9222,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "off",
+          "trial": 2,
+          "elapsed_ms": 260.6025,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "auto",
+          "trial": 2,
+          "elapsed_ms": 411.5457,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "auto",
+          "trial": 3,
+          "elapsed_ms": 406.0766,
+          "correct": true,
+          "issue": null
+        },
+        {
+          "arm": "off",
+          "trial": 3,
+          "elapsed_ms": 261.8665,
+          "correct": true,
+          "issue": null
+        }
+      ],
+      "off_bytes": 7197,
+      "auto_bytes": 4009,
+      "off_correct": 3,
+      "off_median_ms": 260.6025,
+      "auto_correct": 3,
+      "auto_median_ms": 406.0766
+    }
+  ]
+}

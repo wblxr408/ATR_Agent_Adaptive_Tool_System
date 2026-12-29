@@ -116,6 +116,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         )
         if not table:
             return {}
+        saved_ns: list[str] = []
         checked = validate_delivery(
             raw,
             args.base,
@@ -125,9 +126,12 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             table,
             decision=decision,
             common=args.common,
+            saved_ns=saved_ns,
         )
         if checked is False:
             return {}
+        if checked and saved_ns:
+            args._saved_ns = saved_ns
         return {"table": table, "verified_rows": len(table) - 1 if checked else None}
     return _panel(args, data, decision)
 
@@ -147,6 +151,16 @@ def main() -> int:
         help="1-based parameter index or a nonnegative group allowance column. Group columns are comma-separated.",
     )
     split.add_argument("output", help="Name of the allocated amount column")
+    split.add_argument(
+        "--nulls-last",
+        action="store_true",
+        help="Sort a NULL part last in ties and results. Group keys keep their own ordering.",
+    )
+    split.add_argument(
+        "--sparse-credit",
+        action="store_true",
+        help="Sum detail weights by part. Use one distinct non-NULL allowance per group, default zero. Conflicts suppress all rows.",
+    )
     sql = actions.add_parser(
         "sql", help="Read-only projection of literal SQL and optional sample data"
     )
@@ -204,6 +218,11 @@ def main() -> int:
         help="Use only complete original keys shared by all requested arms",
     )
     study.add_argument("-o", help="Create a new CSV only when requested")
+    study.add_argument(
+        "--brief",
+        action="store_true",
+        help="Condense stdout only with -o. The delivered CSV retains every value.",
+    )
     for calculation in (panel, cost, study):
         calculation.allow_abbrev = False
         calculation.add_argument(
@@ -213,6 +232,8 @@ def main() -> int:
             "--strict", action="store_true", help="Use p < alpha instead of p <= alpha"
         )
     args = parser.parse_args()
+    if getattr(args, "brief", False) and not args.o:
+        parser.error("--brief requires delivery with -o")
     try:
         if args.kind == "split" and os.getenv("ATR_NATIVE_MODE") != "off":
             from atr.apportion import statement
@@ -221,7 +242,16 @@ def main() -> int:
                 print("ATR selected direct analysis.", file=sys.stderr)
                 return 2
             print(
-                statement(args.source, args.group, args.part, args.weight, args.index, args.output)
+                statement(
+                    args.source,
+                    args.group,
+                    args.part,
+                    args.weight,
+                    args.index,
+                    args.output,
+                    nulls_last=args.nulls_last,
+                    sparse_credit=args.sparse_credit,
+                )
             )
             adaptive.workbench_end(args, True)
             return 0
@@ -271,6 +301,7 @@ def main() -> int:
                             difference_range=[min(diffs), max(diffs)],
                         )
                 if args.mode == "holm":
+                    result["deletion_count"] = len({row[0] for row in rows} - {args.stage, "all"})
                     result["recommended_deletions"] = {
                         c: sum(
                             row[-1]
@@ -279,8 +310,38 @@ def main() -> int:
                         )
                         for c in args.challengers
                     }
-            with Path(name).open("xb") as stream:
-                stream.write(content.encode("utf-8"))
+            encoded = content.encode("utf-8")
+            with Path(name).open("x+b" if args.kind == "delivery" else "xb") as stream:
+                if stream.write(encoded) != len(encoded):
+                    raise OSError("Incomplete write")
+                if args.kind == "delivery":
+                    # Read the same exclusively created object. Never reopen a path
+                    # that another process could have replaced after the write.
+                    stream.flush()
+                    stream.seek(0)
+                    if stream.read(len(encoded) + 1) != encoded:
+                        raise OSError("Delivered CSV differs from the reviewed table")
+                    result["readback_rows"] = result["rows"]
+                    if not getattr(args, "_prefer_compact", False):
+                        result["support"] = "common" if args.common else "separate"
+                        if getattr(args, "_saved_ns", None):
+                            result["saved_ns"] = args._saved_ns
+                    if getattr(args, "_first_choice", "observe") != "observe" and (
+                        args.mode == "costs" or not getattr(args, "_prefer_compact", False)
+                    ):
+                        result["first_choice"] = args._first_choice
+                    if args.brief:
+                        # Preserve exact values and decision boundaries. The CSV
+                        # has the complete column names and the full raw tails.
+                        if args.mode == "holm":
+                            result["main"] = [row[:4] + row[6:] for row in result["main"]]
+                            result["columns"] = (
+                                "scope arm net time adjusted_net adjusted_time pass".split()
+                            )
+                        else:
+                            result["columns"] = (
+                                "scope arm pairs cases ok_base ok_new gross net time".split()
+                            )
             if args.kind == "panel":
                 result = {
                     k: {n: v for n, v in r.items() if n not in {"tasks", "drops"}}

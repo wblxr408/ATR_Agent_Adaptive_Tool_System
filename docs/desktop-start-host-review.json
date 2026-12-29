@@ -1,0 +1,88 @@
+{
+  "learning": {
+    "matched_pairs": 2,
+    "reviewed": 1,
+    "workflows": [
+      {
+        "name": "frontier_dev",
+        "trial": 7,
+        "operations": [
+          "split",
+          "split",
+          "split",
+          "split",
+          "split",
+          "split",
+          "split",
+          "split",
+          "split",
+          "split"
+        ],
+        "baseline": 62801,
+        "assisted": 75215,
+        "baseline_passed": true,
+        "passed": true,
+        "decision": {
+          "state": "observe",
+          "reason": "noncached_cost",
+          "history": {
+            "direct_success": 1.0,
+            "atr_success": 1.0,
+            "direct_tokens": 62801.0,
+            "atr_tokens": 75215.0
+          }
+        },
+        "attribution": "host_trace",
+        "local_calls": 10
+      }
+    ],
+    "first_turn": [],
+    "skipped": 1
+  },
+  "policy": {
+    "before": {
+      "first_turn": {
+        "pairs": 5,
+        "contracts": 4,
+        "advice": {
+          "observe": 3,
+          "retain": 1
+        }
+      },
+      "workflows": {
+        "pairs": 13,
+        "paths": 10,
+        "control": 707197,
+        "assisted": 491464,
+        "control_passed": 13,
+        "assisted_passed": 13,
+        "interventions": 2,
+        "advice": {
+          "prefer": 1
+        }
+      }
+    },
+    "after": {
+      "first_turn": {
+        "pairs": 5,
+        "contracts": 4,
+        "advice": {
+          "observe": 3,
+          "retain": 1
+        }
+      },
+      "workflows": {
+        "pairs": 14,
+        "paths": 11,
+        "control": 769998,
+        "assisted": 566679,
+        "control_passed": 14,
+        "assisted_passed": 14,
+        "interventions": 2,
+        "advice": {
+          "prefer": 1
+        }
+      }
+    }
+  }
+}

@@ -165,8 +165,11 @@ def _insert(
     now: float,
 ) -> Row | None:
     target = pair["withheld"]
+    calls = group["auto"]["meter"]["workbench_calls"]
     if (
-        target not in OPERATIONS
+        type(calls) is not int
+        or calls <= 0  # A launcher-only trace supplies whole-delivery evidence only.
+        or target not in OPERATIONS
         or pair["identified"] is not True
         or pair["native_comparable"] is not True
     ):

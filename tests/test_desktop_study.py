@@ -6,6 +6,28 @@ from test_desktop_meter import ID, sample, write
 from scripts import desktop_meter
 
 
+def test_release_clock_replay_prepares_two_distinct_ledgers_in_matching_units(tmp_path):
+    import csv
+    from fractions import Fraction
+
+    from scripts import desktop_study
+
+    run = desktop_study.prepare(tmp_path, "stress_sci")
+    timing, invoice = [
+        list(csv.DictReader((tmp_path / run["dir"] / name).read_text().splitlines()))
+        for name in ("timing.csv", "invoice.csv")
+    ]
+    assert len(run["prompts"]) == 2
+    changes = []
+    for exact, billed in zip(timing, invoice, strict=True):
+        value = Fraction(exact.pop("elapsed_ms"))
+        issued = int(billed.pop("elapsed_ms"))
+        assert value + Fraction(1, 2) >= issued > value - Fraction(1, 2)
+        assert exact == billed
+        changes.append(value != issued)
+    assert any(changes)
+
+
 def test_report_attributes_receipts_to_host_turns_without_exporting_clocks(
     tmp_path, monkeypatch, capsys
 ):
@@ -155,7 +177,17 @@ def test_only_audited_pairs_learn_even_when_another_pair_is_mixed(tmp_path, monk
 
 @pytest.mark.parametrize(
     "name",
-    ["hard_dev", "hard_sci", "blind_dev", "blind_sci", "scale_dev", "scale_sci", "precision_sci"],
+    [
+        "hard_dev",
+        "hard_sci",
+        "blind_dev",
+        "blind_sci",
+        "scale_dev",
+        "scale_sci",
+        "precision_sci",
+        "frontier_sci",
+        "frontier_dev",
+    ],
 )
 def test_hard_desktop_pair_gets_same_inputs_isolated_outputs(tmp_path, name):
     from scripts.desktop_study import prepare

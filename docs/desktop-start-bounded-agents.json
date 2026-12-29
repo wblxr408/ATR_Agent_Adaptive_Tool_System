@@ -1,0 +1,90 @@
+[
+  {
+    "name": "frontier_dev",
+    "trial": 8,
+    "mode": "off",
+    "noncached": 100280,
+    "agent_noncached": 17370,
+    "children": [
+      [
+        {
+          "input": 23087,
+          "cached": 21840,
+          "output": 149,
+          "noncached": 1396
+        },
+        {
+          "input": 28628,
+          "cached": 22087,
+          "output": 467,
+          "noncached": 7008
+        },
+        {
+          "input": 29107,
+          "cached": 28625,
+          "output": 325,
+          "noncached": 807
+        },
+        {
+          "input": 29444,
+          "cached": 28625,
+          "output": 80,
+          "noncached": 899
+        },
+        {
+          "input": 29676,
+          "cached": 28625,
+          "output": 75,
+          "noncached": 1126
+        },
+        {
+          "input": 31294,
+          "cached": 28625,
+          "output": 386,
+          "noncached": 3055
+        },
+        {
+          "input": 31692,
+          "cached": 31291,
+          "output": 430,
+          "noncached": 831
+        },
+        {
+          "input": 32134,
+          "cached": 31291,
+          "output": 260,
+          "noncached": 1103
+        },
+        {
+          "input": 32406,
+          "cached": 31291,
+          "output": 30,
+          "noncached": 1145
+        }
+      ]
+    ]
+  },
+  {
+    "name": "frontier_dev",
+    "trial": 8,
+    "mode": "auto",
+    "noncached": 36062,
+    "agent_noncached": 4188,
+    "children": [
+      [
+        {
+          "input": 26664,
+          "cached": 25694,
+          "output": 671,
+          "noncached": 1641
+        },
+        {
+          "input": 27479,
+          "cached": 25847,
+          "output": 915,
+          "noncached": 2547
+        }
+      ]
+    ]
+  }
+]

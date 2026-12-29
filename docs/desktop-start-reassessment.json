@@ -1,0 +1,67 @@
+{
+  "learning": {
+    "matched_pairs": 1,
+    "reviewed": 0,
+    "workflows": [],
+    "first_turn": [
+      {
+        "name": "precision_sci",
+        "trial": 6,
+        "operation": "delivery.costs",
+        "delta": 4272,
+        "cold_delta": 4272,
+        "delivery_delta": 11686,
+        "delivery_cold_delta": 11686,
+        "reason": "verified_preview",
+        "vote": "observe",
+        "advice": "retain"
+      }
+    ],
+    "skipped": 1
+  },
+  "policy": {
+    "before": {
+      "first_turn": {
+        "pairs": 4,
+        "contracts": 3,
+        "advice": {
+          "observe": 3
+        }
+      },
+      "workflows": {
+        "pairs": 12,
+        "paths": 9,
+        "control": 645909,
+        "assisted": 462285,
+        "control_passed": 12,
+        "assisted_passed": 12,
+        "interventions": 2,
+        "advice": {
+          "prefer": 1
+        }
+      }
+    },
+    "after": {
+      "first_turn": {
+        "pairs": 4,
+        "contracts": 3,
+        "advice": {
+          "observe": 2,
+          "retain": 1
+        }
+      },
+      "workflows": {
+        "pairs": 12,
+        "paths": 9,
+        "control": 645909,
+        "assisted": 462285,
+        "control_passed": 12,
+        "assisted_passed": 12,
+        "interventions": 2,
+        "advice": {
+          "prefer": 1
+        }
+      }
+    }
+  }
+}

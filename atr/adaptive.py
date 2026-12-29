@@ -113,6 +113,11 @@ def _maintain(db: sqlite3.Connection, now: float) -> None:
             f"DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} ORDER BY {col} DESC LIMIT -1 OFFSET ?)",
             (cap,),
         )
+    if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='receipt_choices'"
+    ).fetchone():
+        db.execute("""DELETE FROM receipt_choices AS c WHERE NOT EXISTS
+          (SELECT 1 FROM runs WHERE thread=c.thread AND turn=c.turn)""")
 
 
 def policy(db: sqlite3.Connection, route: str, now: float) -> Row:
@@ -504,14 +509,18 @@ def _home() -> Path | None:
         return None
 
 
-def _workbench_marker(cwd: Path, data: dict[str, bytes], args: Any) -> str:
+def _workbench_marker(
+    cwd: Path, data: dict[str, bytes], args: Any, *, preview: bool = False
+) -> str:
     """Versioned local binding, never persist arguments, paths, or input values."""
     # Renaming a destination does not change the calculation.
     inputs = sorted(hashlib.sha256(raw).hexdigest() for raw in data.values())
     params = {
         k: v
         for k, v in vars(args).items()
-        if not k.startswith("_") and k not in ("file", "sources", "q", "o")
+        if not k.startswith("_")
+        and k not in ("file", "sources", "q", "o", "brief")
+        and not (k in ("nulls_last", "sparse_credit") and v is False)
     }
     # Inspection uses the request to select queries and window details. The
     # separate --check path uses its explicit labels and ignores the request.
@@ -521,7 +530,7 @@ def _workbench_marker(cwd: Path, data: dict[str, bytes], args: Any) -> str:
         "wb3:"
         + key(os.path.normcase(str(cwd)))
         + ":"
-        + key(inputs, params, bool(getattr(args, "o", None)))
+        + key(inputs, params, not preview and bool(getattr(args, "o", None)))
     )
 
 
@@ -655,6 +664,20 @@ def workbench_start(args: Any, data: dict[str, bytes]) -> bool:
                 return False
             if db.execute("SELECT 1 FROM runs WHERE thread=? AND closed=0", (thread,)).fetchone():
                 marker = "concurrent"
+            elif args.kind == "delivery" and args.o and not getattr(args, "brief", False):
+                from atr import first_turn
+
+                args._first_choice = first_turn.advice(
+                    db,
+                    thread,
+                    route,
+                    marker,
+                    now,
+                    preview=_workbench_marker(Path.cwd(), data, args, preview=True)
+                    if flow
+                    else None,
+                )
+                args._prefer_compact = args._first_choice == "prefer_compact"
             db.execute(
                 "INSERT INTO runs(thread,turn,scope,route,operation,started,outcome,expected,incomplete) VALUES(?,?,?,?,?,?,?,?,1)",
                 (thread, identity, scope, route, op, now, "running", marker),
@@ -675,6 +698,14 @@ def workbench_end(args: Any, ok: bool) -> None:
                 "UPDATE runs SET outcome=?,closed=1 WHERE thread=? AND turn=? AND closed=0",
                 ("computed" if ok else "failed", thread, identity),
             )
+            choice = getattr(args, "_first_choice", None)
+            if ok and choice in ("retain", "prefer_compact"):
+                db.execute("""CREATE TABLE IF NOT EXISTS receipt_choices(
+                    thread TEXT, turn TEXT, choice TEXT, PRIMARY KEY(thread,turn))""")
+                db.execute(
+                    "INSERT OR IGNORE INTO receipt_choices VALUES (?,?,?)",
+                    (thread, identity, choice),
+                )
             sample = getattr(args, "_verified", None)
             if ok and sample:
                 _learn(db, sample[0], sample[1], sample[2], sample[3], time.time())
@@ -715,6 +746,44 @@ def review_study(
 
     def ident(r: Row) -> tuple[str, int]:
         return r["name"], r["trial"]
+
+    def host_trace(before: Row, after: Row, thread: str, cwd: Path, now: float) -> bool:
+        # A launcher may expose no direct command. Accept only an unbroken,
+        # turn-bound host trace, with neither inferred calls nor a new bill.
+        from atr.desktop_trial import OPERATIONS
+        from atr.first_turn import _first
+        from atr.marginal import _grade, _trace
+
+        for row, enabled in ((before, False), (after, True)):
+            meter = row["meter"]
+            turns = meter["turns"]
+            absent = [row["submit_receipts"], row["delegated_operations"]]
+            for part in (meter, *turns):
+                absent.extend(
+                    (
+                        part["workbench_calls"],
+                        part["atr_mcp"],
+                        part.get("workbench_unknown", 0),
+                        part.get("workbench_failures", 0),
+                    )
+                )
+                help_count = part.get("workbench_help", 0)
+                if type(help_count) is not int or help_count < 0 or (not enabled and help_count):
+                    return False
+            if (
+                any(type(x) is not int or x != 0 for x in absent)
+                or meter.get("workbench_help", 0) != sum(t.get("workbench_help", 0) for t in turns)
+                or meter["receipts"] != sum(t["receipts"] for t in turns)
+                or not isinstance(row["local_operations"], list)
+                or not all(isinstance(e, dict) for e in row["local_operations"])
+            ):
+                return False
+            cost, _, cold, _ = _grade(row, enabled)
+            # Verify every receipt and per-turn grade against the complete bill.
+            # No individual turn's difference contributes to this decision.
+            _first(row, cost, cold)
+        steps = _trace(db, thread, cwd, after, "", False, now)
+        return all(s.operation in OPERATIONS for s in steps)
 
     control = {ident(x): x for x in off}
     candidates = {ident(x): x for x in auto}
@@ -762,10 +831,13 @@ def review_study(
                 ):
                     continue
                 rows = db.execute(
-                    "SELECT route FROM runs WHERE thread=? ORDER BY started,rowid",
+                    "SELECT route,expected FROM runs WHERE thread=? ORDER BY started,rowid",
                     (b,),
                 ).fetchall()
-                if not rows or after["meter"].get("workbench_calls", 0) > len(rows):
+                calls = after["meter"].get("workbench_calls", 0)
+                if not rows or type(calls) is not int or not 0 <= calls <= len(rows):
+                    continue
+                if not calls and len(rows) == 1 and str(rows[0]["expected"]).startswith("wb3:"):
                     continue
                 events = {r[0] for r in db.execute("SELECT outcome FROM runs WHERE thread=?", (b,))}
                 if events & {"corrected", "running", "interrupted", "withheld", "direct"} or (
@@ -792,7 +864,7 @@ def review_study(
                     ):
                         continue
                     trace = _combination(db, b, cwd)
-                    if not trace or not after["meter"].get("workbench_calls", 0):
+                    if not trace or (not calls and not host_trace(before, after, b, cwd, now)):
                         continue
                     route = trace[0]
                 if db.execute(
@@ -815,6 +887,11 @@ def review_study(
                             baseline_passed=usable,
                             passed=passed,
                             decision=_workflow_decision(db, route, now),
+                            **(
+                                dict(attribution="host_trace", local_calls=len(rows))
+                                if not calls
+                                else {}
+                            ),
                         )
                     )
                 reviewed += 1
@@ -843,11 +920,15 @@ def status(home: Path) -> Row:
         policies={},
         designs=0,
         workflows=workflows,
+        first_turn=dict(pairs=0, contracts=0, advice={}),
     )
     if not (home / DB).is_file():
         return result
     now = time.time()
     with connect(home, create=False) as db:
+        from atr import first_turn
+
+        result["first_turn"] = first_turn.status(db, now)
         result["outcomes"] = dict(
             db.execute(
                 "SELECT outcome,COUNT(*) FROM runs WHERE started>=? GROUP BY outcome",

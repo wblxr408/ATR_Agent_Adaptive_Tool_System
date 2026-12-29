@@ -29,6 +29,9 @@ NAMES = (
     "scale_dev",
     "scale_sci",
     "precision_sci",
+    "frontier_sci",
+    "frontier_dev",
+    "stress_sci",
 )
 
 
@@ -212,15 +215,29 @@ def _attach_operations(home: Path, rec: Row, row: Row) -> bool:
             parent = adaptive.key(rec["id"])
             sources = [parent, *(adaptive.key(child) for child in rec["children"])]
             placeholders = ",".join("?" for _ in sources)
+            decisions = {}
+            if db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='receipt_choices'"
+            ).fetchone():
+                decisions = {
+                    (x[0], x[1]): x[2]
+                    for x in db.execute(
+                        f"SELECT thread,turn,choice FROM receipt_choices WHERE thread IN ({placeholders})",
+                        sources,
+                    )
+                    if x[2] in ("prefer_compact", "retain")
+                }
             for item in db.execute(
-                f"SELECT thread,operation,outcome,started FROM runs WHERE thread IN ({placeholders}) ORDER BY started,rowid",
+                f"SELECT thread,turn,operation,outcome,started FROM runs WHERE thread IN ({placeholders}) ORDER BY started,rowid",
                 sources,
             ):
-                event = dict(
+                event: Row = dict(
                     operation=item["operation"],
                     outcome=item["outcome"],
                     turn=binding.turn_for(item["started"]) if binding else None,
                 )
+                if choice := decisions.get((item["thread"], item["turn"])):
+                    event["first_choice"] = choice
                 if item["thread"] != parent:
                     event["delegated"] = True
                     row["delegated_operations"] += 1
@@ -353,6 +370,7 @@ def main() -> None:
             result["rows"] = groups
             result["contrasts"] = summarize(groups, withheld)
         if args.learn_home is not None:
+            from atr import first_turn
             from atr.adaptive import review_study
 
             # Keep failed deliveries in the bill. Only a unique, independently
@@ -387,6 +405,13 @@ def main() -> None:
                 matched_pairs=len(off),
                 reviewed=review["reviewed"],
                 workflows=review.get("workflows", []),
+                first_turn=first_turn.record(
+                    args.learn_home.resolve(),
+                    {"off": off, "auto": auto},
+                    [row for row in primary if matched(row)],
+                )
+                if off
+                else [],
                 skipped=review["skipped"] + max(len(groups[k]) for k in ("off", "auto")) - len(off),
             )
             if withheld:

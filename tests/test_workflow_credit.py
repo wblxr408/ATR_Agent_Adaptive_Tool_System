@@ -231,8 +231,11 @@ def test_host_three_arm_audit_learns_only_from_freshly_bound_trials(
     event = data["learning"]["marginal"][0]
     assert event["from_turn"] == 2 and event["window_delta"] == 0
     assert event["vote"] == "observe"
+    assert data["learning"]["first_turn"][0]["delta"] == 115
+    assert adaptive.status(home)["first_turn"]["pairs"] == 1
     study.main()
-    assert json.loads(capsys.readouterr().out)["learning"]["reviewed"] == 0
+    repeated = json.loads(capsys.readouterr().out)["learning"]
+    assert repeated["reviewed"] == 0 and not repeated["first_turn"]
     log = switches / "case-00000000.jsonl"
     log.write_text(json.dumps(dict(mode="off", bytes=0, evidence=False, ms=1)) + "\n")
     study.main()

@@ -145,6 +145,7 @@ def _expected(
     mode: str,
     decision: Decision,
     common: bool,
+    saved_ns: dict[tuple[str, str], str],
 ) -> _Table:
     if (
         not isinstance(challengers, list)
@@ -186,6 +187,7 @@ def _expected(
             b = _total([data[key][arm] for key in chosen])
             gains = [1 - Fraction(b[i], b[0]) / Fraction(a[i], a[0]) for i in (1, 2, 3)]
             if mode == "costs":
+                saved_ns[scenario, arm] = str(Fraction(a[3], a[0]) - Fraction(b[3], b[0]))
                 expected[scenario, arm] = [
                     len(chosen),
                     len({key[2] for key in chosen}),
@@ -225,12 +227,14 @@ def validate(
     *,
     decision: Decision,
     common: bool = False,
+    saved_ns: list[str] | None = None,
 ) -> bool | None:
     """True only for a complete matching table, False for a discrepancy, else None."""
     if not isinstance(mode, str) or mode not in _HEADERS or not isinstance(decision, Decision):
         return None
     try:
-        expected = _expected(raw, baseline, challengers, stage, mode, decision, common)
+        differences: dict[tuple[str, str], str] = {}
+        expected = _expected(raw, baseline, challengers, stage, mode, decision, common, differences)
     except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError, csv.Error):
         return None
     if not isinstance(table, list) or len(table) != len(expected) + 1 or table[0] != _HEADERS[mode]:
@@ -243,4 +247,8 @@ def validate(
             type(v) is not type(w) or v != w for v, w in zip(row[2:], reference, strict=True)
         ):
             return False
-    return not expected
+    if expected:
+        return False
+    if saved_ns is not None and mode == "costs":
+        saved_ns.extend(differences[row[0], row[1]] for row in table[1:])
+    return True
