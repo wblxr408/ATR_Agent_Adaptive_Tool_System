@@ -1,0 +1,274 @@
+[
+  {
+    "task": "formula_case",
+    "turn": 1,
+    "preview": true,
+    "elapsed_ns": 290855300,
+    "basis": "synthesized",
+    "rechecked": false,
+    "correct": 64,
+    "state": {
+      "contracts": 1,
+      "eligible": 0,
+      "candidates": 1,
+      "rejected": 0,
+      "conflicts": 0,
+      "samples": 1
+    }
+  },
+  {
+    "task": "formula_case",
+    "turn": 1,
+    "preview": false,
+    "elapsed_ns": 168541500,
+    "basis": "synthesized",
+    "rechecked": true,
+    "correct": 64,
+    "state": {
+      "contracts": 1,
+      "eligible": 0,
+      "candidates": 1,
+      "rejected": 0,
+      "conflicts": 0,
+      "samples": 1
+    }
+  },
+  {
+    "task": "formula_case",
+    "turn": 2,
+    "preview": true,
+    "elapsed_ns": 234061600,
+    "basis": "synthesized",
+    "rechecked": false,
+    "correct": 64,
+    "state": {
+      "contracts": 1,
+      "eligible": 1,
+      "candidates": 0,
+      "rejected": 0,
+      "conflicts": 0,
+      "samples": 2
+    }
+  },
+  {
+    "task": "formula_case",
+    "turn": 2,
+    "preview": false,
+    "elapsed_ns": 159644000,
+    "basis": "transferred",
+    "rechecked": false,
+    "correct": 64,
+    "state": {
+      "contracts": 1,
+      "eligible": 1,
+      "candidates": 0,
+      "rejected": 0,
+      "conflicts": 0,
+      "samples": 2
+    }
+  },
+  {
+    "task": "formula_case",
+    "turn": 3,
+    "preview": true,
+    "elapsed_ns": 164699300,
+    "basis": "remapped",
+    "rechecked": false,
+    "correct": 64,
+    "state": {
+      "contracts": 1,
+      "eligible": 1,
+      "candidates": 0,
+      "rejected": 0,
+      "conflicts": 0,
+      "samples": 2
+    }
+  },
+  {
+    "task": "formula_case",
+    "turn": 3,
+    "preview": false,
+    "elapsed_ns": 172658400,
+    "basis": "remapped",
+    "rechecked": false,
+    "correct": 64,
+    "state": {
+      "contracts": 1,
+      "eligible": 1,
+      "candidates": 0,
+      "rejected": 0,
+      "conflicts": 0,
+      "samples": 2
+    }
+  },
+  {
+    "task": "formula_drift",
+    "turn": 1,
+    "preview": true,
+    "elapsed_ns": 258105000,
+    "basis": "synthesized",
+    "rechecked": false,
+    "correct": 96,
+    "state": {
+      "contracts": 2,
+      "eligible": 1,
+      "candidates": 1,
+      "rejected": 0,
+      "conflicts": 0,
+      "samples": 3
+    }
+  },
+  {
+    "task": "formula_drift",
+    "turn": 1,
+    "preview": false,
+    "elapsed_ns": 175663700,
+    "basis": "synthesized",
+    "rechecked": true,
+    "correct": 96,
+    "state": {
+      "contracts": 2,
+      "eligible": 1,
+      "candidates": 1,
+      "rejected": 0,
+      "conflicts": 0,
+      "samples": 3
+    }
+  },
+  {
+    "task": "formula_drift",
+    "turn": 2,
+    "preview": true,
+    "elapsed_ns": 238314300,
+    "basis": "synthesized",
+    "rechecked": false,
+    "correct": 96,
+    "state": {
+      "contracts": 2,
+      "eligible": 2,
+      "candidates": 0,
+      "rejected": 0,
+      "conflicts": 0,
+      "samples": 4
+    }
+  },
+  {
+    "task": "formula_drift",
+    "turn": 2,
+    "preview": false,
+    "elapsed_ns": 229280900,
+    "basis": "transferred",
+    "rechecked": false,
+    "correct": 96,
+    "state": {
+      "contracts": 2,
+      "eligible": 2,
+      "candidates": 0,
+      "rejected": 0,
+      "conflicts": 0,
+      "samples": 4
+    }
+  },
+  {
+    "task": "formula_drift",
+    "turn": 3,
+    "preview": true,
+    "elapsed_ns": 239077900,
+    "basis": "evolved",
+    "rechecked": false,
+    "correct": 96,
+    "state": {
+      "contracts": 2,
+      "eligible": 1,
+      "candidates": 1,
+      "rejected": 1,
+      "conflicts": 0,
+      "samples": 3
+    }
+  },
+  {
+    "task": "formula_drift",
+    "turn": 3,
+    "preview": false,
+    "elapsed_ns": 139342700,
+    "basis": "evolved",
+    "rechecked": true,
+    "correct": 96,
+    "state": {
+      "contracts": 2,
+      "eligible": 1,
+      "candidates": 1,
+      "rejected": 1,
+      "conflicts": 0,
+      "samples": 3
+    }
+  },
+  {
+    "task": "formula_drift",
+    "turn": 4,
+    "preview": true,
+    "elapsed_ns": 211348100,
+    "basis": "evolved",
+    "rechecked": false,
+    "correct": 96,
+    "state": {
+      "contracts": 2,
+      "eligible": 2,
+      "candidates": 0,
+      "rejected": 1,
+      "conflicts": 0,
+      "samples": 4
+    }
+  },
+  {
+    "task": "formula_drift",
+    "turn": 4,
+    "preview": false,
+    "elapsed_ns": 141816500,
+    "basis": "transferred",
+    "rechecked": false,
+    "correct": 96,
+    "state": {
+      "contracts": 2,
+      "eligible": 2,
+      "candidates": 0,
+      "rejected": 1,
+      "conflicts": 0,
+      "samples": 4
+    }
+  },
+  {
+    "task": "formula_drift",
+    "turn": 5,
+    "preview": true,
+    "elapsed_ns": 143453500,
+    "basis": "remapped",
+    "rechecked": false,
+    "correct": 96,
+    "state": {
+      "contracts": 2,
+      "eligible": 2,
+      "candidates": 0,
+      "rejected": 1,
+      "conflicts": 0,
+      "samples": 4
+    }
+  },
+  {
+    "task": "formula_drift",
+    "turn": 5,
+    "preview": false,
+    "elapsed_ns": 144435500,
+    "basis": "remapped",
+    "rechecked": false,
+    "correct": 96,
+    "state": {
+      "contracts": 2,
+      "eligible": 2,
+      "candidates": 0,
+      "rejected": 1,
+      "conflicts": 0,
+      "samples": 4
+    }
+  }
+]

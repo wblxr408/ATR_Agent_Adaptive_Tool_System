@@ -8,7 +8,9 @@ import io
 import json
 import os
 import re
+import sqlite3
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +19,98 @@ from atr.inference_contract import Decision
 from atr.prompt_hook import _EXCLUDE, _named_files, _unsafe
 
 _CSV_MODES = ("units", "cluster", "balanced")
+
+
+def _fill(args: argparse.Namespace, raw: bytes, result: dict[str, Any]) -> dict[str, Any]:
+    """Preserve cell values and order, changing only the requested blank cells."""
+    if (
+        not re.fullmatch(r"[\w-][\w. -]{0,100}\.csv", args.o)
+        or _EXCLUDE.search(args.o)
+        or Path(args.o).is_reserved()
+    ):
+        raise ValueError("Only a new local CSV can be delivered")
+    sep = "\t" if args.file.lower().endswith(".tsv") else ","
+    source = io.StringIO(raw.decode("utf-8-sig"), newline="")
+    header, *rows = csv.reader(source, delimiter=sep, strict=True)
+    column = header.index(args.target)
+    predictions = result["output"]
+    filled = 0
+    for i, row in enumerate(rows, 1):
+        if not row[column]:
+            value = predictions.get(str(i))
+            if type(value) is not int:
+                raise ValueError("Unresolved target")
+            row[column] = str(value)
+            filled += 1
+    if not filled or filled != len(predictions):
+        raise ValueError("Prediction count mismatch")
+    buf = io.StringIO(newline="")
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(header)
+    writer.writerows(rows)
+    encoded = buf.getvalue().encode("utf8")
+    with Path(args.o).open("x+b") as stream:
+        if stream.write(encoded) != len(encoded):
+            raise OSError("Incomplete publication")
+        stream.flush()
+        stream.seek(0)
+        observed = stream.read(len(encoded) + 1)
+        current = Path(args.o).lstat()
+        if (
+            observed != encoded
+            or not os.path.samestat(current, os.fstat(stream.fileno()))
+            or current.st_nlink != 1
+        ):
+            raise ValueError("CSV changed during publication")
+        check = csv.reader(io.StringIO(observed.decode("utf8"), newline=""), strict=True)
+        if next(check, None) != header or any(a != b for a, b in zip(check, rows, strict=True)):
+            raise ValueError("CSV row mismatch")
+    args._output_bytes = encoded
+    return {
+        **{k: v for k, v in result.items() if k not in ("output", "indexing")},
+        "rows": len(rows),
+        "filled": filled,
+        "readback_rows": len(rows),
+    }
+
+
+def _infer(args: argparse.Namespace, root: Path, data: dict[str, bytes]) -> dict[str, Any]:
+    from atr.formula_flow import evaluate
+
+    receipt = getattr(args, "_receipt", None)
+    if not receipt and adaptive._home() is not None:
+        # The managed invocation could not acquire its host receipt.
+        return {}
+    home = receipt[0] if receipt else None
+    trial = evaluate(
+        home, data, "workbench", target=args.target, remap=getattr(args, "reuse", False)
+    )
+    if not trial or _named_files(root, list(data)) != data:
+        return {}
+    result = trial.output
+    if result and _unsafe(json.dumps(result, ensure_ascii=False, allow_nan=False)):
+        return {}
+
+    def publish() -> dict[str, Any]:
+        report = result
+        if result and getattr(args, "o", None):
+            report = _fill(args, next(iter(data.values())), result)
+        if (receipt or getattr(args, "o", None)) and _named_files(root, list(data)) != data:
+            raise ValueError("Source changed during publication")
+        return report
+
+    if not receipt:
+        return publish()
+    with adaptive.connect(receipt[0], create=False) as db:
+        db.execute("BEGIN IMMEDIATE")
+        if not db.execute(
+            "SELECT 1 FROM runs WHERE thread=? AND turn=? AND closed=0 AND expected LIKE 'wb3:%'",
+            receipt[1:3],
+        ).fetchone() or not trial.commit(db, time.time(), thread=receipt[1], turn=receipt[2]):
+            return {}
+        # A failed exclusive write, stale source or readback mismatch rolls
+        # back this transaction, so a failed delivery cannot win a vote.
+        return publish()
 
 
 def _panel(args: argparse.Namespace, files: dict[str, bytes], decision: Decision) -> dict[str, Any]:
@@ -65,6 +159,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     if not adaptive.workbench_start(args, data):
         print("ATR selected direct analysis for this operation.", file=sys.stderr)
         return {}
+    if args.kind == "infer":
+        return _infer(args, root, data)
     if args.kind == "sql":
         if getattr(args, "layout", False):
             from atr.sql_layout import project
@@ -152,6 +248,22 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = parser.add_subparsers(dest="kind", required=True)
+    infer = actions.add_parser(
+        "infer",
+        allow_abbrev=False,
+        help="Infer an integer rule from example rows. Return predictions for empty target cells.",
+    )
+    infer.add_argument("file")
+    infer.add_argument("target")
+    infer.add_argument(
+        "--reuse",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Consider verified rules with renamed columns if uniquely supported by these examples.",
+    )
+    infer.add_argument(
+        "-o", help="Fill blank target cells in a new local CSV, then verify all rows"
+    )
     split = actions.add_parser(
         "split",
         help="Emit exact SQLite largest-remainder SQL for one nonnegative integer weight per (group, part). Group sum and allowance must fit signed 64-bit. Ascending part on ties.",
@@ -306,7 +418,7 @@ def main() -> int:
         payload = json.dumps(result, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
         if not result or _unsafe(payload):
             raise ValueError
-        if getattr(args, "o", None):
+        if args.kind != "infer" and getattr(args, "o", None):
             name = args.o
             tabular = args.kind == "delivery" or (args.kind == "cost" and args.mode in _CSV_MODES)
             if (
@@ -402,7 +514,7 @@ def main() -> int:
         print(json.dumps(result, allow_nan=False, separators=(",", ":")))
         adaptive.workbench_end(args, True)
         return 0
-    except (OSError, ValueError, ArithmeticError, RecursionError):
+    except (OSError, ValueError, ArithmeticError, RecursionError, sqlite3.Error, csv.Error):
         adaptive.workbench_end(args, False)
         print(
             "No safe result. Check fields, pairing, scope and destination. Use normal local analysis.",

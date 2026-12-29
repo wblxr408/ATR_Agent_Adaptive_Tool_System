@@ -32,6 +32,8 @@ NAMES = (
     "frontier_sci",
     "frontier_dev",
     "stress_sci",
+    "formula_case",
+    "formula_drift",
 )
 
 
@@ -325,7 +327,7 @@ def review_deliveries(
             except (ValueError, OSError):
                 files = ()
         elif name in NAMES and any(
-            str(e.get("operation", "")).split(".")[0] in {"delivery", "cost", "panel"}
+            str(e.get("operation", "")).split(".")[0] in {"delivery", "cost", "panel", "infer"}
             for e in row.get("local_operations", [])
         ):
             task = _task(name)

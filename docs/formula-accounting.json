@@ -1,0 +1,83 @@
+{
+  "scope": "Accounting across two successive versions, not a same-version repeat. No task weighting. Only desktop comparisons. Agent usage is included. Source programs and held-out answers were regraded against independent generators.",
+  "inputs": [
+    "desktop-formula-pair.json",
+    "desktop-formula-drift.json",
+    "formula-deliveries.json"
+  ],
+  "off": {
+    "attempts": 2,
+    "passed": 2,
+    "turns": 8,
+    "turns_passed": 8,
+    "correct": 2385,
+    "possible": 2385,
+    "receipts": 64,
+    "noncached": 106190,
+    "uncached_input": 89487,
+    "agent_noncached": 20810,
+    "elapsed_ms": 310739,
+    "commands": 34,
+    "command_failures": 0,
+    "workbench_calls": 0,
+    "workbench_help": 0,
+    "workbench_unknown": 0,
+    "cold_start": 106190,
+    "usage": {
+      "input_tokens": 1860652,
+      "cached_input_tokens": 1771165,
+      "output_tokens": 16703,
+      "reasoning_output_tokens": 1008,
+      "cache_write_input_tokens": 0
+    },
+    "first": 56979,
+    "first_plus_first_request_hits": 56979,
+    "parent_only": 85380,
+    "parent_plus_first_request_hits": 85380,
+    "per_success": 53095,
+    "hidden_cells": 672
+  },
+  "auto": {
+    "attempts": 2,
+    "passed": 2,
+    "turns": 8,
+    "turns_passed": 8,
+    "correct": 2385,
+    "possible": 2385,
+    "receipts": 37,
+    "noncached": 63276,
+    "uncached_input": 54197,
+    "agent_noncached": 7113,
+    "elapsed_ms": 299092,
+    "commands": 18,
+    "command_failures": 0,
+    "workbench_calls": 13,
+    "workbench_help": 1,
+    "workbench_unknown": 9,
+    "cold_start": 75052,
+    "usage": {
+      "input_tokens": 948726,
+      "cached_input_tokens": 894529,
+      "output_tokens": 9079,
+      "reasoning_output_tokens": 416,
+      "cache_write_input_tokens": 0
+    },
+    "first": 38166,
+    "first_plus_first_request_hits": 49942,
+    "parent_only": 56163,
+    "parent_plus_first_request_hits": 67939,
+    "per_success": 31638,
+    "hidden_cells": 672
+  },
+  "total": 169466,
+  "saving": {
+    "first": 0.33017427473279626,
+    "first_plus_first_request_hits": 0.1235016409554397,
+    "noncached": 0.40412468217346265,
+    "cold_start": 0.29322911761936155,
+    "parent_only": 0.3421995783555868,
+    "parent_plus_first_request_hits": 0.20427500585617242,
+    "per_success": 0.40412468217346265,
+    "elapsed_ms": 0.037481616404764106
+  }
+}

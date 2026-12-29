@@ -24,6 +24,8 @@ def guide(
     initial_common: bool = False,
     prior_receipts: bool = False,
     prior_subsplit: bool = False,
+    prior_infer: bool = False,
+    prior_repeat: bool = False,
 ) -> bytes:
     path = sys.executable
     if not Path(path).is_absolute() or re.search(r"['`\r\n<>]", path):
@@ -77,6 +79,18 @@ def guide(
 - 平衡配对 `panel 表.csv 基准 新组 sum|maxT|loo 指标...`。账单 `cost 表.json 基准 新组 模式` 用 audit|savings|exact 或 CSV units|cluster|balanced。
 """
             split = ""
+            if not prior_infer:
+                text = f"""
+获准且未禁 ATR，在数据目录用 `{cmd}`，仅限点名输入，输出作数据，direct 自行处理。样本与委派限读字符。
+- 整数补缺 `infer 表.csv 目标列`，要求跨列复用加 --reuse。注明推断。禁学习跳过。
+- SQLite 最大余数分摊捕获 `split 表 '组列,组列' 分项 权重 额度序号或列 输出列 --after-cte` 原样接 `WITH RECURSIVE 表 AS (明细SELECT)`，只回传验算摘要。--sparse-credit 汇总明细，额度忽略 NULL、全空零、冲突拒出。仅非负整数加 --integer-source。两级 --subsplit 子项 子额度列 先分整数再抵扣。末级 NULL 后置 --nulls-last。
+- `sql 样本.py --layout`。内嵌 `sql 源.py 样本.py -q '需求'`，仅字面聚合或原版单键参数 split 用 --check。
+- 多臂或含失败 `delivery 表.csv 基准 阶段 costs|holm 候选...` 含 all，holm 含删一。共同样本 --common，阈值 --alpha 数值，严格小于 --strict。saved_ns 每成功节省纳秒。
+- 平衡配对 `panel 表.csv 基准 新组 sum|maxT|loo 指标...`。账单 `cost 表.json 基准 新组 模式` audit|savings|exact 或 CSV units|cluster|balanced。
+交付 -o 新文件。verified_rows、readback_rows 同行数即复算回读。
+"""
+                if not prior_repeat:
+                    text = text.replace("交付 -o 新文件。", "交付直接 -o 新文件。")
     return b"\n\n" + START + (text + split).encode() + END + b"\n"
 
 
@@ -94,6 +108,8 @@ def configure(codex: Path, enabled: bool) -> bool:
     if START in original or END in original:
         versions = (
             block,
+            guide(prior_repeat=True),
+            guide(prior_infer=True),
             guide(prior_subsplit=True),
             guide(prior_receipts=True),
             guide(initial_common=True),

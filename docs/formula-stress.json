@@ -1,0 +1,3022 @@
+{
+  "runs": [
+    {
+      "scope": "Synthetic counterexamples. Isolated native UserPromptSubmit processes. No model calls and no token measurements.",
+      "notes": "The time includes process startup. Empty responses include silent fallback. State counts are project-local. The masked inputs never include answers for withheld rows.",
+      "totals": {
+        "attempts": 26,
+        "passed": 26,
+        "exact": 16,
+        "abstentions": 10,
+        "errors": 0,
+        "correct_rows": 48,
+        "elapsed_ns": 6639895200
+      },
+      "observations": [
+        {
+          "id": "initial_design",
+          "project": "original",
+          "prompt": "请根据 batch1.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62,
+            34,
+            8,
+            58,
+            -9,
+            8,
+            81,
+            -52,
+            23
+          ],
+          "inputs": [
+            [
+              16,
+              35
+            ],
+            [
+              28,
+              5
+            ],
+            [
+              76,
+              11
+            ],
+            [
+              4,
+              66
+            ],
+            [
+              101,
+              67
+            ],
+            [
+              9,
+              1
+            ],
+            [
+              70,
+              12
+            ],
+            [
+              6,
+              15
+            ],
+            [
+              11,
+              3
+            ],
+            [
+              100,
+              19
+            ],
+            [
+              22,
+              74
+            ],
+            [
+              51,
+              28
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 404867400,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 318,
+            "basis": "synthesized",
+            "predicted": {
+              "13": -8,
+              "14": 49,
+              "15": 0
+            },
+            "formula": [
+              "sub",
+              [
+                "col",
+                0
+              ],
+              [
+                "col",
+                1
+              ]
+            ],
+            "columns": [
+              "opened",
+              "redeemed"
+            ],
+            "target": "balance",
+            "known": 12
+          },
+          "grade": {
+            "required": "synthesized",
+            "expected": {
+              "13": -8,
+              "14": 49,
+              "15": 0
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 1,
+            "eligible": 0,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 0,
+            "candidates": 1,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 1
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "repeat_original",
+          "project": "original",
+          "prompt": "请根据 batch2.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62,
+            34,
+            8,
+            58,
+            -9,
+            8,
+            81,
+            -52,
+            23
+          ],
+          "inputs": [
+            [
+              16,
+              35
+            ],
+            [
+              28,
+              5
+            ],
+            [
+              76,
+              11
+            ],
+            [
+              4,
+              66
+            ],
+            [
+              101,
+              67
+            ],
+            [
+              9,
+              1
+            ],
+            [
+              70,
+              12
+            ],
+            [
+              6,
+              15
+            ],
+            [
+              11,
+              3
+            ],
+            [
+              100,
+              19
+            ],
+            [
+              22,
+              74
+            ],
+            [
+              51,
+              28
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 277163200,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 318,
+            "basis": "synthesized",
+            "predicted": {
+              "13": -8,
+              "14": 49,
+              "15": 0
+            },
+            "formula": [
+              "sub",
+              [
+                "col",
+                0
+              ],
+              [
+                "col",
+                1
+              ]
+            ],
+            "columns": [
+              "opened",
+              "redeemed"
+            ],
+            "target": "balance",
+            "known": 12
+          },
+          "grade": {
+            "required": "synthesized",
+            "expected": {
+              "13": -8,
+              "14": 49,
+              "15": 0
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 1,
+            "eligible": 0,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 0,
+            "candidates": 1,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 1
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "repeat_reordered",
+          "project": "original",
+          "prompt": "请根据 batch3.tsv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "redeemed",
+            "opened"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            23,
+            -52,
+            81,
+            8,
+            -9,
+            58,
+            8,
+            34,
+            -62,
+            65,
+            23,
+            -19
+          ],
+          "inputs": [
+            [
+              28,
+              51
+            ],
+            [
+              74,
+              22
+            ],
+            [
+              19,
+              100
+            ],
+            [
+              3,
+              11
+            ],
+            [
+              15,
+              6
+            ],
+            [
+              12,
+              70
+            ],
+            [
+              1,
+              9
+            ],
+            [
+              67,
+              101
+            ],
+            [
+              66,
+              4
+            ],
+            [
+              11,
+              76
+            ],
+            [
+              5,
+              28
+            ],
+            [
+              35,
+              16
+            ],
+            [
+              83,
+              75
+            ],
+            [
+              14,
+              63
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 270585200,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 318,
+            "basis": "synthesized",
+            "predicted": {
+              "13": -8,
+              "14": 49,
+              "15": 0
+            },
+            "formula": [
+              "sub",
+              [
+                "col",
+                0
+              ],
+              [
+                "col",
+                1
+              ]
+            ],
+            "columns": [
+              "opened",
+              "redeemed"
+            ],
+            "target": "balance",
+            "known": 12
+          },
+          "grade": {
+            "required": "synthesized",
+            "expected": {
+              "13": -8,
+              "14": 49,
+              "15": 0
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 1,
+            "eligible": 0,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 0,
+            "candidates": 1,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 1
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "partial_overlap",
+          "project": "original",
+          "prompt": "请根据 batch4.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62,
+            34,
+            8,
+            58,
+            -9,
+            8,
+            81,
+            -52,
+            23
+          ],
+          "inputs": [
+            [
+              16,
+              35
+            ],
+            [
+              228,
+              205
+            ],
+            [
+              276,
+              211
+            ],
+            [
+              204,
+              266
+            ],
+            [
+              301,
+              267
+            ],
+            [
+              209,
+              201
+            ],
+            [
+              270,
+              212
+            ],
+            [
+              206,
+              215
+            ],
+            [
+              211,
+              203
+            ],
+            [
+              300,
+              219
+            ],
+            [
+              222,
+              274
+            ],
+            [
+              251,
+              228
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 271590400,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 318,
+            "basis": "synthesized",
+            "predicted": {
+              "13": -8,
+              "14": 49,
+              "15": 0
+            },
+            "formula": [
+              "sub",
+              [
+                "col",
+                0
+              ],
+              [
+                "col",
+                1
+              ]
+            ],
+            "columns": [
+              "opened",
+              "redeemed"
+            ],
+            "target": "balance",
+            "known": 12
+          },
+          "grade": {
+            "required": "synthesized",
+            "expected": {
+              "13": -8,
+              "14": 49,
+              "15": 0
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 1,
+            "eligible": 0,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 0,
+            "candidates": 1,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 1
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "premature_use",
+          "project": "original",
+          "prompt": "请根据 batch5.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62
+          ],
+          "inputs": [
+            [
+              416,
+              435
+            ],
+            [
+              428,
+              405
+            ],
+            [
+              476,
+              411
+            ],
+            [
+              404,
+              466
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 260183400,
+            "exit_code": 0,
+            "abstained": true,
+            "context_bytes": 0
+          },
+          "grade": {
+            "required": "abstain",
+            "expected": {
+              "5": -8,
+              "6": 49,
+              "7": 0
+            },
+            "correct": 0,
+            "exact": false,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 1,
+            "eligible": 0,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 0,
+            "candidates": 1,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 1
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "second_independent",
+          "project": "original",
+          "prompt": "请根据 batch6.tsv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "redeemed",
+            "opened"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62,
+            34,
+            8,
+            58,
+            -9,
+            8,
+            81,
+            -52,
+            23
+          ],
+          "inputs": [
+            [
+              235,
+              216
+            ],
+            [
+              205,
+              228
+            ],
+            [
+              211,
+              276
+            ],
+            [
+              266,
+              204
+            ],
+            [
+              267,
+              301
+            ],
+            [
+              201,
+              209
+            ],
+            [
+              212,
+              270
+            ],
+            [
+              215,
+              206
+            ],
+            [
+              203,
+              211
+            ],
+            [
+              219,
+              300
+            ],
+            [
+              274,
+              222
+            ],
+            [
+              228,
+              251
+            ],
+            [
+              83,
+              75
+            ],
+            [
+              14,
+              63
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 259046100,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 318,
+            "basis": "synthesized",
+            "predicted": {
+              "13": -8,
+              "14": 49,
+              "15": 0
+            },
+            "formula": [
+              "sub",
+              [
+                "col",
+                0
+              ],
+              [
+                "col",
+                1
+              ]
+            ],
+            "columns": [
+              "opened",
+              "redeemed"
+            ],
+            "target": "balance",
+            "known": 12
+          },
+          "grade": {
+            "required": "synthesized",
+            "expected": {
+              "13": -8,
+              "14": 49,
+              "15": 0
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 2,
+            "eligible": 1,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 1,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 2
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "same_contract_new_session",
+          "project": "original",
+          "prompt": "请根据 batch7.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62
+          ],
+          "inputs": [
+            [
+              516,
+              535
+            ],
+            [
+              528,
+              505
+            ],
+            [
+              576,
+              511
+            ],
+            [
+              504,
+              566
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 285437200,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 314,
+            "basis": "transferred",
+            "predicted": {
+              "5": -8,
+              "6": 49,
+              "7": 0
+            },
+            "formula": [
+              "sub",
+              [
+                "col",
+                0
+              ],
+              [
+                "col",
+                1
+              ]
+            ],
+            "columns": [
+              "opened",
+              "redeemed"
+            ],
+            "target": "balance",
+            "known": 4
+          },
+          "grade": {
+            "required": "transferred",
+            "expected": {
+              "5": -8,
+              "6": 49,
+              "7": 0
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 2,
+            "eligible": 1,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 1,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 2
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "new_headers_without_reuse",
+          "project": "original",
+          "prompt": "请根据 batch8.csv 中的已知行推断 available 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "allocated",
+            "used"
+          ],
+          "target": "available",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62
+          ],
+          "inputs": [
+            [
+              616,
+              635
+            ],
+            [
+              628,
+              605
+            ],
+            [
+              676,
+              611
+            ],
+            [
+              604,
+              666
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 278545200,
+            "exit_code": 0,
+            "abstained": true,
+            "context_bytes": 0
+          },
+          "grade": {
+            "required": "abstain",
+            "expected": {
+              "5": -8,
+              "6": 49,
+              "7": 0
+            },
+            "correct": 0,
+            "exact": false,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 2,
+            "eligible": 1,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 1,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 2
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "new_headers_with_reuse",
+          "project": "original",
+          "prompt": "沿用之前学到的规则，请根据 batch9.tsv 中的已知行推断 available 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "used",
+            "allocated"
+          ],
+          "target": "available",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62
+          ],
+          "inputs": [
+            [
+              635,
+              616
+            ],
+            [
+              605,
+              628
+            ],
+            [
+              611,
+              676
+            ],
+            [
+              666,
+              604
+            ],
+            [
+              83,
+              75
+            ],
+            [
+              14,
+              63
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 230828600,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 312,
+            "basis": "remapped",
+            "predicted": {
+              "5": -8,
+              "6": 49,
+              "7": 0
+            },
+            "formula": [
+              "sub",
+              [
+                "col",
+                0
+              ],
+              [
+                "col",
+                1
+              ]
+            ],
+            "columns": [
+              "allocated",
+              "used"
+            ],
+            "target": "available",
+            "known": 4
+          },
+          "grade": {
+            "required": "remapped",
+            "expected": {
+              "5": -8,
+              "6": 49,
+              "7": 0
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 2,
+            "eligible": 1,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 1,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 2
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "no_cross_project",
+          "project": "independent",
+          "prompt": "请根据 batch1.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62
+          ],
+          "inputs": [
+            [
+              516,
+              535
+            ],
+            [
+              528,
+              505
+            ],
+            [
+              576,
+              511
+            ],
+            [
+              504,
+              566
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 241550800,
+            "exit_code": 0,
+            "abstained": true,
+            "context_bytes": 0
+          },
+          "grade": {
+            "required": "abstain",
+            "expected": {
+              "5": -8,
+              "6": 49,
+              "7": 0
+            },
+            "correct": 0,
+            "exact": false,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 0,
+            "eligible": 0,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 0,
+            "eligible": 0,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 0
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "no_cross_project_alias",
+          "project": "independent",
+          "prompt": "沿用之前学到的规则，请根据 batch2.csv 中的已知行推断 available 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "allocated",
+            "used"
+          ],
+          "target": "available",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62
+          ],
+          "inputs": [
+            [
+              616,
+              635
+            ],
+            [
+              628,
+              605
+            ],
+            [
+              676,
+              611
+            ],
+            [
+              604,
+              666
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 231049700,
+            "exit_code": 0,
+            "abstained": true,
+            "context_bytes": 0
+          },
+          "grade": {
+            "required": "abstain",
+            "expected": {
+              "5": -8,
+              "6": 49,
+              "7": 0
+            },
+            "correct": 0,
+            "exact": false,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 0,
+            "eligible": 0,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 0,
+            "eligible": 0,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 0
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "explicit_correction",
+          "project": "original",
+          "prompt": "这批数据已纠正，请根据 batch10.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            0,
+            23,
+            65,
+            0
+          ],
+          "inputs": [
+            [
+              716,
+              735
+            ],
+            [
+              728,
+              705
+            ],
+            [
+              776,
+              711
+            ],
+            [
+              704,
+              766
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 304314500,
+            "exit_code": 0,
+            "abstained": true,
+            "context_bytes": 0
+          },
+          "grade": {
+            "required": "abstain",
+            "expected": {
+              "5": 0,
+              "6": 49,
+              "7": 0
+            },
+            "correct": 0,
+            "exact": false,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 0,
+            "eligible": 0,
+            "rejected": 1
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 0,
+            "candidates": 0,
+            "rejected": 1,
+            "conflicts": 0,
+            "samples": 0
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "old_rule_withdrawn",
+          "project": "original",
+          "prompt": "请根据 batch11.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62
+          ],
+          "inputs": [
+            [
+              816,
+              835
+            ],
+            [
+              828,
+              805
+            ],
+            [
+              876,
+              811
+            ],
+            [
+              804,
+              866
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 241172200,
+            "exit_code": 0,
+            "abstained": true,
+            "context_bytes": 0
+          },
+          "grade": {
+            "required": "abstain",
+            "expected": {
+              "5": -8,
+              "6": 49,
+              "7": 0
+            },
+            "correct": 0,
+            "exact": false,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 0,
+            "eligible": 0,
+            "rejected": 1
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 0,
+            "candidates": 0,
+            "rejected": 1,
+            "conflicts": 0,
+            "samples": 0
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "old_replay_blocked",
+          "project": "original",
+          "prompt": "请根据 batch12.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            -19,
+            23,
+            65,
+            -62,
+            34,
+            8,
+            58,
+            -9,
+            8,
+            81,
+            -52,
+            23
+          ],
+          "inputs": [
+            [
+              16,
+              35
+            ],
+            [
+              28,
+              5
+            ],
+            [
+              76,
+              11
+            ],
+            [
+              4,
+              66
+            ],
+            [
+              101,
+              67
+            ],
+            [
+              9,
+              1
+            ],
+            [
+              70,
+              12
+            ],
+            [
+              6,
+              15
+            ],
+            [
+              11,
+              3
+            ],
+            [
+              100,
+              19
+            ],
+            [
+              22,
+              74
+            ],
+            [
+              51,
+              28
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 243023400,
+            "exit_code": 0,
+            "abstained": true,
+            "context_bytes": 0
+          },
+          "grade": {
+            "required": "abstain",
+            "expected": {
+              "13": -8,
+              "14": 49,
+              "15": 0
+            },
+            "correct": 0,
+            "exact": false,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 0,
+            "eligible": 0,
+            "rejected": 1
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 0,
+            "candidates": 0,
+            "rejected": 1,
+            "conflicts": 0,
+            "samples": 0
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "first_replacement",
+          "project": "original",
+          "prompt": "请根据 batch13.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            0,
+            23,
+            65,
+            0,
+            34,
+            8,
+            58,
+            0,
+            8,
+            81,
+            0,
+            23
+          ],
+          "inputs": [
+            [
+              1016,
+              1035
+            ],
+            [
+              1028,
+              1005
+            ],
+            [
+              1076,
+              1011
+            ],
+            [
+              1004,
+              1066
+            ],
+            [
+              1101,
+              1067
+            ],
+            [
+              1009,
+              1001
+            ],
+            [
+              1070,
+              1012
+            ],
+            [
+              1006,
+              1015
+            ],
+            [
+              1011,
+              1003
+            ],
+            [
+              1100,
+              1019
+            ],
+            [
+              1022,
+              1074
+            ],
+            [
+              1051,
+              1028
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 278713900,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 335,
+            "basis": "synthesized",
+            "predicted": {
+              "13": 0,
+              "14": 49,
+              "15": 0
+            },
+            "formula": [
+              "sub",
+              [
+                "col",
+                0
+              ],
+              [
+                "min",
+                [
+                  "col",
+                  0
+                ],
+                [
+                  "col",
+                  1
+                ]
+              ]
+            ],
+            "columns": [
+              "opened",
+              "redeemed"
+            ],
+            "target": "balance",
+            "known": 12
+          },
+          "grade": {
+            "required": "synthesized",
+            "expected": {
+              "13": 0,
+              "14": 49,
+              "15": 0
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 1,
+            "eligible": 0,
+            "rejected": 1
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 0,
+            "candidates": 1,
+            "rejected": 1,
+            "conflicts": 0,
+            "samples": 1
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "insufficient_replacement",
+          "project": "original",
+          "prompt": "请根据 batch14.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            0,
+            23,
+            65,
+            0
+          ],
+          "inputs": [
+            [
+              1216,
+              1235
+            ],
+            [
+              1228,
+              1205
+            ],
+            [
+              1276,
+              1211
+            ],
+            [
+              1204,
+              1266
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 215961100,
+            "exit_code": 0,
+            "abstained": true,
+            "context_bytes": 0
+          },
+          "grade": {
+            "required": "abstain",
+            "expected": {
+              "5": 0,
+              "6": 49,
+              "7": 0
+            },
+            "correct": 0,
+            "exact": false,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 1,
+            "eligible": 0,
+            "rejected": 1
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 0,
+            "candidates": 1,
+            "rejected": 1,
+            "conflicts": 0,
+            "samples": 1
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "second_replacement",
+          "project": "original",
+          "prompt": "请根据 batch15.csv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "opened",
+            "redeemed"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            0,
+            23,
+            65,
+            0,
+            34,
+            8,
+            58,
+            0,
+            8,
+            81,
+            0,
+            23
+          ],
+          "inputs": [
+            [
+              1416,
+              1435
+            ],
+            [
+              1428,
+              1405
+            ],
+            [
+              1476,
+              1411
+            ],
+            [
+              1404,
+              1466
+            ],
+            [
+              1501,
+              1467
+            ],
+            [
+              1409,
+              1401
+            ],
+            [
+              1470,
+              1412
+            ],
+            [
+              1406,
+              1415
+            ],
+            [
+              1411,
+              1403
+            ],
+            [
+              1500,
+              1419
+            ],
+            [
+              1422,
+              1474
+            ],
+            [
+              1451,
+              1428
+            ],
+            [
+              75,
+              83
+            ],
+            [
+              63,
+              14
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 229838100,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 335,
+            "basis": "synthesized",
+            "predicted": {
+              "13": 0,
+              "14": 49,
+              "15": 0
+            },
+            "formula": [
+              "sub",
+              [
+                "col",
+                0
+              ],
+              [
+                "min",
+                [
+                  "col",
+                  0
+                ],
+                [
+                  "col",
+                  1
+                ]
+              ]
+            ],
+            "columns": [
+              "opened",
+              "redeemed"
+            ],
+            "target": "balance",
+            "known": 12
+          },
+          "grade": {
+            "required": "synthesized",
+            "expected": {
+              "13": 0,
+              "14": 49,
+              "15": 0
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 2,
+            "eligible": 1,
+            "rejected": 1
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 1,
+            "candidates": 0,
+            "rejected": 1,
+            "conflicts": 0,
+            "samples": 2
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "redeploy_after_change",
+          "project": "original",
+          "prompt": "请根据 batch16.tsv 中的已知行推断 balance 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "redeemed",
+            "opened"
+          ],
+          "target": "balance",
+          "observed_labels": [
+            0,
+            23,
+            65,
+            0
+          ],
+          "inputs": [
+            [
+              1835,
+              1816
+            ],
+            [
+              1805,
+              1828
+            ],
+            [
+              1811,
+              1876
+            ],
+            [
+              1866,
+              1804
+            ],
+            [
+              83,
+              75
+            ],
+            [
+              14,
+              63
+            ],
+            [
+              5000,
+              5000
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 248084000,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 331,
+            "basis": "transferred",
+            "predicted": {
+              "5": 0,
+              "6": 49,
+              "7": 0
+            },
+            "formula": [
+              "sub",
+              [
+                "col",
+                0
+              ],
+              [
+                "min",
+                [
+                  "col",
+                  0
+                ],
+                [
+                  "col",
+                  1
+                ]
+              ]
+            ],
+            "columns": [
+              "opened",
+              "redeemed"
+            ],
+            "target": "balance",
+            "known": 4
+          },
+          "grade": {
+            "required": "transferred",
+            "expected": {
+              "5": 0,
+              "6": 49,
+              "7": 0
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 2,
+            "eligible": 1,
+            "rejected": 1
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 1,
+            "candidates": 0,
+            "rejected": 1,
+            "conflicts": 0,
+            "samples": 2
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "sum_1",
+          "project": "roles",
+          "prompt": "请根据 batch1.csv 中的已知行推断 requests 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "reads",
+            "writes"
+          ],
+          "target": "requests",
+          "observed_labels": [
+            451,
+            433,
+            487,
+            470,
+            568,
+            410,
+            482,
+            421,
+            414,
+            519,
+            496,
+            479
+          ],
+          "inputs": [
+            [
+              216,
+              235
+            ],
+            [
+              228,
+              205
+            ],
+            [
+              276,
+              211
+            ],
+            [
+              204,
+              266
+            ],
+            [
+              301,
+              267
+            ],
+            [
+              209,
+              201
+            ],
+            [
+              270,
+              212
+            ],
+            [
+              206,
+              215
+            ],
+            [
+              211,
+              203
+            ],
+            [
+              300,
+              219
+            ],
+            [
+              222,
+              274
+            ],
+            [
+              251,
+              228
+            ],
+            [
+              1234,
+              55
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              4611686018427387904,
+              3
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 239587000,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 335,
+            "basis": "synthesized",
+            "predicted": {
+              "13": 1289,
+              "14": 2,
+              "15": 4611686018427387907
+            },
+            "formula": [
+              "add",
+              [
+                "col",
+                0
+              ],
+              [
+                "col",
+                1
+              ]
+            ],
+            "columns": [
+              "reads",
+              "writes"
+            ],
+            "target": "requests",
+            "known": 12
+          },
+          "grade": {
+            "required": "synthesized",
+            "expected": {
+              "13": 1289,
+              "14": 2,
+              "15": 4611686018427387907
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 1,
+            "eligible": 0,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 0,
+            "candidates": 1,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 1
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "sum_2",
+          "project": "roles",
+          "prompt": "请根据 batch2.csv 中的已知行推断 requests 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "reads",
+            "writes"
+          ],
+          "target": "requests",
+          "observed_labels": [
+            851,
+            833,
+            887,
+            870,
+            968,
+            810,
+            882,
+            821,
+            814,
+            919,
+            896,
+            879
+          ],
+          "inputs": [
+            [
+              416,
+              435
+            ],
+            [
+              428,
+              405
+            ],
+            [
+              476,
+              411
+            ],
+            [
+              404,
+              466
+            ],
+            [
+              501,
+              467
+            ],
+            [
+              409,
+              401
+            ],
+            [
+              470,
+              412
+            ],
+            [
+              406,
+              415
+            ],
+            [
+              411,
+              403
+            ],
+            [
+              500,
+              419
+            ],
+            [
+              422,
+              474
+            ],
+            [
+              451,
+              428
+            ],
+            [
+              1234,
+              55
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              4611686018427387904,
+              3
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 207084800,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 335,
+            "basis": "synthesized",
+            "predicted": {
+              "13": 1289,
+              "14": 2,
+              "15": 4611686018427387907
+            },
+            "formula": [
+              "add",
+              [
+                "col",
+                0
+              ],
+              [
+                "col",
+                1
+              ]
+            ],
+            "columns": [
+              "reads",
+              "writes"
+            ],
+            "target": "requests",
+            "known": 12
+          },
+          "grade": {
+            "required": "synthesized",
+            "expected": {
+              "13": 1289,
+              "14": 2,
+              "15": 4611686018427387907
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 2,
+            "eligible": 1,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 1,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 2
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "commutative_role_swap",
+          "project": "roles",
+          "prompt": "沿用之前学到的规则，请根据 batch3.tsv 中的已知行推断 total 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "misses",
+            "hits"
+          ],
+          "target": "total",
+          "observed_labels": [
+            1651,
+            1633,
+            1687,
+            1670
+          ],
+          "inputs": [
+            [
+              835,
+              816
+            ],
+            [
+              805,
+              828
+            ],
+            [
+              811,
+              876
+            ],
+            [
+              866,
+              804
+            ],
+            [
+              55,
+              1234
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              4611686018427387904
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 217133300,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 324,
+            "basis": "remapped",
+            "predicted": {
+              "5": 1289,
+              "6": 2,
+              "7": 4611686018427387907
+            },
+            "formula": [
+              "add",
+              [
+                "col",
+                1
+              ],
+              [
+                "col",
+                0
+              ]
+            ],
+            "columns": [
+              "hits",
+              "misses"
+            ],
+            "target": "total",
+            "known": 4
+          },
+          "grade": {
+            "required": "remapped",
+            "expected": {
+              "5": 1289,
+              "6": 2,
+              "7": 4611686018427387907
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 2,
+            "eligible": 1,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 1,
+            "eligible": 1,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 2
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "invoice_1",
+          "project": "roles",
+          "prompt": "请根据 batch4.csv 中的已知行推断 completed 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "gross",
+            "credits",
+            "cancelled"
+          ],
+          "target": "completed",
+          "observed_labels": [
+            501,
+            465,
+            553,
+            524,
+            616,
+            500,
+            544,
+            503,
+            480,
+            616,
+            573,
+            537
+          ],
+          "inputs": [
+            [
+              516,
+              535,
+              550
+            ],
+            [
+              528,
+              505,
+              568
+            ],
+            [
+              576,
+              511,
+              534
+            ],
+            [
+              504,
+              566,
+              546
+            ],
+            [
+              601,
+              567,
+              552
+            ],
+            [
+              509,
+              501,
+              510
+            ],
+            [
+              570,
+              512,
+              538
+            ],
+            [
+              506,
+              515,
+              518
+            ],
+            [
+              511,
+              503,
+              534
+            ],
+            [
+              600,
+              519,
+              503
+            ],
+            [
+              522,
+              574,
+              523
+            ],
+            [
+              551,
+              528,
+              542
+            ],
+            [
+              24,
+              15,
+              12
+            ],
+            [
+              29,
+              32,
+              8
+            ],
+            [
+              48,
+              5,
+              9
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 237160200,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 349,
+            "basis": "synthesized",
+            "predicted": {
+              "13": 27,
+              "14": 53,
+              "15": 44
+            },
+            "formula": [
+              "sub",
+              [
+                "add",
+                [
+                  "col",
+                  1
+                ],
+                [
+                  "col",
+                  2
+                ]
+              ],
+              [
+                "col",
+                0
+              ]
+            ],
+            "columns": [
+              "cancelled",
+              "credits",
+              "gross"
+            ],
+            "target": "completed",
+            "known": 12
+          },
+          "grade": {
+            "required": "synthesized",
+            "expected": {
+              "13": 27,
+              "14": 53,
+              "15": 44
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 3,
+            "eligible": 1,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 2,
+            "eligible": 1,
+            "candidates": 1,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 3
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "invoice_2",
+          "project": "roles",
+          "prompt": "请根据 batch5.csv 中的已知行推断 completed 的整数公式，补齐空白。",
+          "known": 12,
+          "columns": [
+            "gross",
+            "credits",
+            "cancelled"
+          ],
+          "target": "completed",
+          "observed_labels": [
+            1001,
+            965,
+            1053,
+            1024,
+            1116,
+            1000,
+            1044,
+            1003,
+            980,
+            1116,
+            1073,
+            1037
+          ],
+          "inputs": [
+            [
+              1016,
+              1035,
+              1050
+            ],
+            [
+              1028,
+              1005,
+              1068
+            ],
+            [
+              1076,
+              1011,
+              1034
+            ],
+            [
+              1004,
+              1066,
+              1046
+            ],
+            [
+              1101,
+              1067,
+              1052
+            ],
+            [
+              1009,
+              1001,
+              1010
+            ],
+            [
+              1070,
+              1012,
+              1038
+            ],
+            [
+              1006,
+              1015,
+              1018
+            ],
+            [
+              1011,
+              1003,
+              1034
+            ],
+            [
+              1100,
+              1019,
+              1003
+            ],
+            [
+              1022,
+              1074,
+              1023
+            ],
+            [
+              1051,
+              1028,
+              1042
+            ],
+            [
+              24,
+              15,
+              12
+            ],
+            [
+              29,
+              32,
+              8
+            ],
+            [
+              48,
+              5,
+              9
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 244133000,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 349,
+            "basis": "synthesized",
+            "predicted": {
+              "13": 27,
+              "14": 53,
+              "15": 44
+            },
+            "formula": [
+              "sub",
+              [
+                "add",
+                [
+                  "col",
+                  1
+                ],
+                [
+                  "col",
+                  2
+                ]
+              ],
+              [
+                "col",
+                0
+              ]
+            ],
+            "columns": [
+              "cancelled",
+              "credits",
+              "gross"
+            ],
+            "target": "completed",
+            "known": 12
+          },
+          "grade": {
+            "required": "synthesized",
+            "expected": {
+              "13": 27,
+              "14": 53,
+              "15": 44
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 4,
+            "eligible": 2,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 2,
+            "eligible": 2,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 4
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "ambiguous_roles",
+          "project": "roles",
+          "prompt": "沿用之前学到的规则，请根据 batch6.csv 中的已知行推断 remaining 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "sales",
+            "bonuses",
+            "returns"
+          ],
+          "target": "remaining",
+          "observed_labels": [
+            14,
+            32,
+            61,
+            18
+          ],
+          "inputs": [
+            [
+              14,
+              7,
+              7
+            ],
+            [
+              32,
+              2,
+              2
+            ],
+            [
+              61,
+              15,
+              15
+            ],
+            [
+              18,
+              9,
+              9
+            ],
+            [
+              24,
+              15,
+              12
+            ],
+            [
+              29,
+              32,
+              8
+            ],
+            [
+              48,
+              5,
+              9
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 259852400,
+            "exit_code": 0,
+            "abstained": true,
+            "context_bytes": 0
+          },
+          "grade": {
+            "required": "abstain",
+            "expected": {
+              "5": 27,
+              "6": 53,
+              "7": 44
+            },
+            "correct": 0,
+            "exact": false,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 4,
+            "eligible": 2,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 2,
+            "eligible": 2,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 4
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "cannot_fit_to_check_row",
+          "project": "roles",
+          "prompt": "沿用之前学到的规则，请根据 batch7.csv 中的已知行推断 remaining 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "sales",
+            "bonuses",
+            "returns"
+          ],
+          "target": "remaining",
+          "observed_labels": [
+            14,
+            32,
+            61,
+            19
+          ],
+          "inputs": [
+            [
+              14,
+              7,
+              7
+            ],
+            [
+              32,
+              2,
+              2
+            ],
+            [
+              61,
+              15,
+              15
+            ],
+            [
+              18,
+              10,
+              9
+            ],
+            [
+              24,
+              15,
+              12
+            ],
+            [
+              29,
+              32,
+              8
+            ],
+            [
+              48,
+              5,
+              9
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 222401900,
+            "exit_code": 0,
+            "abstained": true,
+            "context_bytes": 0
+          },
+          "grade": {
+            "required": "abstain",
+            "expected": {
+              "5": 27,
+              "6": 53,
+              "7": 44
+            },
+            "correct": 0,
+            "exact": false,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 4,
+            "eligible": 2,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 2,
+            "eligible": 2,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 4
+          },
+          "state_ok": true,
+          "passed": true
+        },
+        {
+          "id": "unique_roles",
+          "project": "roles",
+          "prompt": "沿用之前学到的规则，请根据 batch8.tsv 中的已知行推断 remaining 的整数公式，补齐空白。",
+          "known": 4,
+          "columns": [
+            "returns",
+            "bonuses",
+            "sales"
+          ],
+          "target": "remaining",
+          "observed_labels": [
+            1501,
+            1465,
+            1553,
+            1524
+          ],
+          "inputs": [
+            [
+              1550,
+              1535,
+              1516
+            ],
+            [
+              1568,
+              1505,
+              1528
+            ],
+            [
+              1534,
+              1511,
+              1576
+            ],
+            [
+              1546,
+              1566,
+              1504
+            ],
+            [
+              12,
+              15,
+              24
+            ],
+            [
+              8,
+              32,
+              29
+            ],
+            [
+              9,
+              5,
+              48
+            ]
+          ],
+          "response": {
+            "elapsed_ns": 240588200,
+            "exit_code": 0,
+            "abstained": false,
+            "context_bytes": 340,
+            "basis": "remapped",
+            "predicted": {
+              "5": 27,
+              "6": 53,
+              "7": 44
+            },
+            "formula": [
+              "sub",
+              [
+                "add",
+                [
+                  "col",
+                  2
+                ],
+                [
+                  "col",
+                  0
+                ]
+              ],
+              [
+                "col",
+                1
+              ]
+            ],
+            "columns": [
+              "bonuses",
+              "returns",
+              "sales"
+            ],
+            "target": "remaining",
+            "known": 4
+          },
+          "grade": {
+            "required": "remapped",
+            "expected": {
+              "5": 27,
+              "6": 53,
+              "7": 44
+            },
+            "correct": 3,
+            "exact": true,
+            "passed": true
+          },
+          "expected_state": {
+            "samples": 4,
+            "eligible": 2,
+            "rejected": 0
+          },
+          "actual_state": {
+            "contracts": 2,
+            "eligible": 2,
+            "candidates": 0,
+            "rejected": 0,
+            "conflicts": 0,
+            "samples": 4
+          },
+          "state_ok": true,
+          "passed": true
+        }
+      ]
+    }
+  ]
+}

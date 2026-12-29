@@ -10,6 +10,7 @@ from typing import Any
 
 TICKET = re.compile(r"(?<![\w./\\])outputs/(case-[a-f0-9]{8})(?![\w-])")
 OPERATIONS = (
+    "infer",
     "split",
     "sql.inspect",
     "sql.check",

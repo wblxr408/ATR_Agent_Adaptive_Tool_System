@@ -1,0 +1,184 @@
+{
+  "scope": "in-process inference, includes local database reads and independent verification; excludes process startup, writing and model calls",
+  "source": "desktop_formula_case batch 0",
+  "known": 24,
+  "hidden": 64,
+  "pairs": 32,
+  "samples": [
+    {
+      "order": "fresh-first",
+      "fresh_ns": 106768100,
+      "repeat_ns": 4588400
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 2281600,
+      "fresh_ns": 85960000
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 81388300,
+      "repeat_ns": 2548400
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 2116400,
+      "fresh_ns": 67665200
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 86152800,
+      "repeat_ns": 2493200
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 3045200,
+      "fresh_ns": 102898800
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 94068300,
+      "repeat_ns": 2619600
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 2921700,
+      "fresh_ns": 128889900
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 100904800,
+      "repeat_ns": 3459700
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 3336000,
+      "fresh_ns": 111840000
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 96189300,
+      "repeat_ns": 3352300
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 2556600,
+      "fresh_ns": 93407300
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 100067200,
+      "repeat_ns": 2590100
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 2204900,
+      "fresh_ns": 104367100
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 111272300,
+      "repeat_ns": 2863500
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 2592500,
+      "fresh_ns": 99426700
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 102987800,
+      "repeat_ns": 4283000
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 3624500,
+      "fresh_ns": 106291000
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 116817900,
+      "repeat_ns": 3876500
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 3541000,
+      "fresh_ns": 95979300
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 97701800,
+      "repeat_ns": 2926500
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 3105000,
+      "fresh_ns": 82263300
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 84909700,
+      "repeat_ns": 3822900
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 3544300,
+      "fresh_ns": 95956100
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 101385800,
+      "repeat_ns": 2640700
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 2979600,
+      "fresh_ns": 106753100
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 90337200,
+      "repeat_ns": 2538600
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 2314600,
+      "fresh_ns": 91868600
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 117439400,
+      "repeat_ns": 2525500
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 2470400,
+      "fresh_ns": 105393200
+    },
+    {
+      "order": "fresh-first",
+      "fresh_ns": 109264400,
+      "repeat_ns": 3749000
+    },
+    {
+      "order": "repeat-first",
+      "repeat_ns": 3674300,
+      "fresh_ns": 103313000
+    }
+  ],
+  "after": {
+    "contracts": 1,
+    "eligible": 0,
+    "candidates": 1,
+    "rejected": 0,
+    "conflicts": 0,
+    "samples": 1
+  },
+  "correct_each": 64,
+  "medians_ns": {
+    "fresh": 100486000.0,
+    "repeat": 2924100.0
+  },
+  "saving": 0.9709004239396533,
+  "repeat_faster": 32
+}

@@ -225,4 +225,9 @@ def assess_outputs(
         )
     ):
         return _match([], set())
-    return _match(bodies, {_output(name, data) for name, data in files.items()})
+    result = _match(bodies, {_output(name, data) for name, data in files.items()})
+    # An extra required delivery without a receipt was not produced by this
+    # workflow, even if every recorded output made it into the final set.
+    if result["state"] == "adopted" and result["matched"] != len(files):
+        result["state"] = "partial"
+    return result

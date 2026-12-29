@@ -216,6 +216,10 @@ def feedback(home: Path, event: Row) -> None:
             outcome = "ungraded"
             if name == "Interrupt":
                 outcome = "interrupted"
+                if row["operation"] == "infer":
+                    from atr.formula_store import retract_vote
+
+                    retract_vote(db, thread, turn, time.time())
             elif row["expected"]:
                 try:
                     message = event.get("last_assistant_message")
@@ -257,6 +261,10 @@ def _correction(db: sqlite3.Connection, scope: str, turn: str, now: float) -> No
     if not row or row["outcome"] not in ("offered", "ungraded", "adopted"):
         return
     db.execute("UPDATE runs SET closed=1,outcome='corrected' WHERE rowid=?", (row["rowid"],))
+    if row["operation"] == "infer":
+        from atr.formula_store import retract_vote
+
+        retract_vote(db, row["thread"], row["turn"], now)
     failures = db.execute(
         "SELECT COUNT(*) FROM runs WHERE route=? AND started>? AND outcome='corrected'",
         (row["route"], now - LEASE),
@@ -271,6 +279,10 @@ def _operation(text: str, files: dict[str, bytes], kind: str = "") -> str:
             return "python.impact"
         return "sql" if re.search("sql|数据库|查询", text, re.I) else "python"
     if all(n.endswith((".csv", ".tsv")) for n in files):
+        from atr.formula_flow import requested
+
+        if requested(text):
+            return "infer"
         if re.search(r"删一|逐[一个](?:删除|剔除)|leave.one", text, re.I):
             return "panel.loo"
         if re.search(r"maxT|显著性(?:水平|阈值)|符号翻转", text, re.I):
@@ -346,8 +358,27 @@ def submit(home: Path, event: Row, enabled: bool) -> tuple[Row, bool]:
         if decision["state"] == "direct":
             return {}, True
     # Never run a calculation while holding a writer lock.
+    trial = None
     if plan:
         response = follow.resume(text, plan)
+    elif operation == "infer":
+        from atr.formula_flow import evaluate
+
+        trial = evaluate(home, files, event.get("model") or "unknown", text=text)
+        if not trial or list(hook._named_files(Path.cwd(), names).values()) != list(files.values()):
+            return {}, True
+        response = hook.present("formula", trial.output)
+        if not response:
+            # A demonstrated contradiction must still retire the old version,
+            # even if the new examples cannot identify a replacement yet.
+            if trial.invalid and trial.program is None:
+                with connect(home, create=False) as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    if db.execute(
+                        "SELECT 1 FROM plans WHERE scope=? AND turn=?", (scope, turn)
+                    ).fetchone():
+                        trial.commit(db, time.time(), thread=thread, turn=turn)
+            return {}, True
     else:
         response = (
             _transfer(home, text, files)
@@ -395,6 +426,8 @@ def submit(home: Path, event: Row, enabled: bool) -> tuple[Row, bool]:
             (json.dumps(plan, allow_nan=False), scope, turn),
         )
         if not changed.rowcount:
+            return {}, True
+        if trial and not trial.commit(db, time.time(), thread=thread, turn=turn):
             return {}, True
         if sample:
             _learn(db, sample[0], sample[1], sample[2], sample[3], now)
@@ -992,6 +1025,7 @@ def status(home: Path) -> Row:
         first_turn=dict(pairs=0, contracts=0, advice={}),
         sample_status=dict(compact=False, reason="unreviewed"),
         live_cost={},
+        formula={},
         acceptance=dict(pairs=0, counts={}, actions=[]),
     )
     if not (home / DB).is_file():
@@ -1005,6 +1039,9 @@ def status(home: Path) -> Row:
 
         result["acceptance"] = acceptance.summary(db, now)
         result["live_cost"] = live_cost.summary(db, now)
+        from atr import formula_store
+
+        result["formula"] = formula_store.summary(db, _project(Path.cwd()), now)
         result["sample_status"] = first_turn.sample_status(db, Path.cwd(), now)
         result["outcomes"] = dict(
             db.execute(

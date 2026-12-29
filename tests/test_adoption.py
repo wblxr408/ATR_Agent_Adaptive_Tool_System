@@ -229,6 +229,7 @@ def test_exact_frozen_outputs_reject_alteration_replacement_or_loss(repo, output
         )
         for changed in (
             {"report.csv": study},
+            {**files, "manual.csv": b"sample,total\n1,10\n"},
             {"report.csv": study, "other.json": report},
             {"report.csv": study, "report.json": report + b" "},
             {"report.csv": study.replace(b"blue", b"teal"), "report.json": report},
