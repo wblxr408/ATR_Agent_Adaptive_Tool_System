@@ -54,6 +54,14 @@ class Lifecycle:
         self.collect_garbage()
         return changes
 
+    def expire_if_due(self, row: dict[str, Any]) -> State | None:
+        """Return a transition only if this caller expired the same active epoch."""
+        if row["state"] not in ACTIVE:
+            return None
+        now = self.registry.clock()
+        target = self._expiry(row, now.timestamp())
+        return self._transition(row, target, now) if target else None
+
     def ensure_executable(self, tool_id: str, version: str) -> None:
         """Check a root execution without sweeping unrelated versions or history."""
         row = self.store.one("SELECT * FROM tools WHERE id=? AND version=?", (tool_id, version))

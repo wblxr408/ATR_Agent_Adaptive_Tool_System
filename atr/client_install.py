@@ -108,6 +108,8 @@ def _merge_codex(original: str, server: Json) -> str:
         + json.dumps(server["command"])
         + "\nargs = "
         + json.dumps(server["args"])
+        + ('\nenabled_tools = ["atr_execute", "atr_inspect", "atr_discover"]'
+           if "--desk" in server["args"] else "")
         + "\nstartup_timeout_sec = 30\n"
     )
     parsed = tomllib.loads(value)
@@ -125,7 +127,16 @@ def _merge_codex(original: str, server: Json) -> str:
 
 def _server(home: Path | str, client: str, package: str | None = None) -> Json:
     args = ["-m", "atr.mcp_server", "--home", str(home), "--client", client]
+    if not package and client == "codex":
+        args.append("--desk")
     return {"command": sys.executable, "args": [*args, "--package", package] if package else args}
+
+
+def install_codex(home: Path, codex: Path) -> None:
+    """Install just the Codex server, preserving hook trust and all other clients."""
+    config = codex / "config.toml"
+    original = config.read_text(encoding="utf-8-sig") if config.exists() else ""
+    write_file(config, _merge_codex(original, _server(home.resolve(), "codex")))
 
 
 def install_clients(home: Path, codex: Path, claude: Path, claude_config: Path) -> list[str]:
@@ -262,6 +273,7 @@ def main() -> int:
     parser.add_argument("--home", type=Path, default=default_native_home())
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("install-clients")
+    sub.add_parser("install-codex")
     sub.add_parser("init")
     approve = sub.add_parser(
         "register", help="Trust operator-reviewed pure Python code, cases and call rule"
@@ -273,6 +285,9 @@ def main() -> int:
     with NativeSession(args.home):
         pass
     result: dict[str, Any] = {"home": str(args.home), "ready": True}
+    if args.command == "install-codex":
+        install_codex(args.home, Path(os.getenv("CODEX_HOME", str(Path.home() / ".codex"))))
+        result["activation"] = "Reload MCP in Codex or start a new session."
     if args.command == "install-clients":
         result["configured"] = install_clients(
             args.home, Path.home() / ".codex", Path.home() / ".claude", Path.home() / ".claude.json"

@@ -11,10 +11,12 @@ dependencies = ["pydantic>=2.10,<3", "jsonschema>=4.23,<5"]
 
 [project.optional-dependencies]
 integration = ["mcp>=2.2,<2.3"]
+research = ["python-pptx>=1.0.2,<2", "xlsxwriter>=3.2,<4"]
 
 [project.scripts]
 atr = "atr.cli:main"
 atr-native = "atr.client_install:main"
+atr-desk = "atr.desk:main"
 
 [dependency-groups]
 dev = ["pytest>=8.3,<10", "ruff>=0.9,<1", "mypy>=1.14,<2", "types-jsonschema>=4.23"]

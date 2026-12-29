@@ -8,10 +8,13 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
+from atr.contracts import validate_operation_inputs
 from atr.control.cache import ValidatedCache
 from atr.errors import ATRError
 from atr.models import Manifest, Program, Settings, State, canonical
 from atr.policy import Policy
+from atr.retrieval import HybridRetriever, RetrievalDoc, native_intents
+from atr.roi_gate import analyze_prompt_intent
 from atr.storage import Store, program_signature
 
 ACTIVE = (State.TEMPORARY, State.PERSISTENT)
@@ -75,20 +78,33 @@ class Registry:
                side_effect: str | None = None, limit: int = 3,
                include_inactive: bool = False, output_schema: dict[str, Any] | None = None,
                tool_versions: dict[str, str] | None = None,
-               include_candidates: bool = True) -> list[dict[str, Any]]:
+               include_candidates: bool = True, intent_search: bool = False) -> list[dict[str, Any]]:
         if not 1 <= limit <= 20 or len(query) > 4096:
             raise ATRError("invalid_query", "search limit must be 1..20 and query <=4096 characters")
         now = self.clock().timestamp()
         result: list[dict[str, Any]] = []
         seen: set[tuple[str, str]] = set()
+        if intent_search:
+            query = query.strip()
+            features = analyze_prompt_intent(query)
+            if features.negated or features.conceptual:
+                return []
+
+        def eligible_manifest(row: dict[str, Any]) -> Manifest | None:
+            manifest = self.cache.matching_manifest(row["manifest"], inputs)
+            if intent_search and inputs is not None and validate_operation_inputs(row["id"], inputs):
+                return None
+            if manifest is not None and self.compatible(manifest, None, side_effect, output_schema):
+                return manifest
+            return None
 
         def consider(row: dict[str, Any], exact: bool) -> None:
             key = row["entity"], row["id"]
             if key in seen:
                 return
             seen.add(key)
-            manifest = self.cache.matching_manifest(row["manifest"], inputs)
-            if manifest is not None and self.compatible(manifest, None, side_effect, output_schema):
+            manifest = eligible_manifest(row)
+            if manifest is not None:
                 result.append({"id": row["id"], "version": manifest.version,
                                "entity": row["entity"], "description": manifest.description[:240],
                                "state": row["state"], "exact": exact,
@@ -109,6 +125,16 @@ class Registry:
         if include_candidates and tool_versions is None:
             sources.append((candidates, (now,), "id"))
 
+        if intent_search:
+            # A versioned identifier is a pin, never a bag of search terms.
+            pin = re.fullmatch(r"([\w.-]+)@(v\d+)", query)
+            if pin or re.fullmatch(r"native\.[\w.-]+(?:@\S*)?", query):
+                target = pin[1] if pin else query
+                row = self.store.one(tools + " AND t.id=?", (*params, target))
+                if row and (not pin or row["version"] == pin[2]):
+                    consider(row, True)
+                return result
+
         # Primary-key hits need neither an FTS query nor an alias scan.
         for sql, args, column in sources:
             row = self.store.one(sql + f" AND {column}=?", (*args, query))
@@ -126,6 +152,37 @@ class Registry:
                 consider(row, True)
                 if len(result) == limit:
                     return result
+
+        if intent_search:
+            # Use the same version, project, reviewed-state and contract filters
+            # as normal lookup. Do not add terms to the model-visible schema.
+            for tool in native_intents(query):
+                row = self.store.one(tools + " AND t.id=?", (*params, tool))
+                if row:
+                    consider(row, False)
+                    if len(result) == limit:
+                        return result
+            if tool_versions is not None:
+                # MCP discovery is already scoped to a bounded, pinned catalog.
+                # Use only approved metadata; raw schema tokens (e.g. object)
+                # must not cause extra tool definitions to reach the model.
+                if result:
+                    return result
+                docs = []
+                eligible_rows = {}
+                for row in self.store.rows(tools, params):
+                    manifest = eligible_manifest(row)
+                    if manifest is None:
+                        continue
+                    eligible_rows[row["id"]] = row
+                    docs.append(RetrievalDoc(
+                        row["id"], manifest.version, aliases=manifest.aliases,
+                        operations=manifest.tags, description=manifest.description,
+                    ))
+                for hit in HybridRetriever(docs).rank(query, limit=limit):
+                    if not hit.negative_hit and hit.score > 0:
+                        consider(eligible_rows[hit.doc_id], hit.exact)
+                return result
 
         tokens = re.findall(r"\w+", query, re.UNICODE)[:20]
         if tokens:

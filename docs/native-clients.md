@@ -13,6 +13,10 @@ uv run --extra integration atr-native install-clients
 
 ## 实际使用
 
+当前 Codex 安装器默认只展示 `atr_execute`、`atr_inspect` 和 `atr_discover`。只更新 Codex 可运行 `atr-native install-codex`，不写入 Claude、hook 或信任设置。内联去重示例为 `atr_execute(operation="native.text", inputs={"operation":"unique_lines","text":"乙\n甲\n乙"}, business_key="lines-1")`。全局入口没有文件授权，工作区输入与低 token 宿主路径见 [ATR Desk](atr-desk.md)。
+
+下文的 `atr_search`、`atr_run`、`atr_skills` 和 `atr_assist` 适用于不带 `--desk` 的完整接口。保留原接口的客户端可继续使用原启动参数。固定发布包单独使用 `atr_run`。
+
 受控技能发现、双层路由和 Pi Harness 工作流的试点配置及验收记录见 [ATR 技能与工作流试点](managed-workflow-pilot.md)。
 
 用自然语言提出数据处理请求即可；命中提示后 Agent 可调用 `atr_search(query)` 获取输入约定，再调用 `atr_run(tool_id, inputs, business_key)`。business_key 对同一预期操作保持固定，重试返回原 run_id；相同键更改目标或输入会拒绝。模型不提供根任务身份、凭证、宿主命令或审批。

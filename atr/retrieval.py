@@ -50,6 +50,86 @@ class RetrievalDoc:
     output_kinds: Sequence[str] = ()
 
 
+# Keep intent vocabulary independent of immutable, already approved manifests.
+# The same hints can be used by the standard-library-only prompt hook. They
+# confer no capability: callers must restrict to their own eligible versions.
+_NATIVE_ACTIONS: dict[str, tuple[str, ...]] = {
+    "native.diff": (
+        "compare",
+        "diff",
+        "differences",
+        "mismatch",
+        "不一致",
+        "比较",
+        "对比",
+        "差异",
+        "对账",
+    ),
+    "native.pipeline": ("pipeline", "流水线", "多步", "管道"),
+    "native.table": (
+        "分组",
+        "汇总",
+        "聚合",
+        "求和",
+        "均值",
+        "平均",
+        "单元格",
+        "筛选",
+        "合计",
+        "aggregate",
+        "group",
+        "sum",
+        "average",
+        "cell",
+        "filter",
+        "top",
+        "row",
+    ),
+    "native.text": (
+        "去重",
+        "行排序",
+        "字符统计",
+        "重复行",
+        "统计字数",
+        "deduplicate",
+        "dedup",
+        "unique lines",
+        "sort lines",
+        "duplicate lines",
+        "word count",
+    ),
+    "native.csv": (
+        "CSV 转 JSON",
+        "CSV 转成 JSON",
+        "CSV 转换为 JSON",
+        "CSV to JSON",
+        "parse CSV",
+        "write CSV",
+        "解析 CSV",
+        "生成 CSV",
+    ),
+    "native.json": ("JSON keys", "format JSON", "JSON path", "键名", "格式化 JSON"),
+}
+
+
+def native_intents(query: str) -> list[str]:
+    """Rank operation evidence before bare format names such as CSV."""
+    normal = normalize_query(query)
+    selected = [
+        tool
+        for tool, phrases in _NATIVE_ACTIONS.items()
+        if any(_phrase(p, normal) for p in phrases)
+    ]
+    if "native.table" not in selected and re.search(
+        r"第\s*[\d一二两三四五六七八九十百千]+\s*(?:个数据)?行|末行|最后一行", normal
+    ):
+        selected.insert(0, "native.table")
+    for name in ("csv", "json", "text"):
+        if _phrase(name, normal) and "native." + name not in selected:
+            selected.append("native." + name)
+    return selected
+
+
 @dataclass(frozen=True)
 class RankedCandidate:
     doc_id: str

@@ -108,6 +108,7 @@ class NativeSession:
             models = None
         self.models = models
         self.entries = [*builtins(), *high_roi_builtins()]
+        bundled = {id(p) for p, _, _ in self.entries}
         custom = self.home / "native-tools.json"
         if custom.exists():
             for entry in json.loads(custom.read_text(encoding="utf-8")):
@@ -119,6 +120,7 @@ class NativeSession:
                     )
                 )
         workflow = compact_workflow()
+        bundled.add(id(workflow[0]))
         self.entries.append(workflow)
         self.runtime = Runtime(
             home=self.home,
@@ -182,7 +184,13 @@ class NativeSession:
                     _, row = self.runtime.registry.program(
                         program.manifest.id, program.manifest.version
                     )
-                if not row["reviewed"]:
+                # Only a newly expired, unchanged bundled version can be requalified.
+                # Never restore an operator archive, a quarantined version or custom code.
+                expired = (
+                    id(program) in bundled and row["reviewed"]
+                    and self.runtime.lifecycle.expire_if_due(row) is not None
+                )
+                if expired or (not row["reviewed"] and row["state"] in ("temporary", "persistent")):
                     report = self.runtime.tool_review(
                         program.manifest.id, program.manifest.version, context=admission
                     )
@@ -253,11 +261,10 @@ class NativeSession:
         if not query or len(query) > 4096:
             return []
         matches = self.runtime.registry.search(
-            query, limit=10, side_effect="pure", inputs=inputs, output_schema=output_schema,
+            query, limit=3, side_effect="pure", inputs=inputs, output_schema=output_schema,
             tool_versions={tool: entry[0] for tool, entry in self.rules.items()},
+            intent_search=True,
         )
-        if "csv" in query.casefold():
-            matches.sort(key=lambda m: m["id"] != "native.csv")
         result = []
         for match in matches:
             program, _ = self.runtime.registry.program(match["id"], self.rules[match["id"]][0])
@@ -269,7 +276,7 @@ class NativeSession:
                     "input_schema": program.manifest.input_schema,
                 }
             )
-        selected = result[:3]
+        selected = result
         result_record = record(2, "result", {
             "decision": "lookup", "reason": "permission_required" if selected else "no_match",
             "selected": None, "visible_candidates": [

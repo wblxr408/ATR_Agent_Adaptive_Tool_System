@@ -2,14 +2,21 @@
 
 ATR 是单用户、本地部署的 Agent 工具运行时，提供受控执行、工具注册与复用、固定版本工作流、生命周期管理和费用记录。
 
+**需要减少 Codex 的重复读文件和计算开销时，先用 [ATR Desk](docs/atr-desk.md)。** 在项目根目录执行下面的命令即可验证源码定位。默认由本机计算，显式选择 `--present` 和 `--codex` 才把小结果交给 Codex 整理。文档包含筛选统计、工作流、增量报表、复用审批和[实测对照](docs/atr-desk.md#实测对照)。
+
+```powershell
+uv sync --locked --extra integration --extra research
+& .\.venv\Scripts\atr-desk.exe --read atr/roi_gate.py "定位函数 evaluate_roi 的定义，给出起始行号。"
+```
+
 **0.3.0 可直接接入 Codex 和 Claude Code，无需镜像。** MCP 复用已受信的 JSON/CSV/文本工具，hook 只在匹配时提示。未知生成代码仍需独立审批；本机执行限操作者受信程序，隔离执行可选原有 Docker 后端。
 
 ```powershell
-uv sync --locked --extra integration
-uv run --extra integration atr-native install-clients
+uv sync --locked --extra integration --extra research
+& .\.venv\Scripts\atr-native.exe install-clients
 ```
 
-安装保留并备份现有两端配置。重载 MCP/重开会话后可用；Codex 新 hook 在 `/hooks` 审阅信任。[接入、工具输入与扩展](docs/native-clients.md)；[理论成本收益与盈亏平衡](docs/cost-benefit.md)。重复稳定任务理论上可能受益，未测量或承诺节省比例。
+安装保留并备份现有两端配置。重载 MCP 或重开会话后可用。Codex 新 hook 在 `/hooks` 审阅信任。参见[接入、工具输入与扩展](docs/native-clients.md)和[成本收益与盈亏平衡](docs/cost-benefit.md)。单独安装 MCP 不保证减少 token。
 
 0.3.1 增加显式启用的[一周使用量观测](docs/weekly-observation.md)：本地采集真实Token、ATR命中/调用/失败/耗时，与前7天日志比较，到期停止。仅保存数值；缺少账单或任务质量对照时不声称因果节省。
 

@@ -89,7 +89,12 @@ def main() -> None:
     parser.add_argument("--client", choices=["codex", "claude", "unknown"], default="unknown")
     parser.add_argument("--package", help="Host-staged release receipt")
     parser.add_argument("--project-key", help="Host-selected skill scope")
+    parser.add_argument("--desk", action="store_true", help="Expose the compact daily interface")
+    parser.add_argument("--workspace", type=Path)
+    parser.add_argument("--read", action="append", default=[], help="One operator-granted file")
     args = parser.parse_args()
+    if args.package and args.desk or args.read and (not args.desk or not args.workspace):
+        parser.error("File grants require a scoped desk. Packages are always inline only.")
     with NativeSession(
         args.home, package=args.package, client=args.client, project_key=args.project_key
     ) as session:
@@ -129,7 +134,6 @@ def main() -> None:
             measure("search", started, query, result, matched=bool(tools))
             return result
 
-        @server.tool()
         def atr_run(
             tool_id: str,
             inputs: Json,
@@ -250,7 +254,13 @@ def main() -> None:
             )
             return result
 
-        if not args.package:
+        if args.desk:
+            from atr.desk_mcp import install_desk
+
+            install_desk(server, session, args.workspace, args.read, atr_run)
+        else:
+            server.tool()(atr_run)
+        if not args.package and not args.desk:
             server.tool()(atr_skills)
             server.tool()(atr_search)
             server.tool()(atr_assist)

@@ -183,6 +183,7 @@ class Router:
             side_effect=intent.side_effect,
             limit=20,
             include_candidates=False,
+            intent_search=True,
         )
         matches = []
         for hit in hits:
