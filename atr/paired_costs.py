@@ -46,6 +46,8 @@ class Observation:
     cost: int
     followup: int
     exception: str
+    total: int = 0
+    ms: int = 0
 
 
 Pair = tuple[Observation, Observation]
@@ -58,7 +60,7 @@ def _unique(items: list[tuple[str, Any]]) -> Report:
     return fields
 
 
-def _pairs(body: bytes, base: str, new: str) -> list[Pair]:
+def _pairs(body: bytes, base: str, new: str, *, metrics: bool = False) -> list[Pair]:
     if base == new or any(_identifier(s) in ("pairs", "exceptions") for s in (base, new)):
         raise ValueError
     rows = json.loads(body.decode("utf-8-sig"), object_pairs_hook=_unique)
@@ -99,7 +101,26 @@ def _pairs(body: bytes, base: str, new: str) -> list[Pair]:
             if not passed and checks and all(checks.values())
             else ""
         )
-        pair[arm] = Observation(batch, name, passed, cost, later, exception)
+        duration = 0
+        if metrics:
+            from atr.delivery_metrics import COUNTERS, noncached
+
+            duration = r["elapsed_ms"]
+            if type(duration) is not int or not 0 <= duration <= 2**53:
+                raise ValueError("missing or invalid elapsed time")
+            noncached(r["usage"])
+            if r.get("first_usage") is not None:
+                first = r["first_usage"]
+                noncached(first)
+                noncached(
+                    {
+                        k: r["usage"][k] - first[k]
+                        for k in COUNTERS
+                        if k in first and k in r["usage"]
+                    }
+                )
+        total = r["usage"]["input_tokens"] + r["usage"]["output_tokens"]
+        pair[arm] = Observation(batch, name, passed, cost, later, exception, total, duration)
     return [(v[base], v[new]) for v in index.values()]
 
 
@@ -129,19 +150,19 @@ def _rates(pairs: list[Pair]) -> Report:
     )
 
 
-def _permutation(pairs: list[Pair], decision: Decision) -> Report:
+def _permutation(pairs: list[Pair], decision: Decision, metric: str = "cost") -> Report:
     # With the combined totals fixed, only the left arm needs updating.
     # A Gray-code walk visits each assignment once, changing a single cluster.
     changes: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for a, b in pairs:
         block = changes[a.name]
         block[0] += b.success - a.success
-        block[1] += b.cost - a.cost
+        block[1] += getattr(b, metric) - getattr(a, metric)
     swaps = list(changes.values())
     if len(swaps) > 18:
         raise ValueError
-    left, cost, _ = _totals(pairs, 0)
-    right, other, _ = _totals(pairs, 1)
+    left, right = (sum(row[i].success for row in pairs) for i in (0, 1))
+    cost, other = (sum(getattr(row[i], metric) for row in pairs) for i in (0, 1))
     n = left + right
     total = cost + other
     num, den = cost * right - other * left, left * right

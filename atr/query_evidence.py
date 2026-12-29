@@ -13,6 +13,8 @@ from collections import Counter
 from pathlib import PurePosixPath
 from typing import Any
 
+from atr.split_review import allowance_index
+
 Data = dict[str, Any]
 _NAME = r"[a-zA-Z_][a-zA-Z_0-9]{0,47}"
 _SENSITIVE = re.compile(
@@ -266,9 +268,13 @@ def _extract(prompt: str, files: dict[str, bytes]) -> Data:
             label = labels.get(call, "")
             if not label:
                 continue
-            queries.append(
-                dict(at=f"{path}:{literal.lineno}", end=literal.end_lineno, label=label, sql=masked)
+            query: Data = dict(
+                at=f"{path}:{literal.lineno}", end=literal.end_lineno, label=label, sql=masked
             )
+            split = allowance_index(sql)
+            if split is not None:
+                query["allocation"] = dict(method="largest_remainder", allowance=split)
+            queries.append(query)
     if not queries:
         return {}
     terms = re.sub(r"\b\w+\.py\b", "", prompt, flags=re.ASCII | re.I)
@@ -315,7 +321,12 @@ def _extract(prompt: str, files: dict[str, bytes]) -> Data:
     if window:
         result["window"] = window
     for q in chosen:
-        if len(q["sql"]) > 680:
+        if "allocation" in q:
+            # Preserve the upstream calculation, not a truncated echo of generated SQL.
+            prefix = q["sql"].partition("atr_input(")[0].rstrip(", ")
+            q["sql"] = prefix if len(prefix) <= 470 else prefix[:245] + " … " + prefix[-210:]
+            q["partial"] = True
+        elif len(q["sql"]) > 680:
             q["sql"] = q["sql"][:440] + " … " + q["sql"][-200:]
             q["partial"] = True
     return result

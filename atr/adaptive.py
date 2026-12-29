@@ -511,21 +511,37 @@ def workbench_start(args: Any, data: dict[str, bytes]) -> bool:
         if not home:
             return True
         op = args.kind + ("." + args.mode if getattr(args, "mode", None) else "")
+        if args.kind == "sql":
+            op += ".check" if args.check else ".inspect"
         size = sum(len(v) for v in data.values())
         route = route_key(Path.cwd(), "workbench", op, size)
         thread = key(os.environ["CODEX_THREAD_ID"])
+        # Delivery reviews generalize across a workload. A failed calculation does
+        # not: bind retries to the same input versions, arguments, and thread.
+        scope = key(
+            thread,
+            str(Path.cwd()),
+            route,
+            [(name, hashlib.sha256(raw).hexdigest()) for name, raw in sorted(data.items())],
+            {k: v for k, v in vars(args).items() if not k.startswith("_")},
+        )
         now = time.time()
         with connect(home) as db:
             db.execute("BEGIN IMMEDIATE")
             _maintain(db, now)
-            if policy(db, route, now)["state"] == "direct":
+            if (
+                policy(db, route, now)["state"] == "direct"
+                or db.execute(
+                    "SELECT 1 FROM circuits WHERE route=? AND until>?", (scope, now)
+                ).fetchone()
+            ):
                 return False
             identity = key(thread, os.getenv("CODEX_TOOL_CALL_ID"), time.time_ns())
             db.execute(
                 "INSERT INTO runs(thread,turn,scope,route,operation,started,outcome,expected,incomplete) VALUES(?,?,?,?,?,?,?,?,1)",
-                (thread, identity, key(str(Path.cwd())), route, op, now, "running", ""),
+                (thread, identity, scope, route, op, now, "running", ""),
             )
-            args._receipt = home, thread, identity, route
+            args._receipt = home, thread, identity, scope
     except (sqlite3.Error, OSError, ValueError):
         pass
     return True
@@ -534,7 +550,7 @@ def workbench_start(args: Any, data: dict[str, bytes]) -> bool:
 def workbench_end(args: Any, ok: bool) -> None:
     if not hasattr(args, "_receipt"):
         return
-    home, thread, identity, route = args._receipt
+    home, thread, identity, scope = args._receipt
     try:
         with connect(home, create=False) as db:
             db.execute(
@@ -546,11 +562,11 @@ def workbench_end(args: Any, ok: bool) -> None:
                 _learn(db, sample[0], sample[1], sample[2], sample[3], time.time())
             if not ok:
                 recent = db.execute(
-                    "SELECT outcome FROM runs WHERE thread=? AND route=? AND started>? ORDER BY started DESC LIMIT 2",
-                    (thread, route, time.time() - 600),
+                    "SELECT outcome FROM runs WHERE thread=? AND scope=? AND started>? ORDER BY started DESC LIMIT 2",
+                    (thread, scope, time.time() - 600),
                 ).fetchall()
                 if len(recent) == 2 and all(row[0] == "failed" for row in recent):
-                    _trip(db, route, time.time(), "repeated_failure")
+                    _trip(db, scope, time.time(), "repeated_failure")
     except (OSError, sqlite3.Error, ValueError):
         pass
 

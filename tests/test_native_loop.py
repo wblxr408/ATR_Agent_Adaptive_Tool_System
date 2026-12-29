@@ -192,6 +192,18 @@ def test_approved_design_transfers_without_carrying_paths_or_rows(project):
     assert not call(project, text=prompt, session="new", turn="different-schema")
 
 
+def test_repeated_calculation_failure_does_not_suppress_corrected_input(project):
+    original = (project / "metrics.csv").read_bytes()
+    (project / "metrics.csv").write_bytes(original.replace(b"energy", b"charge"))
+    for _ in range(2):
+        assert bench(project, "retry").returncode != 0
+    assert b"direct" in bench(project, "retry").stderr.lower()
+    (project / "metrics.csv").write_bytes(original)
+    result = bench(project, "retry")
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["east_energy"]["saving"] == 7 / 80
+
+
 def test_delivery_evidence_drives_real_workbench_without_global_disable(project):
     (project / ".git").mkdir()
     auto = bench(project, "auto")

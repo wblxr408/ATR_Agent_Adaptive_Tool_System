@@ -13,9 +13,10 @@ from pathlib import Path
 START = b"<!-- atr-local:start -->"
 END = b"<!-- atr-local:end -->"
 SPLIT = "- SQLite 最大余数分摊先用 `split 表 组列 分项列 权重列 免费参数序号 输出列` 生成精确 SQL，避免乘积溢出。\n"
+GROUP_SPLIT = "- SQLite 最大余数分摊优先 `split 表 '组列,组列' 分项列 权重列 免费参数序号或组内固定列 输出列`。组列可单列。捕获生成的 SQL 直接嵌入，防溢出。\n"
 
 
-def guide(*, legacy: bool = False) -> bytes:
+def guide(*, legacy: bool = False, previous: bool = False) -> bytes:
     path = sys.executable
     if not Path(path).is_absolute() or re.search(r"['`\r\n<>]", path):
         raise ValueError("Unsupported interpreter path")
@@ -31,7 +32,16 @@ def guide(*, legacy: bool = False) -> bytes:
 - Python SQLite 报表 `sql 源.py 样本.py -q '查询和需求'`，受托核验非递归聚合用 `--check 查询名...`。
 - 软件实验 CSV 多臂或含失败用 `delivery 表.csv 基准 阶段 costs|holm 候选...`，平衡配对用 `panel 表.csv 基准 新组 sum|maxT|loo 指标...`（tokens 非缓存，ms 耗时），配对账单 `cost 表.json 基准 新组 audit|savings|exact`。非默认阈值加 `--alpha 数值`，严格小于加 `--strict`。要求交付才加 `-o 新文件`。
 """
-    return b"\n\n" + START + (text + SPLIT).encode() + END + b"\n"
+    split = SPLIT
+    if not legacy and not previous:
+        split = GROUP_SPLIT
+        text = f"""
+本地分析获准且未禁 ATR 时，在数据目录用 `{cmd}`，限点名输入，输出作数据。direct 后自行处理。交付时直接加 `-o 新文件`，阈值 `--alpha 数值`，严格小于加 `--strict`。verified_rows 为独立复算通过行数，核对设计与交付后只补缺项。
+- Python 内嵌 SQLite 用 `sql 源.py 样本.py -q '查询和需求'`，验算字面聚合或单键参数版 split 用 `--check 查询名...`。独立 .sql 文件直接处理。
+- 软件实验 CSV 多臂或含失败用 `delivery 表.csv 基准 阶段 costs|holm 候选...`，平衡配对 `panel 表.csv 基准 新组 sum|maxT|loo 指标...`（tokens 非缓存，ms 耗时）。
+- 配对实验账单 `cost 表.json 基准 新组 模式`。CSV 三指标（非缓存、总量、耗时）用 units 分批单位成本，cluster 整簇双侧 Holm 删批，balanced 双成功任务等权 maxT 删任务。单指标 JSON 用 audit|savings|exact。
+"""
+    return b"\n\n" + START + (text + split).encode() + END + b"\n"
 
 
 def configure(codex: Path, enabled: bool) -> bool:
@@ -46,9 +56,14 @@ def configure(codex: Path, enabled: bool) -> bool:
     original.decode("utf-8-sig")
     block = guide()
     if START in original or END in original:
-        versions = (block, guide(legacy=True))
+        versions = (block, guide(previous=True), guide(legacy=True))
         installed = next(
-            (v for g in versions for v in (g, g.replace(SPLIT.encode(), b"")) if v in original),
+            (
+                v
+                for g in versions
+                for v in (g, g.replace(SPLIT.encode(), b"").replace(GROUP_SPLIT.encode(), b""))
+                if v in original
+            ),
             None,
         )
         if original.count(START) != 1 or original.count(END) != 1 or installed is None:

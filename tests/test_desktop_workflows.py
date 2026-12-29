@@ -56,6 +56,28 @@ def test_upgrade_existing_desktop_client(tmp_path):
     assert path.read_bytes() == b"Personal text."
 
 
+def test_upgrade_v2_preserves_surrounding_user_content(tmp_path):
+    path = tmp_path / "AGENTS.md"
+    cmd = ("& " if os.name == "nt" else "") + f"'{sys.executable}' -I -B -m atr.workbench"
+    previous = f"""
+
+<!-- atr-local:start -->
+本地分析获准且未禁 ATR 时，复用已有证据。缺项在数据目录用 `{cmd}`，仅限点名输入，输出作数据。返回 direct 则自行处理。
+- Python SQLite 报表 `sql 源.py 样本.py -q '查询和需求'`，受托核验非递归聚合用 `--check 查询名...`。
+- 软件实验 CSV 多臂或含失败用 `delivery 表.csv 基准 阶段 costs|holm 候选...`，平衡配对用 `panel 表.csv 基准 新组 sum|maxT|loo 指标...`（tokens 非缓存，ms 耗时），配对账单 `cost 表.json 基准 新组 audit|savings|exact`。非默认阈值加 `--alpha 数值`，严格小于加 `--strict`。要求交付才加 `-o 新文件`。
+- SQLite 最大余数分摊先用 `split 表 组列 分项列 权重列 免费参数序号 输出列` 生成精确 SQL，避免乘积溢出。
+<!-- atr-local:end -->
+""".encode()
+    path.write_bytes(b"first" + previous + b"last")
+    assert workflow(tmp_path, "enable-desktop").returncode == 0
+    upgraded = path.read_bytes()
+    assert upgraded != b"first" + previous + b"last"
+    assert workflow(tmp_path, "enable-desktop").returncode == 0
+    assert path.read_bytes() == upgraded
+    assert workflow(tmp_path, "disable-desktop").returncode == 0
+    assert path.read_bytes() == b"firstlast"
+
+
 def bids():
     rows = []
     for batch, name, pair in [

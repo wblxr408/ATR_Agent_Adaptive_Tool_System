@@ -212,6 +212,10 @@ def _linked(
             cat = item["type"]
             if cat == "SubAgentActivity" and item["kind"] in ("started", "interacted"):
                 child = item["agent_thread_id"]
+                # A reply to the attested immediate parent is not a delegation.
+                # Its model receipts are already charged to the current child.
+                if parent is not None and child == parent and item["kind"] == "interacted":
+                    continue
                 relations = links.setdefault(child, {})
                 if turn not in relations:
                     relations[turn] = owner
@@ -260,6 +264,7 @@ class StudyBinding:
         self.matches = 0
         self.trigger: str | None = None
         self._origin: str | None = None
+        self.guides: list[bool] = []
 
     def check_root(self, cwd: Any) -> None:
         # Treat paths in transcripts as data. Do not follow them.
@@ -278,6 +283,17 @@ class StudyBinding:
     def observe(self, outer: str, data: Row, turn: str) -> None:
         if outer == "turn_context" and "cwd" in data:
             self.check_root(data["cwd"])
+        if (
+            outer == "response_item"
+            and data.get("role") == "user"
+            and isinstance(data.get("content"), list)
+        ):
+            for item in data["content"]:
+                if not isinstance(item, dict) or item.get("type") != "input_text":
+                    continue
+                block = item.get("text")
+                if isinstance(block, str) and block.startswith("# AGENTS.md instructions\n"):
+                    self.guides.append("<!-- atr-local:start -->" in block)
         if not self.valid or outer != "event_msg":
             return
         kind = data.get("type")
@@ -593,6 +609,13 @@ def compare(off: list[Row], auto: list[Row]) -> Row:
         verdict="incomplete",
     )
     left, right = ({(r["name"], r["trial"]): r for r in rows} for rows in (off, auto))
+    if any("assignment" in r for r in off + auto) and not all(
+        r.get("assignment", {}).get("isolated") is True
+        and r["meter"].get("receipts", 0) > 0
+        and r["meter"]["receipts"] == r["meter"].get("last_usage_checks")
+        for r in off + auto
+    ):
+        return out
     if (
         not a["noncached"]
         or not b["noncached"]

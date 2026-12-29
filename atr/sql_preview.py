@@ -18,6 +18,7 @@ from time import monotonic
 from typing import Any
 
 from atr.query_evidence import _NAME, _QUOTED, _SENSITIVE, _TABLE, _schema
+from atr.split_review import allowance_index, reconcile
 
 Data = dict[str, Any]
 Function = ast.FunctionDef | ast.AsyncFunctionDef
@@ -267,10 +268,18 @@ def _run(
     if not isinstance(literal, ast.Constant) or not isinstance(literal.value, str):
         raise ValueError
     sql = literal.value.strip().removesuffix(";")
+    split = allowance_index(sql) if len(sql) <= 8000 else None
+    inspected = sql
+    if split is not None:
+        if split > len(bound) or type(bound[split - 1]) is not int or bound[split - 1] < 0:
+            raise ValueError
+        inspected = re.sub(
+            r"(?:^|\()\s*WITH\s+RECURSIVE\b", "WITH", sql, count=1, flags=re.I | re.ASCII
+        )
     if (
         not re.match(r"^(?:SELECT|WITH)\b", sql, re.I | re.ASCII)
         or len(sql) > 8000
-        or _BLOCK.search(sql)
+        or _BLOCK.search(inspected)
         # A derived session_id is a common grouping key. Source schemas
         # still reject private columns. Its value must never reach examples.
         or _sensitive(re.sub(r"\bsession_id\b", "group_key", sql, flags=re.ASCII | re.I))
@@ -290,6 +299,8 @@ def _run(
             return sqlite3.SQLITE_DENY
         if action == sqlite3.SQLITE_SELECT:
             return sqlite3.SQLITE_OK
+        if action == sqlite3.SQLITE_RECURSIVE and split is not None and via == "atr_parts":
+            return sqlite3.SQLITE_OK
         if action == sqlite3.SQLITE_READ and a and a in available and (not b or b in available[a]):
             reads.add(a)
             return sqlite3.SQLITE_OK
@@ -307,7 +318,16 @@ def _run(
 
     db.set_authorizer(authorize)
     db.set_progress_handler(interrupt, 500)
-    cursor = db.execute(sql, bound)
+    if split is None:
+        cursor = db.execute(sql, bound)
+    else:
+        # A typo in a quoted column must fail, not turn into a SQLite string literal.
+        previous = db.getconfig(sqlite3.SQLITE_DBCONFIG_DQS_DML)
+        db.setconfig(sqlite3.SQLITE_DBCONFIG_DQS_DML, False)
+        try:
+            cursor = db.execute(sql, bound)
+        finally:
+            db.setconfig(sqlite3.SQLITE_DBCONFIG_DQS_DML, previous)
     columns = [desc[0] for desc in cursor.description]
     # SQLite also exposes min/max as scalar functions with two or more arguments.
     aggregate = _AGGREGATES.intersection(functions) or (
@@ -322,27 +342,50 @@ def _run(
         not reads
         or not aggregate
         or len(columns) > 16
-        or len(set(columns)) != len(columns)
+        or len({k.casefold() for k in columns}) != len(columns)
         or any(
             not re.fullmatch(_NAME, k) or (k.lower() != "session_id" and _sensitive(k))
             for k in columns
         )
     ):
         raise ValueError
-    totals: Data = {k: None for k in columns if _ADDITIVE.fullmatch(k)}
+    measures = columns if split is None else columns[2:]
+    totals: Data = {k: None for k in measures if _ADDITIVE.fullmatch(k)}
+    allocation_rows = []
+    positions = {name.casefold(): columns.index(name) for name in measures}
+    billing = {"net_tokens", "billed_tokens"}.issubset(positions)
+    if billing:
+        net, billed = positions["net_tokens"], positions["billed_tokens"]
+        totals[columns[billed]] = None
     examples = []
     count = 0
     for count, row in enumerate(cursor, 1):
         if count > 1024 or monotonic() > deadline:
             raise ValueError
+        # A product outside SQLite's integer range is promoted to REAL. Reject
+        # this before redaction, even if its rounded display looks reasonable.
+        if billing and (
+            type(row[net]) is not int
+            or type(row[billed]) is not int
+            or not 0 <= row[billed] <= row[net]
+        ):
+            raise ValueError("invalid integer billing")
         for column, value in zip(columns, row, strict=True):
             if column in totals and value is not None:
                 if type(value) not in (int, float):
                     raise ValueError
                 totals[column] = (totals[column] or 0) + value
-        if count <= 2:
+        if split is not None:
+            allocation_rows.append(row)
+        elif count <= 2:
             examples.append([_safe_example(k, v) for k, v in zip(columns, row, strict=True)])
-    return dict(columns=columns, count=count, totals=totals, examples=examples)
+    result: Data = dict(columns=columns, count=count, totals=totals, examples=examples)
+    if split is not None:
+        groups = reconcile(allocation_rows, bound[split - 1])
+        result["allocation"] = dict(groups=groups, verified=True)
+    elif billing:
+        result["allocation"] = dict(verified=False)
+    return result
 
 
 def preview(files: dict[str, bytes], labels: list[str]) -> Data:

@@ -16,6 +16,8 @@ from atr import adaptive
 from atr.inference_contract import Decision
 from atr.prompt_hook import _EXCLUDE, _named_files, _unsafe
 
+_CSV_MODES = ("units", "cluster", "balanced")
+
 
 def _panel(args: argparse.Namespace, files: dict[str, bytes], decision: Decision) -> dict[str, Any]:
     from atr.paired_inference import panel
@@ -75,12 +77,26 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     alpha = getattr(args, "alpha", None)
     strict = getattr(args, "strict", False)
     if alpha or strict:
-        if args.mode not in ("exact", "holm", "maxT", "loo") or (alpha and len(alpha) != 1):
+        if args.mode not in ("exact", "holm", "maxT", "loo", "cluster", "balanced") or (
+            alpha and len(alpha) != 1
+        ):
             return {}
         decision = Decision.parse(alpha[0] if alpha else "0.05", strict)
     if args.kind == "cost":
         from atr.paired_costs import compare_costs
 
+        if args.mode in _CSV_MODES:
+            from atr.cost_endpoints import outcomes
+            from atr.ledger_review import validate
+
+            body = next(iter(data.values()))
+            table = outcomes(body, args.base, args.new, args.mode, decision)
+            if not table:
+                return {}
+            checked = validate(body, args.base, args.new, args.mode, table, decision)
+            if checked is False:
+                return {}
+            return {"table": table, "verified_rows": len(table) - 1 if checked else None}
         return compare_costs(
             next(iter(data.values())), args.base, args.new, args.mode, decision=decision
         )
@@ -109,7 +125,9 @@ def main() -> int:
     for column in ("source", "group", "part", "weight"):
         split.add_argument(column)
     split.add_argument(
-        "index", type=int, help="1-based positional parameter for the nonnegative group allowance"
+        "index",
+        type=lambda s: int(s) if s.isdecimal() else s,
+        help="1-based parameter index or a nonnegative group allowance column. Group columns are comma-separated.",
     )
     split.add_argument("output", help="Name of the allocated amount column")
     sql = actions.add_parser(
@@ -145,8 +163,12 @@ def main() -> int:
     cost.add_argument("file")
     cost.add_argument("base")
     cost.add_argument("new")
-    cost.add_argument("mode", choices=["audit", "savings", "exact"])
-    cost.add_argument("-o", help="Create a new JSON in this working directory")
+    cost.add_argument(
+        "mode",
+        choices=["audit", "savings", "exact", *_CSV_MODES],
+        help="CSV modes for noncached, total and elapsed ms: units by batch, cluster for per-success differences (two-sided by task, Holm, omit batches), balanced for both-success task means (two-sided maxT, omit tasks).",
+    )
+    cost.add_argument("-o", help="Create a new JSON or, for units/cluster/balanced, CSV")
     study = actions.add_parser(
         "delivery",
         help="Success-adjusted software trials in CSV. Pair controls exactly by phase, round and case. Report the specified phase and all phases. Holm adds case deletion and one-sided clustered swaps on uncached tokens and elapsed time.",
@@ -184,25 +206,48 @@ def main() -> int:
             raise ValueError
         if getattr(args, "o", None):
             name = args.o
+            tabular = args.kind == "delivery" or (args.kind == "cost" and args.mode in _CSV_MODES)
             if (
-                not re.fullmatch(
-                    r"[\w-][\w. -]{0,100}\." + ("csv" if args.kind == "delivery" else "json"), name
-                )
+                not re.fullmatch(r"[\w-][\w. -]{0,100}\." + ("csv" if tabular else "json"), name)
                 or _EXCLUDE.search(name)
                 or Path(name).is_reserved()
             ):
                 raise ValueError
             content = payload + "\n"
-            if args.kind == "delivery":
+            if tabular:
                 header, *rows = result["table"]
                 buf = io.StringIO(newline="")
                 csv.writer(buf, lineterminator="\n").writerows(result["table"])
                 content = buf.getvalue()
+                if args.kind == "cost":
+                    actual = csv.reader(io.StringIO(content, newline=""), strict=True)
+                    if list(actual) != [
+                        ["" if cell is None else str(cell) for cell in row]
+                        for row in result["table"]
+                    ]:
+                        raise ValueError("CSV round trip failed")
+                verified = result.get("verified_rows")
                 result = {
                     "columns": header,
                     "rows": len(rows),
-                    "main": rows[: 2 * len(args.challengers)],
+                    "main": rows[: 2 * len(args.challengers)]
+                    if args.kind == "delivery"
+                    else [row for row in rows if row[0] == "all"],
                 }
+                if args.kind == "cost":
+                    result["verified_rows"] = verified
+                if args.mode in ("cluster", "balanced"):
+                    result["deletions"] = {}
+                    for k in sorted({row[1] for row in rows}):
+                        subset = [row for row in rows if row[0] != "all" and row[1] == k]
+                        diffs = [row[5 if args.mode == "cluster" else 4] for row in subset]
+                        ps = [row[-2] for row in subset]
+                        result["deletions"][k] = dict(
+                            supported=sum(row[-1] for row in subset),
+                            total=len(subset),
+                            p_range=[min(ps), max(ps)],
+                            difference_range=[min(diffs), max(diffs)],
+                        )
                 if args.mode == "holm":
                     result["recommended_deletions"] = {
                         c: sum(

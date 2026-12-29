@@ -303,6 +303,8 @@ def test_compare_reports_quality_and_cache_shifts_once(tmp_path):
         "child_total",
         "conflicting_receipt",
         "child_interaction",
+        "reply_to_parent",
+        "start_parent",
         "child_last_bill_missing",
     ],
 )
@@ -420,6 +422,11 @@ def test_desktop_receipts_link_child_costs_once_without_adding_overlap(tmp_path,
             rows[-2] = receipt(child, "b", "bill", dict(total, input_tokens=600))
         if scenario == "child_last_bill_missing":
             rows.insert(-1, spend(2, 40, 15, 8))
+        if scenario in ("reply_to_parent", "start_parent"):
+            kind = "interacted" if scenario == "reply_to_parent" else "started"
+            rows.insert(
+                -1, action(child, "b", "SubAgentActivity", "reply", kind=kind, agent_thread_id=ID)
+            )
         if scenario == "child_interaction":
             repeated = receipt(child, "d", "bill", total)
             repeated["payload"]["thread_token_usage"] = {k: v * 2 for k, v in total.items()}
@@ -438,7 +445,7 @@ def test_desktop_receipts_link_child_costs_once_without_adding_overlap(tmp_path,
             )
         subpath.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf8")
     result = desktop_meter.measure(ID, 2 if scenario == "child_interaction" else 1, home=tmp_path)
-    if scenario == "complete":
+    if scenario in ("complete", "reply_to_parent"):
         assert result["complete"], result
         assert result["noncached"] == 47 and result["turns"][0]["agent_noncached"] == 19
         assert result["commands"] == 2 and result["mcp"] == 1 and result["elapsed_ms"] == 4100

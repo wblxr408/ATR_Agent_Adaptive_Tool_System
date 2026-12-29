@@ -18,7 +18,7 @@ from scripts.desktop_meter import StudyBinding, compare, measure
 
 Row = dict[str, Any]
 CORE = ("dev", "repair", "science", "replication")
-NAMES = (*CORE, "holdout", "migration")
+NAMES = (*CORE, "holdout", "migration", "hard_dev", "hard_sci", "blind_dev", "blind_sci")
 
 
 def _task(name: str) -> Row:
@@ -165,7 +165,28 @@ def report(off: list[Row], auto: list[Row]) -> Row:
         per_task[name] = _summary(
             [e for e in off if e["name"] == name], [e for e in auto if e["name"] == name]
         )
-    return dict(overall=_summary(off, auto), tasks=per_task, rows={"off": off, "auto": auto})
+    result: Row = dict(overall=_summary(off, auto), tasks=per_task, rows={"off": off, "auto": auto})
+    if any("assignment" in r for r in off + auto):
+        # Quarantine assignment errors by pair. A failed grade or missing bill
+        # remains in its assigned arm and cannot disappear from the denominator.
+        excluded = {
+            (r["name"], r["trial"])
+            for on, group in [(False, off), (True, auto)]
+            for r in group
+            if any(state is not on for state in r.get("assignment", {}).get("guide_events", []))
+            or (not on and (r["meter"].get("atr_mcp") or r["meter"].get("workbench_calls")))
+        }
+
+        def eligible(entries: list[Row]) -> list[Row]:
+            return [r for r in entries if (r["name"], r["trial"]) not in excluded]
+
+        totals = [result["overall"][arm]["noncached"] for arm in ("off", "auto")]
+        result["audit"] = dict(
+            excluded_pairs=[dict(name=name, trial=trial) for name, trial in sorted(excluded)],
+            spent=None if None in totals else sum(totals),
+            eligible=_summary(eligible(off), eligible(auto)) if excluded else result["overall"],
+        )
+    return result
 
 
 def main() -> None:
@@ -177,6 +198,11 @@ def main() -> None:
     snap.add_argument("turn", type=int)
     reporting = actions.add_parser("report")
     reporting.add_argument("manifest", type=Path)
+    reporting.add_argument(
+        "--audit-desktop",
+        action="store_true",
+        help="Bind each visible thread to its prompts and require stable desktop instructions",
+    )
     reporting.add_argument(
         "--learn-home",
         type=Path,
@@ -193,16 +219,38 @@ def main() -> None:
         groups: dict[str, list[Row]] = {"off": [], "auto": []}
         seen = set()
         bound = set()
+        distinct = len({row["dir"] for row in manifest}) == len(manifest)
         for rec in manifest:
             if rec["id"] in seen:
                 parser.error("one unique desktop conversation per observation required")
             seen.add(rec["id"])
             task = _task(rec["name"])
-            binding = StudyBinding(root, _prompts(rec["dir"], task)) if args.learn_home else None
+            binding = (
+                StudyBinding(root, _prompts(rec["dir"], task))
+                if args.learn_home or args.audit_desktop
+                else None
+            )
             meter = measure(rec["id"], len(task["prompts"]), binding=binding)
-            if binding and binding.matched and meter["complete"]:
-                bound.add((rec["name"], rec["trial"], rec["mode"]))
-            groups[rec["mode"]].append(grade(root, rec["dir"], rec["name"], meter, rec["trial"]))
+            row = grade(root, rec["dir"], rec["name"], meter, rec["trial"])
+            if binding:
+                auto_mode = rec["mode"] == "auto"
+                stable = all(g == auto_mode for g in binding.guides)
+                isolated = (
+                    binding.matched
+                    and distinct
+                    and stable
+                    and (auto_mode or not (meter["atr_mcp"] or meter["workbench_calls"]))
+                )
+                if args.audit_desktop:
+                    isolated = isolated and bool(binding.guides)
+                    row["assignment"] = dict(
+                        isolated=isolated,
+                        prompts_matched=binding.matched,
+                        guide_events=binding.guides,
+                    )
+                if isolated and meter["complete"]:
+                    bound.add((rec["name"], rec["trial"], rec["mode"]))
+            groups[rec["mode"]].append(row)
         result = report(**groups)
         if args.learn_home is not None:
             from atr.adaptive import review_study

@@ -6,6 +6,21 @@ from test_desktop_meter import ID, sample, write
 from scripts import desktop_meter
 
 
+@pytest.mark.parametrize("name", ["hard_dev", "hard_sci", "blind_dev", "blind_sci"])
+def test_hard_desktop_pair_gets_same_inputs_isolated_outputs(tmp_path, name):
+    from scripts.desktop_study import prepare
+
+    left, right = prepare(tmp_path, name), prepare(tmp_path, name)
+    assert left["dir"] != right["dir"]
+    assert [s.replace(left["dir"], right["dir"]) for s in left["prompts"]] == right["prompts"]
+    a, b = (tmp_path / row["dir"] for row in (left, right))
+    files = {p.name: p.read_bytes() for p in a.iterdir()}
+    assert files == {p.name: p.read_bytes() for p in b.iterdir()}
+    first = next(iter(files))
+    (a / first).write_bytes(b"changed")
+    assert (b / first).read_bytes() == files[first]
+
+
 def test_preserve_first_failed_delivery_and_exclude_raw_logs(tmp_path):
     from scripts.desktop_study import capture, grade, prepare
 
@@ -44,6 +59,33 @@ def test_no_partly_billed_or_unmatched_sample_can_win(tmp_path):
     assert report([good], [good])["overall"]["cold_saving"] == 0
     assert report([good], [good])["overall"]["followup_saving"] == 0
     assert report([good], [good])["overall"]["off"]["turns_passed"] == 2
+
+
+def test_combined_audit_quarantines_both_sides_without_erasing_the_bills():
+    import json
+    from pathlib import Path
+
+    from scripts.desktop_study import report
+
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    data = json.loads((docs / "desktop-challenge-first.json").read_text(encoding="utf8"))
+    result = report(**data["rows"])
+    assert result["overall"]["verdict"] == "incomplete"
+    audit = result.get("audit", {})
+    assert audit.get("excluded_pairs") == [{"name": "migration", "trial": 1}]
+    assert audit["spent"] == 490396
+    assert audit["eligible"]["auto"]["noncached"] == 166311
+    assert audit["eligible"]["off"]["noncached"] == 171242
+    assert audit["eligible"]["auto"]["passed"] == 3
+    assert audit["eligible"]["off"]["passed"] == 3
+    data["rows"]["off"][0]["meter"]["complete"] = False
+    data["rows"]["off"][0]["assignment"].update(
+        isolated=False, prompts_matched=False, guide_events=[]
+    )
+    missing = report(**data["rows"])["audit"]
+    assert missing["spent"] is None
+    assert missing["eligible"]["verdict"] == "incomplete"
+    assert missing["excluded_pairs"] == audit["excluded_pairs"]
 
 
 def test_exactness_gates_usable_delivery_without_rewriting_the_frozen_scores():
@@ -172,9 +214,46 @@ def test_study_learning_requires_explicit_home_and_never_exports_local_manifest(
 
     for log, case in rollouts:
         bind(log, case, False)
+    assert run("--learn-home", str(control))["learning"]["matched_pairs"] == 0
+    baseline = rollouts[1][0]
+    baseline.write_text(baseline.read_text().replace("mcp__atr__atr_execute", "mcp__other__run"))
     valid = run("--learn-home", str(control))
     assert valid["learning"]["matched_pairs"] == 1
     assert valid["learning"]["reviewed"] == 0
+    for (log, _), arm in zip(rollouts, ["auto", "off"], strict=True):
+        lines = log.read_text().replace("mcp__atr__atr_execute", "mcp__other__run").splitlines()
+
+        def rules(on):
+            body = "# AGENTS.md instructions\n\n<INSTRUCTIONS>\n"
+            if on:
+                body += "<!-- atr-local:start -->\natr.workbench\n<!-- atr-local:end -->\n"
+            return json.dumps(
+                dict(
+                    type="response_item",
+                    payload=dict(
+                        type="message",
+                        role="user",
+                        content=[dict(type="input_text", text=body + "</INSTRUCTIONS>")],
+                    ),
+                )
+            )
+
+        lines.insert(2, rules(arm == "auto"))
+        log.write_text("\n".join(lines) + "\n")
+    clean_control = rollouts[1][0].read_text()
+    no_receipts = run("--audit-desktop")
+    assert no_receipts["rows"]["off"][0]["assignment"]["isolated"]
+    assert no_receipts["overall"]["verdict"] == "incomplete"
+    assert no_receipts["audit"]["eligible"]["verdict"] == "incomplete"
+    changed = clean_control.splitlines()
+    changed.insert(-1, rules(True))
+    rollouts[1][0].write_text("\n".join(changed) + "\n")
+    invalid = run("--audit-desktop")
+    assert invalid["overall"]["verdict"] == "incomplete"
+    assert invalid["rows"]["off"][0]["meter"]["noncached"] == 135
+    assert not invalid["rows"]["off"][0]["assignment"]["isolated"]
+    assert run("--learn-home", str(control))["learning"]["matched_pairs"] == 0
+    rollouts[1][0].write_text(clean_control)
     # A second user instruction mid-run invalidates the frozen assignment.
     log, _ = rollouts[1]
     clean = log.read_text()
